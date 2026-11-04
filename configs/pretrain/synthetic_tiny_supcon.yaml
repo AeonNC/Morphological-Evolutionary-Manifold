@@ -1,0 +1,79 @@
+# Stage 4A Synthetic Tiny SupCon Configuration
+# Research Use Only. Not validated for clinical diagnosis.
+# CPU-safe, no GPU required, no real data.
+
+project:
+  name: MEM
+  stage: stage_4a_representation
+  mode: smoke
+
+seed: 42
+device: cpu
+output_dir: outputs
+
+data:
+  type: synthetic
+  num_samples: 100
+  num_classes: 5
+  image_size: 64
+  train_ratio: 0.7
+  val_ratio: 0.15
+  test_ratio: 0.15
+  missing_label_ratio: 0.1
+  batch_size: 16
+  num_workers: 0
+
+model:
+  backbone: tiny_cnn
+  embedding_dim: 128
+  projection_dim: 128
+  use_gla: false  # TinyCNN has no patch tokens
+  dropout: 0.1
+
+tasks:
+  morphology:
+    enabled: true
+    type: multiclass
+    num_classes: 5
+    missing_label_value: -1
+    loss_weight: 0.5
+  disease:
+    enabled: true
+    type: binary
+    num_classes: 2
+    missing_label_value: -1
+    loss_weight: 1.0
+  leukemia_category:
+    enabled: false
+    type: multiclass
+    num_classes: 5
+    missing_label_value: -1
+    loss_weight: 1.0
+  genetic_entity:
+    enabled: false
+    type: multiclass
+    num_classes: 5
+    missing_label_value: -1
+    loss_weight: 1.0
+
+training:
+  epochs: 5
+  batch_size: 16
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  warmup_epochs: 1
+  patience: 3
+  grad_clip: 1.0
+  amp: false  # CPU only
+  checkpoint_dir: outputs/checkpoints
+
+supcon:
+  enabled: true
+  temperature: 0.07
+  label_source: disease
+
+governance:
+  require_split_lock: false  # Synthetic data has no real split lock
+  require_run_manifest: true
+  fail_closed: true
+  research_only_disclaimer: true

@@ -1,45 +1,237 @@
+"""Supervised Contrastive Loss with missing-label support.
+
+Mathematically correct and numerically stable.
+"""
+from __future__ import annotations
+
+from typing import Dict, Optional, Tuple
+
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+
 class SupConLoss(nn.Module):
+    """Supervised Contrastive Loss.
+
+    Supports:
+    - Multiple positive samples per anchor
+    - Missing labels (mask)
+    - No-positive case (excludes affected anchors)
+    - Numerical stability
     """
-    Supervised Contrastive Loss (SupCon).
-    Encourages samples of the same class to be close and different classes to be far.
-    """
-    def __init__(self, temperature: float = 0.07):
+
+    def __init__(self, temperature: float = 0.07) -> None:
+        """Initialize SupCon loss.
+
+        Args:
+            temperature: Temperature parameter.
+        """
         super().__init__()
+        if temperature <= 0:
+            raise ValueError(f"temperature must be > 0, got {temperature}")
         self.temperature = temperature
 
-    def forward(self, features: torch.Tensor, labels: torch.Tensor):
+    def forward(
+        self,
+        features: torch.Tensor,
+        labels: torch.Tensor,
+        mask: Optional[torch.Tensor] = None,
+    ) -> Tuple[torch.Tensor, Dict]:
+        """Compute SupCon loss.
+
+        Args:
+            features: [B, D] projection embeddings.
+            labels: [B] class labels (-1 for missing).
+            mask: [B] boolean mask (True = valid label).
+
+        Returns:
+            Tuple of (loss, details_dict).
         """
-        features: [B, D]
-        labels: [B]
+        # Validate inputs
+        if features.ndim != 2:
+            raise ValueError(f"features must be [B, D], got {features.shape}")
+        if labels.ndim != 1:
+            raise ValueError(f"labels must be [B], got {labels.shape}")
+        if features.size(0) != labels.size(0):
+            raise ValueError(
+                f"Batch size mismatch: features {features.size(0)}, labels {labels.size(0)}"
+            )
+
+        # Check for NaN/Inf
+        if torch.isnan(features).any() or torch.isinf(features).any():
+            raise ValueError("features contains NaN or Inf")
+
+        batch_size = features.size(0)
+
+        # Create valid mask
+        if mask is None:
+            mask = labels >= 0  # -1 is missing
+
+        valid_count = mask.sum().item()
+        if valid_count < 2:
+            # Not enough valid samples for contrastive learning
+            return torch.tensor(0.0, device=features.device), {
+                "valid_anchors": 0,
+                "status": "skipped_insufficient_valid",
+            }
+
+        # Filter to valid samples only
+        valid_features = features[mask]
+        valid_labels = labels[mask]
+
+        # L2 normalize
+        valid_features = F.normalize(valid_features, p=2, dim=1)
+
+        # Compute similarity matrix
+        sim_matrix = torch.matmul(valid_features, valid_features.T) / self.temperature
+
+        # Create positive mask (same class)
+        pos_mask = torch.eq(valid_labels.unsqueeze(0), valid_labels.unsqueeze(1)).float()
+
+        # Exclude self-pairs
+        self_mask = torch.eye(valid_features.size(0), device=features.device)
+        pos_mask = pos_mask - self_mask
+
+        # Check for anchors with no positives
+        pos_count = pos_mask.sum(dim=1)
+        anchors_with_pos = pos_count > 0
+
+        if not anchors_with_pos.any():
+            # No positive pairs in batch
+            return torch.tensor(0.0, device=features.device), {
+                "valid_anchors": int(anchors_with_pos.sum().item()),
+                "status": "skipped_no_positives",
+            }
+
+        # Compute loss only for anchors with positives
+        # Use log-sum-exp for numerical stability
+        # Mask self-pairs with large negative value before logsumexp
+        masked_sim = sim_matrix.masked_fill(self_mask.bool(), -1e10)
+        log_denom = torch.logsumexp(masked_sim, dim=1)  # [B]
+
+        # Log probability for each pair: log(exp(sim(i,p)/T) / sum_{a != i} exp(sim(i,a)/T))
+        # = sim(i,p)/T - log_denom[i]
+        log_prob = sim_matrix - log_denom.unsqueeze(1)  # [B, B]
+
+        # For each anchor, average log-prob over its positives
+        pos_log_prob = log_prob * pos_mask  # Zero out non-positives [B, B]
+        loss_per_anchor = -pos_log_prob.sum(dim=1) / (pos_count + 1e-10)  # [B]
+
+        # Average over anchors with positives
+        loss = loss_per_anchor[anchors_with_pos].mean()
+
+        details = {
+            "valid_anchors": int(anchors_with_pos.sum().item()),
+            "total_valid": int(valid_count),
+            "status": "computed",
+        }
+
+        return loss, details
+
+
+class MultiTaskLoss(nn.Module):
+    """Multi-task loss with missing-label-safe handling."""
+
+    def __init__(
+        self,
+        task_configs: Dict[str, Dict],
+        supcon_loss: Optional[SupConLoss] = None,
+        lambda_supcon: float = 1.0,
+        lambda_reg: float = 0.0,
+    ) -> None:
+        """Initialize multi-task loss.
+
+        Args:
+            task_configs: Task configurations with loss_weight.
+            supcon_loss: Optional SupCon loss.
+            lambda_supcon: Weight for SupCon loss.
+            lambda_reg: Weight for regularization.
         """
-        # L2 Normalize features
-        features = F.normalize(features, p=2, dim=1)
+        super().__init__()
+        self.task_configs = task_configs
+        self.supcon_loss = supcon_loss
+        self.lambda_supcon = lambda_supcon
+        self.lambda_reg = lambda_reg
 
-        batch_size = features.shape[0]
-        labels = labels.contiguous().view(-1, 1)
+        # Validate lambdas
+        if lambda_supcon < 0 or lambda_reg < 0:
+            raise ValueError("Loss weights must be non-negative")
 
-        # Mask for positives (same class)
-        mask = torch.eq(labels, labels.T).float().to(features.device)
-        # Remove self-contrast
-        mask.fill_diagonal_(0)
+    def forward(
+        self,
+        logits: Dict[str, torch.Tensor],
+        labels: Dict[str, torch.Tensor],
+        label_masks: Dict[str, torch.Tensor],
+        contrastive_features: Optional[torch.Tensor] = None,
+        supcon_labels: Optional[torch.Tensor] = None,
+        supcon_mask: Optional[torch.Tensor] = None,
+    ) -> Tuple[torch.Tensor, Dict]:
+        """Compute multi-task loss.
 
-        # Compute cosine similarity
-        logits = torch.matmul(features, features.T) / self.temperature
+        Args:
+            logits: Dictionary of task_name -> logits.
+            labels: Dictionary of task_name -> labels.
+            label_masks: Dictionary of task_name -> masks.
+            contrastive_features: Projection embeddings for SupCon.
+            supcon_labels: Labels for SupCon.
+            supcon_mask: Mask for SupCon labels.
 
-        # For each positive pair, compute the contrastive loss
-        exp_logits = torch.exp(logits)
+        Returns:
+            Tuple of (total_loss, details_dict).
+        """
+        total_loss = torch.tensor(0.0)
+        task_losses = {}
+        task_details = {}
 
-        # Sum of exp(logits) for all negatives (and positives)
-        denom = exp_logits.sum(1, keepdim=True)
+        # Task losses
+        for task_name, task_logits in logits.items():
+            task_config = self.task_configs.get(task_name, {})
+            loss_weight = task_config.get("loss_weight", 1.0)
 
-        # Masked contrastive loss
-        # log( exp(pos) / sum(exp(all)) )
-        pos_logits = (exp_logits * mask).sum(1, keepdim=True) / (mask.sum(1, keepdim=True) + 1e-6)
+            task_labels = labels.get(task_name)
+            task_mask = label_masks.get(task_name)
 
-        loss = -torch.log(pos_logits / denom).mean()
+            if task_labels is None or task_mask is None:
+                continue
 
-        return loss
+            # Only compute loss for valid labels
+            if task_mask.sum() == 0:
+                task_losses[task_name] = torch.tensor(0.0)
+                task_details[task_name] = {"status": "skipped_no_valid_labels"}
+                continue
+
+            # Compute cross-entropy loss for valid samples only
+            valid_logits = task_logits[task_mask]
+            valid_labels = task_labels[task_mask]
+
+            loss = F.cross_entropy(valid_logits, valid_labels)
+            task_losses[task_name] = loss * loss_weight
+            task_details[task_name] = {
+                "loss": float(loss.item()),
+                "weighted_loss": float((loss * loss_weight).item()),
+                "valid_samples": int(task_mask.sum().item()),
+            }
+
+        # Add task losses
+        for loss in task_losses.values():
+            total_loss = total_loss + loss
+
+        # SupCon loss
+        supcon_details = {}
+        if self.supcon_loss is not None and contrastive_features is not None and supcon_labels is not None:
+            supcon_loss_val, supcon_details = self.supcon_loss(
+                contrastive_features, supcon_labels, supcon_mask
+            )
+            total_loss = total_loss + self.lambda_supcon * supcon_loss_val
+            supcon_details["weighted_loss"] = float((self.lambda_supcon * supcon_loss_val).item())
+
+        details = {
+            "task_losses": task_losses,
+            "task_details": task_details,
+            "supcon": supcon_details,
+            "lambda_supcon": self.lambda_supcon,
+            "lambda_reg": self.lambda_reg,
+        }
+
+        return total_loss, details

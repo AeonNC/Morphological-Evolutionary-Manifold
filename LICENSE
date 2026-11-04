@@ -20,8 +20,23 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Research Use Only. MEM is a computational research framework and is not
-validated for clinical diagnosis, treatment selection, molecular profiling,
-clonal lineage reconstruction, or minimal/measurable residual disease reporting.
-This license covers the software only. Dataset licenses and redistribution
-terms are independent and must be followed.
+==============================================================================
+RESEARCH USE ONLY DISCLAIMER
+==============================================================================
+
+This software is provided for RESEARCH PURPOSES ONLY. It is NOT:
+- a medical device
+- a diagnostic system
+- a minimal residual disease (MRD) assay
+- a treatment decision support system
+- validated for clinical use
+
+The software must NOT be used for:
+- clinical diagnosis
+- treatment selection
+- molecular profiling
+- clonal lineage reconstruction
+- minimal/measurable residual disease reporting
+
+Any use of this software for clinical purposes is strictly prohibited and
+outside the scope of this license.

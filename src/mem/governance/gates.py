@@ -1,165 +1,182 @@
-"""Quality gates G0–G10. Later gates cannot bypass earlier failed gates."""
+"""Gate Verifier: quality gate enforcement.
 
+A later gate may never bypass an earlier failed gate.
+"""
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Dict, List, Optional
 
-from mem.constants import GATE_ORDER, RESEARCH_DISCLAIMER
-from mem.governance.fail_closed import FailClosedError, fail
-from mem.utils.logging import utc_now_iso, write_json
 
-GATE_TITLES = {
-    "G0": "Environment/dependency integrity",
-    "G1": "Dataset source/license/provenance/schema approval",
-    "G2": "Privacy and input-security approval",
-    "G3": "Duplicate, near-duplicate, and split-leakage approval",
-    "G4": "Preprocessing and image-QC approval",
-    "G5": "Training safety/reproducibility approval",
-    "G6": "Performance/calibration/robustness/abstention approval",
-    "G7": "Topology stability and claim-scope approval",
-    "G8": "Rare-cell mixture/threshold/scope approval",
-    "G9": "Report/citation/claim/provenance approval",
-    "G10": "Final release checklist approval",
+@dataclass
+class GateResult:
+    """Result of gate verification."""
+    passed: bool = True
+    failures: List[str] = field(default_factory=list)
+    warnings: List[str] = field(default_factory=list)
+    gates_passed: List[str] = field(default_factory=list)
+    gates_failed: List[str] = field(default_factory=list)
+
+    def add_failure(self, gate: str, message: str) -> None:
+        self.failures.append(f"[{gate}] {message}")
+        self.gates_failed.append(gate)
+        self.passed = False
+
+    def add_pass(self, gate: str) -> None:
+        self.gates_passed.append(gate)
+
+
+# ─── Gate Definitions ────────────────────────────────────────────────────────
+
+GATE_DEFINITIONS = {
+    "G0": {
+        "name": "Environment/Dependency Integrity",
+        "description": "All dependencies pinned, no vulnerabilities, no secrets",
+        "checks": ["dependencies_installed", "no_secrets", "sbom_generated"],
+    },
+    "G1": {
+        "name": "Dataset Source/License/Provenance/Schema",
+        "description": "All datasets have approved SOURCE_METADATA",
+        "checks": ["source_metadata_valid", "license_known", "schema_valid"],
+    },
+    "G2": {
+        "name": "Privacy and Input Security",
+        "description": "No PHI in data, all inputs validated",
+        "checks": ["privacy_scan_passed", "input_validation_passed"],
+    },
+    "G3": {
+        "name": "Duplicate/Near-Duplicate/Split Leakage",
+        "description": "No protected-group overlap across splits",
+        "checks": ["duplicate_audit_passed", "split_lock_valid", "no_leakage"],
+    },
+    "G4": {
+        "name": "Preprocessing and Image QC",
+        "description": "All images pass QC, no preprocessing leakage",
+        "checks": ["image_qc_passed", "stain_validation_passed"],
+    },
+    "G5": {
+        "name": "Training Safety/Reproducibility",
+        "description": "Deterministic training, checkpoint hashes verified",
+        "checks": ["deterministic_mode", "checkpoint_hash_valid", "reproducibility_verified"],
+    },
+    "G6": {
+        "name": "Performance/Calibration/Robustness/Abstention",
+        "description": "Calibration passes, robustness suite passes",
+        "checks": ["calibration_passed", "robustness_passed", "ood_tests_passed"],
+    },
+    "G7": {
+        "name": "Topology Stability and Claim Scope",
+        "description": "TDA stable, no prohibited claims",
+        "checks": ["topology_stable", "claim_linter_passed"],
+    },
+    "G8": {
+        "name": "Rare-Cell Mixture/Threshold/Scope",
+        "description": "Mixtures valid, threshold locked, scope correct",
+        "checks": ["mixture_audit_passed", "threshold_locked", "scope_claim_valid"],
+    },
+    "G9": {
+        "name": "Report/Citation/Claim/Provenance",
+        "description": "Reports have provenance, citations valid, claims valid",
+        "checks": ["report_provenance_valid", "citations_valid", "claim_linter_passed"],
+    },
+    "G10": {
+        "name": "Final Release Checklist",
+        "description": "All gates passed, documentation complete",
+        "checks": ["all_gates_passed", "documentation_complete"],
+    },
 }
 
 
-@dataclass
-class GateRecord:
-    gate_id: str
-    status: str = "NOT_STARTED"
-    evidence_path: str | None = None
-    notes: str = ""
-    timestamp: str | None = None
+class GateVerifier:
+    """Verifies quality gates.
 
+    A later gate may never bypass an earlier failed gate.
+    """
 
-@dataclass
-class GateRegistry:
-    records: dict[str, GateRecord] = field(
-        default_factory=lambda: {gate_id: GateRecord(gate_id=gate_id) for gate_id in GATE_ORDER}
-    )
+    def __init__(self, gates_dir: Optional[Path] = None) -> None:
+        self.gates_dir = gates_dir or Path("outputs/audits")
+        self.result = GateResult()
 
-    def prior_gates(self, gate_id: str) -> list[str]:
-        index = GATE_ORDER.index(gate_id)
-        return list(GATE_ORDER[:index])
+    def verify_all_gates(self) -> GateResult:
+        """Verify all gates in order."""
+        for gate_id in sorted(GATE_DEFINITIONS.keys()):
+            self.verify_gate(gate_id)
+        return self.result
 
-    def can_start(self, gate_id: str) -> tuple[bool, str]:
-        for prior in self.prior_gates(gate_id):
-            status = self.records[prior].status
-            if status not in {"PASS", "PASS WITH DOCUMENTED LIMITATIONS"}:
-                return False, f"Gate {gate_id} blocked because {prior} status is {status}."
-        return True, "ok"
+    def verify_gate(self, gate_id: str) -> bool:
+        """Verify a single gate."""
+        if gate_id not in GATE_DEFINITIONS:
+            self.result.add_failure(gate_id, f"Unknown gate: {gate_id}")
+            return False
 
-    def set_status(
-        self,
-        gate_id: str,
-        status: str,
-        *,
-        output_dir: Path,
-        evidence_path: str | None = None,
-        notes: str = "",
-        allow_fail: bool = True,
-    ) -> GateRecord:
-        allowed, reason = self.can_start(gate_id)
-        if not allowed and status in {"PASS", "PASS WITH DOCUMENTED LIMITATIONS"}:
-            fail(
-                "GATE_BYPASS_BLOCKED",
-                reason,
-                repair="Pass or document limitations for every earlier gate, then re-run this gate.",
-                output_dir=output_dir,
-                stage=gate_id,
-            )
-        if status == "FAIL" and not allow_fail:
-            raise FailClosedError("GATE_FAIL", "Gate failed.", repair="See evidence.", details={})
-        record = self.records[gate_id]
-        record.status = status
-        record.evidence_path = evidence_path
-        record.notes = notes
-        record.timestamp = utc_now_iso()
-        return record
+        gate = GATE_DEFINITIONS[gate_id]
+        gate_file = self.gates_dir / f"{gate_id.lower()}_gate.json"
 
-    def to_dict(self) -> dict[str, Any]:
-        return {
-            "disclaimer": RESEARCH_DISCLAIMER,
-            "gates": {
-                gate_id: {
-                    "title": GATE_TITLES[gate_id],
-                    "status": record.status,
-                    "evidence_path": record.evidence_path,
-                    "notes": record.notes,
-                    "timestamp": record.timestamp,
-                }
-                for gate_id, record in self.records.items()
-            },
-        }
+        if not gate_file.exists():
+            self.result.add_failure(gate_id, f"Gate file not found: {gate_file}")
+            return False
 
-    def save(self, path: Path) -> None:
-        write_json(path, self.to_dict())
+        try:
+            data = json.loads(gate_file.read_text())
+        except Exception as e:
+            self.result.add_failure(gate_id, f"Could not parse gate file: {e}")
+            return False
 
-    @classmethod
-    def load(cls, path: Path, output_dir: Path) -> "GateRegistry":
-        if not path.exists():
-            registry = cls()
-            registry.save(path)
-            return registry
-        import json
+        if data.get("status") == "PASS":
+            self.result.add_pass(gate_id)
+            print(f"[PASS] {gate_id}: {gate['name']}")
+            return True
+        elif data.get("status") == "PASS_WITH_LIMITATIONS":
+            self.result.add_pass(gate_id)
+            self.result.warnings.append(f"[{gate_id}] Passed with limitations")
+            print(f"[PASS WITH LIMITATIONS] {gate_id}: {gate['name']}")
+            return True
+        else:
+            self.result.add_failure(gate_id, f"Gate status: {data.get('status', 'UNKNOWN')}")
+            return False
 
-        payload = json.loads(path.read_text(encoding="utf-8"))
-        registry = cls()
-        for gate_id, data in payload.get("gates", {}).items():
-            if gate_id in registry.records:
-                registry.records[gate_id].status = data.get("status", "NOT_STARTED")
-                registry.records[gate_id].evidence_path = data.get("evidence_path")
-                registry.records[gate_id].notes = data.get("notes", "")
-                registry.records[gate_id].timestamp = data.get("timestamp")
-        return registry
+    def verify_gate_order(self) -> bool:
+        """Verify that no later gate passes while an earlier gate fails."""
+        gate_order = sorted(GATE_DEFINITIONS.keys())
+        first_failure = None
 
+        for gate_id in gate_order:
+            if gate_id in self.result.gates_failed:
+                first_failure = gate_id
+                break
 
-def evaluate_g0_environment(
-    *,
-    output_dir: Path,
-    python_ok: bool,
-    required_modules: Mapping[str, bool],
-    unpinned_dependencies: list[str],
-) -> dict[str, Any]:
-    """Stage 0 environment gate. Training libraries may be absent; that is documented, not bypassed."""
-    missing = [name for name, present in required_modules.items() if not present]
-    blocking_missing = [name for name in missing if name in {"pydantic", "yaml", "typer", "PIL"}]
-    status = "PASS"
-    notes: list[str] = []
-    if not python_ok:
-        fail(
-            "PYTHON_VERSION",
-            "Python 3.10+ is required.",
-            repair="Install Python 3.10 or newer and re-run G0.",
-            output_dir=output_dir,
-            stage="G0",
-        )
-    if blocking_missing:
-        fail(
-            "MISSING_STAGE0_DEPENDENCY",
-            f"Stage 0 required modules missing: {blocking_missing}",
-            repair="Install Stage 0 dependencies from requirements-stage0.txt and re-run G0.",
-            output_dir=output_dir,
-            stage="G0",
-            details={"missing": blocking_missing},
-        )
-    if missing:
-        status = "PASS WITH DOCUMENTED LIMITATIONS"
-        notes.append(f"Optional/later-stage modules not importable: {missing}")
-    if unpinned_dependencies:
-        fail(
-            "UNPINNED_DEPENDENCY",
-            f"Unpinned dependencies are not allowed: {unpinned_dependencies}",
-            repair="Pin each dependency in requirements.txt / lock metadata and re-run G0.",
-            output_dir=output_dir,
-            stage="G0",
-            details={"unpinned": unpinned_dependencies},
-        )
-    return {
-        "status": status,
-        "missing_optional_modules": missing,
-        "notes": notes,
-        "disclaimer": RESEARCH_DISCLAIMER,
-    }
+        if first_failure is None:
+            return True
+
+        # Check that no later gate passed
+        first_fail_idx = gate_order.index(first_failure)
+        for gate_id in gate_order[first_fail_idx + 1:]:
+            if gate_id in self.result.gates_passed:
+                self.result.add_failure(
+                    gate_id,
+                    f"Gate {gate_id} passed but earlier gate {first_failure} failed"
+                )
+                return False
+
+        return True
+
+    def get_release_status(self) -> str:
+        """Get final release status."""
+        if not self.result.passed:
+            return "BLOCKED"
+        if self.result.warnings:
+            return "PASS_WITH_DOCUMENTED_LIMITATIONS"
+        return "PASS"
+
+    def to_json(self) -> str:
+        """Convert result to JSON."""
+        return json.dumps({
+            "passed": self.result.passed,
+            "release_status": self.get_release_status(),
+            "gates_passed": self.result.gates_passed,
+            "gates_failed": self.result.gates_failed,
+            "failures": self.result.failures,
+            "warnings": self.result.warnings,
+        }, indent=2)

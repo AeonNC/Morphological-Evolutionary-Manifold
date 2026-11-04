@@ -1,117 +1,232 @@
-"""Safe input validation. Fail closed on path traversal, bombs, and unknown types."""
+"""Input Validator: safe input handling for files and metadata.
 
+Fail-closed: any validation failure rejects the input.
+"""
 from __future__ import annotations
 
-import mimetypes
+import hashlib
+import os
+import re
+from dataclasses import dataclass, field
 from pathlib import Path
-
-from mem.constants import RESEARCH_DISCLAIMER
-from mem.governance.fail_closed import fail
-
-ALLOWED_IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp"}
-MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024
-MAX_PIXELS = 40_000_000
-MAX_DIMENSION = 10_000
-MAX_ARCHIVE_BYTES = 200 * 1024 * 1024
+from typing import List, Optional, Set, Tuple
 
 
-def assert_safe_relative_path(path: Path, root: Path, output_dir: Path) -> None:
-    resolved = (root / path).resolve()
-    if root.resolve() not in resolved.parents and resolved != root.resolve():
-        fail(
-            "PATH_TRAVERSAL",
-            "Path traversal is not allowed.",
-            repair="Use paths that remain inside the declared data root.",
-            output_dir=output_dir,
-            stage="G2",
-            details={"path": str(path)},
-        )
+@dataclass
+class ValidationResult:
+    """Result of input validation."""
+    valid: bool = True
+    errors: List[str] = field(default_factory=list)
+    warnings: List[str] = field(default_factory=list)
+    metadata: dict = field(default_factory=dict)
+
+    def add_error(self, message: str) -> None:
+        self.errors.append(message)
+        self.valid = False
+
+    def add_warning(self, message: str) -> None:
+        self.warnings.append(message)
 
 
-def assert_no_command_metacharacters(value: str, output_dir: Path) -> None:
-    forbidden = (";", "&&", "|", "`", "$(", "\n")
-    if any(token in value for token in forbidden):
-        fail(
-            "UNSAFE_METADATA_STRING",
-            "Metadata contains shell-metacharacter-like tokens and was rejected.",
-            repair="Sanitize metadata to alphanumeric, dash, underscore, and space characters.",
-            output_dir=output_dir,
-            stage="G2",
-            details={"disclaimer": RESEARCH_DISCLAIMER},
-        )
+# Allowed image extensions
+ALLOWED_IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".tiff", ".tif", ".bmp", ".gif", ".webp"}
+
+# Maximum file size (100 MB)
+MAX_FILE_SIZE = 100 * 1024 * 1024
+
+# Maximum image dimensions
+MAX_IMAGE_DIMENSION = 10000
+MAX_IMAGE_PIXELS = 100_000_000  # 100 megapixels
+
+# Maximum archive extraction size
+MAX_ARCHIVE_SIZE = 1024 * 1024 * 1024  # 1 GB
+
+# Dangerous path patterns
+PATH_TRAVERSAL_PATTERNS = [
+    r"\.\.",
+    r"~",
+    r"^\s*/",
+    r"\\",
+    r"\x00",
+]
+
+# Dangerous command patterns
+COMMAND_INJECTION_PATTERNS = [
+    r";\s*rm\s",
+    r";\s*del\s",
+    r"\|\s*sh",
+    r"\|\s*bash",
+    r"`[^`]*`",
+    r"\$\([^)]*\)",
+]
 
 
-def validate_image_file(path: Path, output_dir: Path) -> dict[str, int | str]:
-    if path.suffix.lower() not in ALLOWED_IMAGE_SUFFIXES:
-        fail(
-            "INVALID_IMAGE_TYPE",
-            f"File suffix {path.suffix} is not an allowed image type.",
-            repair="Provide PNG/JPEG/TIFF/BMP research images only.",
-            output_dir=output_dir,
-            stage="G2",
-        )
-    size = path.stat().st_size
-    if size > MAX_FILE_SIZE_BYTES:
-        fail(
-            "FILE_TOO_LARGE",
-            "File exceeds the maximum allowed size.",
-            repair="Reduce the file size or split the archive under the documented limit.",
-            output_dir=output_dir,
-            stage="G2",
-        )
-    guessed, _ = mimetypes.guess_type(path.name)
-    if guessed and not guessed.startswith("image/"):
-        fail(
-            "MIME_MISMATCH",
-            "MIME guess is not an image type.",
-            repair="Inspect the file; only image MIME types are accepted.",
-            output_dir=output_dir,
-            stage="G2",
-        )
-    from PIL import Image
+class InputValidator:
+    """Validates input files and metadata.
 
-    Image.MAX_IMAGE_PIXELS = MAX_PIXELS
-    try:
-        with Image.open(path) as image:
-            image.verify()
-        with Image.open(path) as image:
-            width, height = image.size
-            if width > MAX_DIMENSION or height > MAX_DIMENSION or width * height > MAX_PIXELS:
-                fail(
-                    "DECOMPRESSION_BOMB",
-                    "Image dimensions exceed safe limits.",
-                    repair="Reject the file and quarantine it. Do not open oversized images.",
-                    output_dir=output_dir,
-                    stage="G2",
-                    details={"width": width, "height": height},
-                )
-            return {"width": width, "height": height, "format": str(image.format)}
-    except Exception as exc:  # noqa: BLE001
-        fail(
-            "CORRUPTED_IMAGE",
-            f"Image failed safe decode: {exc.__class__.__name__}",
-            repair="Quarantine the file and replace it from the official source.",
-            output_dir=output_dir,
-            stage="G2",
-        )
-        raise
+    Fail-closed: any validation failure rejects the input.
+    """
 
+    def validate_image_file(self, filepath: Path) -> ValidationResult:
+        """Validate an image file."""
+        result = ValidationResult()
 
-def validate_archive_member(name: str, uncompressed_size: int, output_dir: Path) -> None:
-    if name.startswith("/") or ".." in Path(name).parts:
-        fail(
-            "ARCHIVE_PATH_TRAVERSAL",
-            "Archive member path is unsafe.",
-            repair="Reject the archive; use members confined to a relative directory.",
-            output_dir=output_dir,
-            stage="G2",
-            details={"member": name},
-        )
-    if uncompressed_size > MAX_ARCHIVE_BYTES:
-        fail(
-            "ARCHIVE_TOO_LARGE",
-            "Archive member exceeds extraction size limit.",
-            repair="Reject the archive and request a smaller official distribution.",
-            output_dir=output_dir,
-            stage="G2",
-        )
+        # Check file exists
+        if not filepath.exists():
+            result.add_error(f"File not found: {filepath}")
+            return result
+
+        # Check extension
+        if filepath.suffix.lower() not in ALLOWED_IMAGE_EXTENSIONS:
+            result.add_error(f"Invalid image extension: {filepath.suffix}")
+            return result
+
+        # Check file size
+        file_size = filepath.stat().st_size
+        if file_size > MAX_FILE_SIZE:
+            result.add_error(f"File too large: {file_size} bytes (max {MAX_FILE_SIZE})")
+            return result
+
+        # Check file is readable as image
+        try:
+            from PIL import Image
+            with Image.open(filepath) as img:
+                width, height = img.size
+                if width > MAX_IMAGE_DIMENSION or height > MAX_IMAGE_DIMENSION:
+                    result.add_error(f"Image dimensions too large: {width}x{height}")
+                    return result
+                if width * height > MAX_IMAGE_PIXELS:
+                    result.add_error(f"Image pixels too many: {width * height}")
+                    return result
+                # Verify image can be loaded
+                img.verify()
+        except Exception as e:
+            result.add_error(f"Invalid image file: {e}")
+            return result
+
+        result.metadata = {
+            "width": width,
+            "height": height,
+            "format": img.format,
+            "mode": img.mode,
+            "file_size": file_size,
+        }
+        return result
+
+    def validate_path(self, path: str, base_dir: Optional[Path] = None) -> ValidationResult:
+        """Validate a file path for traversal attacks."""
+        result = ValidationResult()
+
+        # Check for null bytes
+        if "\x00" in path:
+            result.add_error("Path contains null bytes")
+            return result
+
+        # Check for path traversal patterns
+        for pattern in PATH_TRAVERSAL_PATTERNS:
+            if re.search(pattern, path):
+                result.add_error(f"Path contains dangerous pattern: {pattern}")
+                return result
+
+        # Resolve path and check it's within base_dir
+        if base_dir is not None:
+            try:
+                resolved = (base_dir / path).resolve()
+                if not str(resolved).startswith(str(base_dir.resolve())):
+                    result.add_error(f"Path escapes base directory: {path}")
+                    return result
+            except Exception as e:
+                result.add_error(f"Path resolution failed: {e}")
+                return result
+
+        return result
+
+    def validate_metadata_string(self, value: str) -> ValidationResult:
+        """Validate a metadata string for injection attacks."""
+        result = ValidationResult()
+
+        # Check for command injection patterns
+        for pattern in COMMAND_INJECTION_PATTERNS:
+            if re.search(pattern, value):
+                result.add_error(f"Metadata contains dangerous pattern: {pattern}")
+                return result
+
+        # Check for excessive length
+        if len(value) > 10000:
+            result.add_error("Metadata string too long")
+            return result
+
+        return result
+
+    def validate_archive(self, archive_path: Path, extract_dir: Path) -> ValidationResult:
+        """Validate an archive before extraction."""
+        result = ValidationResult()
+
+        if not archive_path.exists():
+            result.add_error(f"Archive not found: {archive_path}")
+            return result
+
+        # Check archive size
+        archive_size = archive_path.stat().st_size
+        if archive_size > MAX_ARCHIVE_SIZE:
+            result.add_error(f"Archive too large: {archive_size} bytes")
+            return result
+
+        # Validate archive contents
+        import zipfile
+        try:
+            with zipfile.ZipFile(archive_path, "r") as zf:
+                total_size = 0
+                for info in zf.infolist():
+                    # Check for path traversal in archive
+                    if info.filename.startswith("/") or ".." in info.filename:
+                        result.add_error(f"Archive contains path traversal: {info.filename}")
+                        return result
+                    total_size += info.file_size
+                    if total_size > MAX_ARCHIVE_SIZE:
+                        result.add_error(f"Archive extraction too large: {total_size} bytes")
+                        return result
+        except Exception as e:
+            result.add_error(f"Invalid archive: {e}")
+            return result
+
+        return result
+
+    def compute_file_hash(self, filepath: Path) -> str:
+        """Compute SHA256 hash of a file."""
+        sha256 = hashlib.sha256()
+        with open(filepath, "rb") as f:
+            for chunk in iter(lambda: f.read(8192), b""):
+                sha256.update(chunk)
+        return sha256.hexdigest()
+
+    def validate_image_array(self, array, expected_channels: Optional[Set[int]] = None) -> ValidationResult:
+        """Validate a numpy image array."""
+        result = ValidationResult()
+
+        import numpy as np
+
+        # Check for NaN/Inf
+        if np.isnan(array).any():
+            result.add_error("Image array contains NaN values")
+        if np.isinf(array).any():
+            result.add_error("Image array contains Inf values")
+
+        # Check dimensions
+        if array.ndim not in (2, 3):
+            result.add_error(f"Invalid image dimensions: {array.ndim}")
+            return result
+
+        # Check channels
+        if array.ndim == 3:
+            channels = array.shape[2]
+            if expected_channels and channels not in expected_channels:
+                result.add_error(f"Unexpected channel count: {channels}")
+
+        # Check size
+        if array.shape[0] < 16 or array.shape[1] < 16:
+            result.add_error(f"Image too small: {array.shape}")
+        if array.shape[0] > MAX_IMAGE_DIMENSION or array.shape[1] > MAX_IMAGE_DIMENSION:
+            result.add_error(f"Image too large: {array.shape}")
+
+        return result

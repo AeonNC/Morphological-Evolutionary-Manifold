@@ -14,6 +14,7 @@ def test_synthetic_manifest_record() -> None:
         record_id="syn-001",
         dataset_name="synthetic_stage0",
         dataset_version="0.0.1",
+        image_path="tests/fixtures/synthetic/test.png",
         is_synthetic=True,
         synthetic_recipe_id="stage0-grid",
         disease_label=None,

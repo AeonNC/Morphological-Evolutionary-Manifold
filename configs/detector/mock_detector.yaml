@@ -1,0 +1,41 @@
+# MEM Stage 3 Mock Detector Configuration (for testing)
+# Research Use Only.
+
+project:
+  name: MEM
+  stage: stage_3_detection
+  mode: testing
+
+seed: 42
+
+dataset:
+  name: txl_pbc
+  root_dir: data/raw/txl_pbc
+  manifest_path: data/manifests/master_manifest.parquet
+  split_lock_path: data/manifests/split_lock_txl_pbc.json
+  class_map:
+    0: WBC
+    1: RBC
+    2: Platelet
+
+detector:
+  backend: mock
+  model_name: mock_detector
+  confidence_threshold: 0.25
+  iou_threshold: 0.5
+
+patch_extraction:
+  enabled: true
+  mode: ground_truth
+  target_size: 256
+  context_padding_ratio: 0.15
+  edge_padding_mode: reflect
+  allowed_classes:
+    - WBC
+  reject_low_quality: false
+  output_root: data/processed/patches
+
+governance:
+  require_split_lock: true
+  require_run_manifest: true
+  fail_closed: true

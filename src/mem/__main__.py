@@ -1,4 +1,5 @@
-from mem.cli import run
+"""MEM CLI entry point."""
+from mem.cli import app
 
 if __name__ == "__main__":
-    run()
+    app()

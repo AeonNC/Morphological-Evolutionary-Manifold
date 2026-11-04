@@ -1,0 +1,31 @@
+# MEM Stage 3 Detection Evaluation Configuration
+# Research Use Only.
+
+evaluation:
+  task: object_detection
+  dataset: txl_pbc
+  splits:
+    - train
+    - val
+    - test
+  iou_thresholds:
+    - 0.50
+    - 0.55
+    - 0.60
+    - 0.65
+    - 0.70
+    - 0.75
+    - 0.80
+    - 0.85
+    - 0.90
+    - 0.95
+  metrics:
+    - precision
+    - recall
+    - f1
+    - map50
+    - map50_95
+    - per_class_ap
+  output_dir: outputs/runs
+  save_predictions: true
+  save_figures: true

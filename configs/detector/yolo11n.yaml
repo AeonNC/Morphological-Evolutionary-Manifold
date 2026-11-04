@@ -1,0 +1,64 @@
+# MEM Stage 3 Detector Configuration — YOLOv11n
+# Research Use Only. Not validated for clinical diagnosis.
+
+project:
+  name: MEM
+  stage: stage_3_detection
+  mode: colab_free
+
+seed: 42
+
+dataset:
+  name: txl_pbc
+  root_dir: data/raw/txl_pbc
+  processed_dir: data/processed/txl_pbc
+  manifest_path: data/manifests/master_manifest.parquet
+  split_lock_path: data/manifests/split_lock_txl_pbc.json
+  require_approved_provenance: true
+  require_duplicate_audit: true
+  class_map:
+    0: WBC
+    1: RBC
+    2: Platelet
+  allowed_extensions:
+    - .png
+    - .jpg
+    - .jpeg
+    - .tif
+    - .tiff
+    - .bmp
+
+detector:
+  backend: ultralytics
+  model_name: yolo11n.pt
+  fallback_model_name: yolov8n.pt
+  pretrained: true
+  image_size: 640
+  epochs: 100
+  batch_size: auto
+  optimizer: AdamW
+  learning_rate: 0.001
+  cosine_lr: true
+  warmup_epochs: 3
+  patience: 20
+  device: auto
+  confidence_threshold: 0.25
+  iou_threshold: 0.5
+  max_detections: 300
+
+patch_extraction:
+  enabled: true
+  mode: ground_truth
+  target_size: 256
+  context_padding_ratio: 0.15
+  edge_padding_mode: reflect
+  allowed_classes:
+    - WBC
+  reject_low_quality: false
+  output_root: data/processed/patches
+
+governance:
+  require_split_lock: true
+  require_run_manifest: true
+  fail_closed: true
+  research_only_disclaimer: true

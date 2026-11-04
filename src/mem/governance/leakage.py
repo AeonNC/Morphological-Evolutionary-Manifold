@@ -1,5 +1,4 @@
 """Leakage and split-lock guards used from Stage 0 onward."""
-
 from __future__ import annotations
 
 from collections import defaultdict
@@ -29,8 +28,7 @@ def audit_protected_group_overlap(
     overlaps = {key: sorted(splits) for key, splits in group_to_splits.items() if len(splits) > 1}
     if overlaps:
         fail(
-            "PROTECTED_GROUP_OVERLAP",
-            "Protected-group identifiers appear in more than one split.",
+            message="PROTECTED_GROUP_OVERLAP: Protected-group identifiers appear in more than one split.",
             repair="Rebuild splits so each protected group is exclusive, then create a new SplitLock.",
             output_dir=output_dir,
             stage="G3",

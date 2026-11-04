@@ -1,0 +1,16 @@
+dataset:
+  path: "data/synthetic"
+  type: "synthetic"
+  split: "smoke"
+preprocessing:
+  stain_norm: true
+  qc_threshold: 0.8
+embeddings:
+  backbone: "resnet18"
+  calibration: "temperature"
+topology:
+  dimension: 2
+  persistence_threshold: 0.1
+anomaly:
+  model: "svdd"
+  threshold: "auto"

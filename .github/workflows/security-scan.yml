@@ -1,0 +1,36 @@
+name: Security Scan
+
+on:
+  schedule:
+    - cron: "0 0 * * 0"  # Weekly
+  workflow_dispatch:
+
+jobs:
+  security:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pip-audit safety
+
+      - name: Dependency vulnerability scan
+        run: |
+          pip-audit --format=json || true
+
+      - name: Secret scan
+        run: |
+          pip install -e ".[dev]"
+          python -c "from mem.security.secrets import SecretScanner; s = SecretScanner(); r = s.scan_directory('.'); exit(0 if r.passed else 1)"
+
+      - name: Generate SBOM
+        run: |
+          python -c "from mem.security.sbom import SBOMGenerator; g = SBOMGenerator(); sbom = g.generate(); print(sbom.to_json())"

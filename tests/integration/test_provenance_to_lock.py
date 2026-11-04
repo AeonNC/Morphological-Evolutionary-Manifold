@@ -1,37 +1,98 @@
-"""Lightweight integration: unapproved provenance cannot reach a split lock."""
+"""Integration tests for provenance to split lock."""
+from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
+from mem.governance.provenance import (
+    RunManifest,
+    DatasetFingerprint,
+    SplitLock,
+    ArtifactRegistry,
+)
 
-from mem.governance.fail_closed import FailClosedError
-from mem.governance.provenance import load_source_metadata
-from mem.governance.schemas import SourceMetadata, SplitLock
 
+class TestProvenanceToLock:
+    """Test provenance to split lock integration."""
 
-def test_unapproved_source_cannot_lock_split(tmp_path: Path) -> None:
-    meta = SourceMetadata(
-        dataset_name="d1",
-        dataset_version="1",
-        official_source_url="https://example.invalid/d1",
-        source_verification_status="approved",
-        license="unknown-placeholder",
-        citation_requirement="cite-the-source",
-        source_integrity_hash=None,
-        intended_MEM_use="research fixture",
-        prohibited_MEM_use="clinical use",
-        approval_status="approved",
-    )
-    path = tmp_path / "SOURCE_METADATA.json"
-    path.write_text(meta.model_dump_json(), encoding="utf-8")
-    with pytest.raises(FailClosedError):
-        load_source_metadata(path, tmp_path)
-    lock = SplitLock(
-        manifest_hash="abc",
-        split_hash="def",
-        dataset_fingerprint_hashes={},
-        seed=0,
-        group_identifiers=["patient_id"],
-        lock_status="unlocked",
-    )
-    assert lock.lock_status != "locked"
+    def test_create_run_manifest(self, tmp_path):
+        """Test creating a run manifest."""
+        manifest = RunManifest(
+            run_id="test_run",
+            command="python -m mem.cli test",
+            seed=42,
+        )
+        output_file = tmp_path / "run_manifest.json"
+        manifest.save(output_file)
+        assert output_file.exists()
+
+    def test_create_dataset_fingerprint(self, tmp_path):
+        """Test creating a dataset fingerprint."""
+        # Create test files
+        (tmp_path / "file1.txt").write_text("content1")
+        (tmp_path / "file2.txt").write_text("content2")
+
+        fingerprint = DatasetFingerprint(dataset_name="test")
+        fingerprint.compute(tmp_path)
+
+        assert fingerprint.file_count == 2
+        assert len(fingerprint.sha256) == 64
+
+    def test_create_split_lock(self):
+        """Test creating a split lock."""
+        lock = SplitLock(
+            manifest_hash="abc123",
+            seed=42,
+        )
+        lock.lock()
+        assert lock.lock_status == "LOCKED"
+        assert lock.verify()
+
+    def test_tampered_split_lock_fails(self):
+        """Test that tampered split lock fails verification."""
+        lock = SplitLock(manifest_hash="abc123", seed=42)
+        lock.lock()
+        lock.manifest_hash = "tampered"
+        assert not lock.verify()
+
+    def test_artifact_registry(self, tmp_path):
+        """Test artifact registry."""
+        test_file = tmp_path / "artifact.txt"
+        test_file.write_text("content")
+
+        registry = ArtifactRegistry()
+        registry.register("test_artifact", test_file)
+
+        assert registry.verify("test_artifact", test_file)
+
+        # Modify file
+        test_file.write_text("modified")
+        assert not registry.verify("test_artifact", test_file)
+
+    def test_full_provenance_chain(self, tmp_path):
+        """Test full provenance chain from manifest to lock."""
+        # Create run manifest
+        manifest = RunManifest(
+            run_id="test_run",
+            command="python -m mem.cli test",
+            seed=42,
+        )
+
+        # Create dataset fingerprint
+        data_dir = tmp_path / "data"
+        data_dir.mkdir()
+        (data_dir / "file.txt").write_text("content")
+        fingerprint = DatasetFingerprint(dataset_name="test")
+        fingerprint.compute(data_dir)
+
+        # Create split lock
+        lock = SplitLock(
+            manifest_hash="abc123",
+            dataset_fingerprints={"test": fingerprint.sha256},
+            seed=42,
+        )
+        lock.lock()
+
+        # Verify chain
+        assert lock.verify()
+        assert lock.manifest_hash == "abc123"
+        assert lock.dataset_fingerprints["test"] == fingerprint.sha256

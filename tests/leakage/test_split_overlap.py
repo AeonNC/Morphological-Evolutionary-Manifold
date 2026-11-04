@@ -5,12 +5,12 @@ from pathlib import Path
 
 
 def test_subject_and_slide_overlap(tmp_path: Path) -> None:
-    with pytest.raises(FailClosedError):
+    with pytest.raises(SystemExit):
         audit_protected_group_overlap(
             [{"subject_id": "S1", "split": "train"}, {"subject_id": "S1", "split": "val"}],
             tmp_path,
         )
-    with pytest.raises(FailClosedError):
+    with pytest.raises(SystemExit):
         audit_protected_group_overlap(
             [{"slide_id": "SL1", "split": "train"}, {"slide_id": "SL1", "split": "test"}],
             tmp_path,

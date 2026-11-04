@@ -1,64 +1,118 @@
-# Byte-compiled
+# Python
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
 .Python
-.venv/
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Virtual environments
 venv/
+env/
 .env
-.env.*
-!.env.example
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# Data (NEVER commit datasets, PHI, secrets, or large checkpoints)
+data/raw/*
+data/interim/*
+data/processed/*
+data/external/*
+data/manifests/*
+data/quarantine/*
+!data/raw/.gitkeep
+!data/interim/.gitkeep
+!data/processed/.gitkeep
+!data/external/.gitkeep
+!data/manifests/.gitkeep
+!data/quarantine/.gitkeep
+
+# Outputs (generated artifacts)
+outputs/*
+!outputs/.gitkeep
 
 # Secrets and credentials
 *.pem
 *.key
-credentials.json
-secrets.yaml
+.env
+.env.*
+secrets/
+credentials/
 
-# Data (keep gitkeeps)
-data/raw/*
-!data/raw/_templates/
-!data/raw/_templates/**
-data/interim/*
-!data/interim/.gitkeep
-data/processed/*
-!data/processed/.gitkeep
-data/external/*
-!data/external/.gitkeep
-data/manifests/*
-!data/manifests/.gitkeep
-data/quarantine/*
-!data/quarantine/.gitkeep
-
-# Outputs except gitkeeps
-outputs/**
-!outputs/**/.gitkeep
-
-# Notebooks checkpoints
-.ipynb_checkpoints/
-
-# Models
+# Model checkpoints
 *.pt
 *.pth
 *.ckpt
 *.onnx
-*.pkl
-*.pickle
-*.h5
 
-# OS / IDE
+# OS
 .DS_Store
 Thumbs.db
-.idea/
-.vscode/
 
-# Test / lint
+# Logs
+*.log
+logs/
+
+# Testing
 .pytest_cache/
-.ruff_cache/
-.mypy_cache/
 .coverage
 htmlcov/
+.mypy_cache/
+.ruff_cache/
 
 # Colab
-drive/
+*.ipynb_checkpoints
+
+# Python packaging/build artifacts
+*.egg-info/
+build/
+dist/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Secrets and local environments
+.env
+.env.*
+!.env.example
+secrets/
+credentials/
+*.pem
+*.key
+
+# Data and artifacts
+data/raw/
+data/interim/
+data/processed/
+data/external/
+data/quarantine/
+outputs/
+checkpoints/
+wandb/
+mlruns/
+runs/
+
+# Notebook temporary files
+.ipynb_checkpoints/
+
+# OS files
+.DS_Store
+Thumbs.db

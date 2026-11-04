@@ -1,11 +1,15 @@
-"""Morphological Evolutionary Manifold (MEM) research package.
+"""MEM: Morphological Evolutionary Manifold.
 
-Research Use Only. MEM is a computational research framework and is not validated
-for clinical diagnosis, treatment selection, molecular profiling, clonal lineage
-reconstruction, or minimal/measurable residual disease reporting.
+Research-only computational hematology framework.
+NOT a medical device, NOT a diagnostic system, NOT an MRD assay.
 """
 
-from mem.constants import PROJECT_VERSION, RESEARCH_DISCLAIMER
+__version__ = "0.1.0"
 
-__all__ = ["PROJECT_VERSION", "RESEARCH_DISCLAIMER"]
-__version__ = PROJECT_VERSION
+DISCLAIMER = (
+    "Research Use Only. MEM is a computational research framework and is not "
+    "validated for clinical diagnosis, treatment selection, molecular profiling, "
+    "clonal lineage reconstruction, or minimal/measurable residual disease reporting."
+)
+
+__all__ = ["__version__", "DISCLAIMER"]

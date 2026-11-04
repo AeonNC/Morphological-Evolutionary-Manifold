@@ -1,0 +1,84 @@
+# Stage 4B WBCAtt ViT-Small SupCon Configuration
+# Research Use Only. Not validated for clinical diagnosis.
+# dry_run: true by default — no local execution assumed.
+
+project:
+  name: MEM
+  stage: stage_4b_real_data
+  mode: colab_free
+  dry_run: true
+
+seed: 42
+device: auto
+output_dir: outputs
+
+data:
+  type: manifest
+  dataset_name: wbcatt
+  root_dir: data/raw/wbcatt  # Placeholder — update when data is available
+  manifest_path: data/manifests/master_manifest.parquet
+  split_lock_path: data/manifests/split_lock_wbcatt.json
+  require_approved_provenance: true
+  require_split_lock: true
+  require_duplicate_audit: true
+  image_size: 224
+  batch_size: 8
+  num_workers: 4
+
+model:
+  backbone: vit_small
+  embedding_dim: 384
+  projection_dim: 128
+  use_gla: true
+  dropout: 0.1
+  pretrained: true  # Allowed only when explicitly run later
+  freeze_backbone_blocks: 6  # Freeze first 6 of 12 blocks for colab_free
+
+tasks:
+  morphology:
+    enabled: true
+    type: multiclass
+    num_classes: 5
+    missing_label_value: -1
+    loss_weight: 0.5
+  disease:
+    enabled: false
+    type: binary
+    num_classes: 2
+    missing_label_value: -1
+    loss_weight: 1.0
+  leukemia_category:
+    enabled: false
+    type: multiclass
+    num_classes: 5
+    missing_label_value: -1
+    loss_weight: 1.0
+  genetic_entity:
+    enabled: false
+    type: multiclass
+    num_classes: 5
+    missing_label_value: -1
+    loss_weight: 1.0
+
+training:
+  epochs: 50
+  batch_size: 8
+  gradient_accumulation_steps: 2
+  learning_rate: 0.0001
+  weight_decay: 0.0001
+  warmup_epochs: 3
+  patience: 10
+  grad_clip: 1.0
+  amp: true  # Only enabled on CUDA
+  checkpoint_dir: outputs/checkpoints
+
+supcon:
+  enabled: true
+  temperature: 0.07
+  label_source: morphology
+
+governance:
+  require_split_lock: true
+  require_run_manifest: true
+  fail_closed: true
+  research_only_disclaimer: true
