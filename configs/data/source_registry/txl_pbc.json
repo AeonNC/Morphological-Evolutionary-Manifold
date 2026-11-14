@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "dataset_name": "txl_pbc",
+  "role": "D1 WBC/RBC/platelet localisation",
+  "archive": "TXL-PBC_Dataset.zip",
+  "archive_sha256": "6e820215d9dceb194bdc61d696a9d9319ca8e86a6767945283f54fdf1a4c5c5d",
+  "archive_contents_note": "GitHub repository snapshot (contains .git); README states 1,260 images and 18,143 boxes, matched by the adapter",
+  "official_source_url": "UNKNOWN - record the GitHub URL the archive was cloned from",
+  "dataset_version": "UNKNOWN - record the git commit of the cloned repository (TXL-PBC_Dataset/.git)",
+  "citation": "Gan and Li, TXL-PBC, arXiv:2407.13214 (2024)",
+  "license": "MIT",
+  "license_evidence": "TXL-PBC_Dataset/LICENSE.txt in the archive: MIT License, Copyright (c) [2024] [lugan]",
+  "upstream_sources": ["BCCD", "BCDD", "PBC", "Raabin-WBC"],
+  "upstream_licence_note": "Upstream dataset licences not reviewed here; TXL-PBC redistributes images from them.",
+  "patient_identifiers": "none in release",
+  "approval_status": "PENDING",
+  "approved_by": null,
+  "approved_at": null,
+  "approval_evidence": null
+}

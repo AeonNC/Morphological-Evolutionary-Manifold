@@ -1,0 +1,41 @@
+{
+  "dataset": "txl_pbc",
+  "created": "2026-11-14",
+  "reviewer": "Claude (AI) visual review - PENDING human confirmation",
+  "signals": {
+    "file_sha256": "exact byte duplicates: 0 groups",
+    "pixel_sha256": "decoded-RGB duplicates: 0 groups",
+    "dhash64": "scripts/hash_archive_images.py (sha256 77a5005d...)",
+    "ncc32": "scripts/ncc_pairs.py (sha256 8e9f9c86...), 32x32 grey, letterbox-trimmed, z-normalised"
+  },
+  "rule": {
+    "group_if_dhash_hamming_le": 8,
+    "group_if_ncc_ge": 0.915,
+    "basis": "All 7 pairs with dHash <= 8 were visually confirmed as the same field (recoloured/rescaled/letterboxed). In the NCC ranking, visually confirmed duplicates scored 0.915-0.992; 6 reviewed cross-split pairs scoring 0.889-0.908 were different cells. Pairs meeting the rule but not individually viewed are grouped conservatively."
+  },
+  "cross_split_policy": "Preserve the official split. For a duplicate group spanning partitions, keep the train copy and exclude the val/test copies (excluded records are not moved into train).",
+  "visual_verdicts": [
+    {"a": "train/09419bbf11745102a500e04db757e37d", "b": "train/d6ad3bd3e1045bbc9b043eea97f4d5a7", "verdict": "duplicate"},
+    {"a": "train/3d07f563f41d569bb6b50ca695aae52f", "b": "val/1877ecbbcd8b5b9eabf534aaf3f583e3", "verdict": "duplicate"},
+    {"a": "train/64b4b77c417651aaad6f89587318f290", "b": "train/c3de2102720f5dc0924969338bd21e63", "verdict": "duplicate"},
+    {"a": "train/61f1d7192ecb5032b483c06b82f7e0c6", "b": "train/6d88c26f2a1e5726b61aae8bdb7dc05a", "verdict": "duplicate"},
+    {"a": "train/d48da6cf0e835fdcab4f7d29afdced57", "b": "val/aef49fb586725cfc87be32ded35a9b96", "verdict": "duplicate"},
+    {"a": "train/9120869d87065920a79bff587f50fc4b", "b": "val/43b564f146135e47a0bcb6bed75c1e67", "verdict": "duplicate"},
+    {"a": "train/094f86541dfe5c648d327e66c4d50f0a", "b": "train/72bfb37b062c51fcbc897c88a5efc5e1", "verdict": "duplicate"},
+    {"a": "test/eef539ef286e50e3888796e27c391b89", "b": "train/b9a2a0048ebd585794f6a1da21153506", "verdict": "duplicate"},
+    {"a": "train/bbffef8d43b7534ead78cfe1f6817376", "b": "val/4497952a44e25f0a973944f53c350a02", "verdict": "duplicate"},
+    {"a": "train/796a64020a9e5b5d8c3fca6b5ce5bf96", "b": "val/20723236a89850f295e6d06759de2e5a", "verdict": "duplicate"},
+    {"a": "train/de4e9c6117185616bfe1bbfee4423b75", "b": "val/3d7cae6484ce5bdb97997d71d4c423cd", "verdict": "duplicate"},
+    {"a": "train/4e566e8c368c5e50b93d41232918fdc8", "b": "val/9627b08be2a454efa69a021877f1f639", "verdict": "not_duplicate"},
+    {"a": "train/5dc114a89b715f199eec471985d29c89", "b": "val/56b2f0cf72305a0faa077e0eda4a2b48", "verdict": "not_duplicate"},
+    {"a": "train/21e39d888e7d595db608824c98845322", "b": "val/88b4416006675365b3ee37f4b6e72bc3", "verdict": "not_duplicate"},
+    {"a": "test/be3902bdb5475308b8d023413e119916", "b": "train/56aaf2f7b6b457f0850023198d4f70e8", "verdict": "not_duplicate"},
+    {"a": "train/00565b1186cd5783a39283d119429a10", "b": "val/7ca874e3d01d55f8a1f49e31f038a358", "verdict": "not_duplicate"},
+    {"a": "train/855a553ed35553a69d5fb7eca8e33f54", "b": "val/88b4416006675365b3ee37f4b6e72bc3", "verdict": "not_duplicate"}
+  ],
+  "limitations": [
+    "Duplicates involving large crops, rotations or shifts can fall below both thresholds.",
+    "No patient or slide identifiers exist; independence is image-level only.",
+    "TXL-PBC pools BCCD, BCDD, PBC and Raabin-WBC; overlap with PBC/WBCAtt-derived datasets is not assessed here."
+  ]
+}

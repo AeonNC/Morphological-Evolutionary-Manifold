@@ -1,8 +1,10 @@
 # MEM Handoff
 
-> **Current (2026-11-14): see branch `phase1-2-rebuild` and `docs/stages/PHASE_1_2_REBUILD_REPORT.md`.**
-> Active work: rebuilt real-layout dataset adapters (SYNTHETIC_VALIDATED). Blocker: MLL-Helmholtz download incomplete.
-> Next: real-image manifest build, duplicate detection and split locking on the dataset machine.
+> **Current (2026-11-14), branch `phase1-2-rebuild`:**
+> - Adapters rebuilt (SYNTHETIC_VALIDATED; layout-checked on real archives): `docs/stages/PHASE_1_2_REBUILD_REPORT.md`.
+> - Layer 03 (TXL-PBC detector): lock sealed (train 882 / val 246 / test 125 / excluded 7 near-duplicates), training harness + Colab notebook ready: `docs/stages/LAYER_03_DETECTOR_REPORT.md`.
+> - Blockers: human approval of the TXL-PBC lock + source registry; no GPU run yet. MLL-Helmholtz download incomplete.
+> - Next bounded task: approve (human), run `notebooks/colab_layer03_yolo_txl_pbc.ipynb` on a T4, review val metrics.
 > The Stage 10 handoff below is kept for history; its test counts were not reproduced in this checkout.
 
 
