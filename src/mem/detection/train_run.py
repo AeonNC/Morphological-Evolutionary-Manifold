@@ -102,6 +102,9 @@ class DetectorRunConfig:
     workers: int = 2
     device: Optional[str] = None  # None lets Ultralytics choose; recorded as used
     extra_train_args: Dict[str, Any] = field(default_factory=dict)
+    #: How the archive was obtained when it is not the lock's original file
+    #: (per-image hashes are still verified against the lock on materialisation).
+    archive_note: str = "original archive"
 
     def config_hash(self) -> str:
         return hashlib.sha256(json.dumps(asdict(self), sort_keys=True).encode()).hexdigest()
@@ -158,6 +161,8 @@ def run_training(cfg: DetectorRunConfig, *, repo_root: Path,
         "config": asdict(cfg), "config_hash": cfg.config_hash(),
         "git": _git_commit(repo_root), "environment": environment_fingerprint(),
         "data": {"membership_hash": lock.membership_hash, "archive_sha256": lock.archive_sha256,
+                 "archive_sha256_actual": sha256_file(Path(cfg.archive_path)),
+                 "archive_note": cfg.archive_note,
                  "counts": lock.counts(), "independence_level": lock.method.get("independence_level"),
                  "source_registry": src["record"].get("dataset_name")},
         "test_evaluated": False,
