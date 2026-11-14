@@ -46,8 +46,22 @@ Reading: fine-tuning adds +0.13 (ResNet-50) to +0.21 (EfficientNet-B0) balanced 
 - Best val loss arrives early (epoch 2–3) and later epochs only raise val loss; selection by val loss may stop before val accuracy peaks. This is the pre-registered rule and is not changed mid-ladder.
 - Post-hoc output dump (`scripts/dump_val_logits.py`, commit `dc6b448`) reproduced EfficientNet-B0's reported val accuracy exactly (0 differing predictions), so the dumped logits/embeddings are the reported model.
 
+### 2.5 Bootstrap 95 % CIs and paired differences (`d4c2dd0`, 2,000 draws, val image resampling stratified by class)
+| Run | Acc | Bal. acc | Macro-F1 |
+|---|---|---|---|
+| ResNet-50 | 0.927 [0.921, 0.933] | 0.795 [0.778, 0.811] | 0.813 [0.796, 0.826] |
+| EfficientNet-B0 | 0.943 [0.938, 0.948] | 0.856 [0.830, 0.886] | 0.866 [0.831, 0.890] |
+| ViT-S/16 | 0.928 [0.922, 0.933] | 0.789 [0.773, 0.804] | 0.802 [0.787, 0.816] |
+
+Paired differences on the same resampled images:
+- EfficientNet-B0 − ResNet-50: bal-acc **+0.061 [0.035, 0.090]**, macro-F1 +0.053 [0.018, 0.078]; 0 of 2,000 draws ≤ 0.
+- EfficientNet-B0 − ViT-S: bal-acc **+0.068 [0.042, 0.096]**, macro-F1 +0.064 [0.029, 0.088]; 0 of 2,000 draws ≤ 0.
+- ResNet-50 − ViT-S: bal-acc +0.007 [−0.007, 0.020]; macro-F1 +0.011 [−0.003, 0.024]. **Not distinguishable.**
+
+Image-level intervals ignore patient/slide clustering (no ids in MLL23), so they are optimistic. Single training seed: seed-to-seed variance is not included and could be comparable to these gaps.
+
 ## 3. Interpretation limits
-- Single seed per configuration; no confidence intervals yet (to add: class-stratified bootstrap over val images, noting it is image-level, not patient-level, resampling).
+- Single seed per configuration; bootstrap CIs (§2.5) cover image sampling only, not training randomness.
 - No patient grouping: model may exploit patient/slide-specific appearance; cross-dataset evaluation (Layer 07) is needed before any generalisation statement.
 - Selection by val loss with early stopping; the same val set is used for reporting (standard, but it is not an independent test).
 
