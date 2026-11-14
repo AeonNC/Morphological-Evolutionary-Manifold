@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "manifest_hash": "45ed138508b2fcffd039c31e00fdb92c6c661af7d0ae53b336935c95f9dcd634",
+  "split_hash": "28b72e10ec4545c20c6a20a75f0a7beac637c036a5db482f39d07f9e12b49375",
+  "dataset_fingerprints": {
+    "aml_lmu": "18365"
+  },
+  "seed": 42,
+  "group_identifiers": {
+    "protected_fields": [
+      "patient_id",
+      "subject_id",
+      "specimen_id",
+      "slide_id",
+      "parent_image_id",
+      "duplicate_cluster_id",
+      "near_duplicate_cluster_id",
+      "image_id"
+    ]
+  },
+  "timestamp": "2026-11-11T15:13:00.207120",
+  "lock_status": "LOCKED",
+  "change_request_reference": ""
+}
