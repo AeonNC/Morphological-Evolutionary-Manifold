@@ -21,7 +21,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from mem.data.locked_image_dataset import LockedImageDataset, collate
+from mem.data.locked_image_dataset import (CachedArrayDataset, LockedImageDataset, build_uint8_cache, collate,
+                                           gpu_batch_transform)
 from mem.detection.membership_lock import MembershipLock
 from mem.detection.train_run import DISCLAIMER, _git_commit, environment_fingerprint, sha256_file
 
@@ -48,6 +49,8 @@ class CellRunConfig:
     seed: int = 42
     workers: int = 2
     amp: bool = True
+    #: If set, decode each image once into a uint8 cache here and augment on the GPU.
+    cache_dir: Optional[str] = None
     embedding_dim: int = 256
     projection_dim: int = 128
     notes: Dict[str, Any] = field(default_factory=dict)
@@ -121,9 +124,21 @@ def run_cell_classifier(cfg: CellRunConfig, *, repo_root: Path) -> Path:
 
     save()
     try:
-        tr_t, ev_t = _transforms(cfg.image_size)
-        ds_tr = LockedImageDataset(lock, "train", Path(cfg.data_root), mapping, transform=tr_t)
-        ds_va = LockedImageDataset(lock, "val", Path(cfg.data_root), mapping, transform=ev_t)
+        if cfg.cache_dir:
+            cdir = Path(cfg.cache_dir)
+            cdir.mkdir(parents=True, exist_ok=True)
+            ds = {}
+            for sp in ("train", "val"):
+                cp = cdir / f"{lock.membership_hash[:12]}_{sp}_{cfg.image_size}.npy"
+                if not cp.exists():
+                    build_uint8_cache(LockedImageDataset(lock, sp, Path(cfg.data_root), mapping), cp, cfg.image_size)
+                ds[sp] = CachedArrayDataset(cp, lock.ids(sp))
+            ds_tr, ds_va = ds["train"], ds["val"]
+            manifest["data"]["cache"] = "uint8 memmap; hashes verified when the cache was built; GPU augmentation"
+        else:
+            tr_t, ev_t = _transforms(cfg.image_size)
+            ds_tr = LockedImageDataset(lock, "train", Path(cfg.data_root), mapping, transform=tr_t)
+            ds_va = LockedImageDataset(lock, "val", Path(cfg.data_root), mapping, transform=ev_t)
         g = torch.Generator().manual_seed(cfg.seed)
         dl_tr = DataLoader(ds_tr, batch_size=cfg.batch_size, shuffle=True, num_workers=cfg.workers,
                            collate_fn=collate, generator=g, drop_last=False, pin_memory=True)
@@ -143,6 +158,8 @@ def run_cell_classifier(cfg: CellRunConfig, *, repo_root: Path) -> Path:
                              supcon_lambda=cfg.supcon_lambda, task_configs=tasks,
                              metric_label=f"Real-data run on {lock.dataset_name}; val loss used for selection")
         trainer = Trainer(model, dl_tr, dl_va, tcfg)
+        if cfg.cache_dir:
+            trainer.batch_transform = gpu_batch_transform
         manifest["device"] = str(trainer.device)
         manifest["amp_enabled"] = trainer.amp_enabled
         save()
@@ -158,7 +175,10 @@ def run_cell_classifier(cfg: CellRunConfig, *, repo_root: Path) -> Path:
         with torch.no_grad():
             for b in dl_va:
                 with torch.autocast(device_type=trainer.device.type, enabled=trainer.amp_enabled):
-                    out = model(b["images"].to(trainer.device))
+                    xb = b["images"].to(trainer.device)
+                    if cfg.cache_dir:
+                        xb = gpu_batch_transform(xb, train=False)
+                    out = model(xb)
                 y_p += out.logits["cell_type"].argmax(1).cpu().tolist()
                 y_t += b["labels"]["cell_type"].tolist()
         rep = classification_report(y_t, y_p, names)

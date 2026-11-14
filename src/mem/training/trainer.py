@@ -170,6 +170,9 @@ class Trainer:
             self.events_logger = JsonlLogger(log_dir / "events.jsonl")
             self.training_logger = TrainingLogger(log_dir / "training.jsonl")
 
+        #: Optional callable(images_on_device, train=bool) -> tensor, applied before forward.
+        self.batch_transform = None
+
         # State.
         self.history: List[Dict[str, Any]] = []
         self.lr_history: List[float] = []
@@ -223,7 +226,9 @@ class Trainer:
         environment this stage was run in, but the device-aware precision
         policy is structurally real rather than hardcoded off.
         """
-        images = batch["images"].to(self.device)
+        images = batch["images"].to(self.device, non_blocking=True)
+        if self.batch_transform is not None:  # e.g. GPU normalisation/augmentation of uint8 batches
+            images = self.batch_transform(images, train=self.model.training)
         with torch.autocast(device_type=self.device.type, enabled=self.amp_enabled):
             output = self.model(images)
 
