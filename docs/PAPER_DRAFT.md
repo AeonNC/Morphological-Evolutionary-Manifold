@@ -73,7 +73,7 @@ Errors concentrate on the granulocyte maturation continuum and on classes with <
 All models are mildly over-confident (T = 1.23–1.30). Held-out ECE falls from 0.019–0.029 to 0.008–0.014.
 
 ### 3.4 Population topology
-Raw persistence descriptors separate bag sizes perfectly (ρ = 0.866, the maximum for a two-level variable). Classify-then-count alone gives CV R² 0.975 (EfficientNet-B0) and 0.954 (ResNet-50). Topology adds +0.002 (EfficientNet-B0, mixed across folds) and +0.018 (ResNet-50, positive in 5/5 folds). With bag size fixed at 100, H1 persistence entropy tracks diversity (ρ = −0.89), but the added R² stays at +0.003.
+Raw persistence descriptors separate bag sizes perfectly (ρ = 0.866, the maximum for a two-level variable). Classify-then-count alone gives CV R² 0.975 (EfficientNet-B0) and 0.954 (ResNet-50). Topology adds +0.002 (EfficientNet-B0, mixed across folds) and +0.018 (ResNet-50, positive in 5/5 folds). With bag size fixed at 100, H1 persistence entropy tracks diversity (ρ = −0.89 on EfficientNet-B0). The added R² is +0.003 for EfficientNet-B0 and +0.019 for ResNet-50, so the ResNet-50 gain survives size control. Topology adds information mainly when the classifier embedding is weaker.
 
 ### 3.5 Rare-cell screening
 - Label-free features: AUROC 0.60–0.66.

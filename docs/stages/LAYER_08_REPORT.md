@@ -49,6 +49,7 @@ Every bag subsampled to 100 cells before any descriptor is computed.
 - Q1 ρ with true entropy: H1 entropy **−0.886**, total persistence **0.760**, H0 entropy −0.660, graph modularity 0.844 (pred-entropy 0.976, dispersion 0.908).
 - Q2 CV R²: B1 0.9749, B1+B2 0.9759, B1+B2+topology 0.9789, topology only **0.9004** (0.871 without size control).
 - Reading: once size is controlled, persistence descriptors do track composition strongly. More diverse bags have lower H1 persistence entropy and higher total H0 persistence. They remain almost entirely redundant with classify-then-count on these embeddings. Any future topology use must fix or regress out the cell count.
+- Same analysis on **ResNet-50** embeddings: residual |ρ| with original size ≤ 0.07; total persistence ρ 0.788, graph modularity 0.796, H1 entropy 95 % CI [−0.850, −0.726]. CV R²: B1 0.9513, B1+B2 0.9543, **B1+B2+topology 0.9737 (+0.019)**, topology only 0.8711. The ResNet-50 gain survives size control, so it is not a cell-count artefact.
 
 ## Next (not done)
-Fold-level comparison for the ResNet-50 gain; fixed-n on ResNet-50; within-class variation bags; cross-dataset repeat once a second partition-isolated dataset exists.
+Seeds 43/44 embeddings (does the gain track classifier strength?); within-class variation bags; cross-dataset repeat once a second partition-isolated dataset exists.
