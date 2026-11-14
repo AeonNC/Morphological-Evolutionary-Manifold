@@ -41,7 +41,7 @@ pred-entropy 0.970, dispersion 0.963, H0 entropy 0.964, H1 entropy 0.933, total 
 - Q1 ρ: pred-entropy 0.970, dispersion 0.888, graph modularity 0.738, total persistence 0.390, H1 entropy −0.408, H0 entropy −0.157.
 - Q2 CV R²: B1 0.9544, B1+B2 0.9564, **B1+B2+topology 0.9743**, topology only 0.8745.
 - Q4: H0/H1 entropy and total persistence again ρ = 0.866 with bag size (perfect separation).
-- Reading: with these weaker embeddings (ResNet-50 val balanced accuracy 0.795 vs 0.856), classify-then-count is less accurate and topology adds **+0.018 R²**, against +0.002 for EfficientNet-B0. Topology may carry information the classifier's labels miss when the classifier is weaker. This is one seed and one dataset; the fold spread for the ResNet-50 B1+B2 model was not extracted, so the gain is not yet shown to exceed fold noise.
+- Reading: with these weaker embeddings (ResNet-50 val balanced accuracy 0.795 vs 0.856), classify-then-count is less accurate and topology adds **+0.018 R²**, against +0.002 for EfficientNet-B0. Topology may carry information the classifier's labels miss when the classifier is weaker. Paired per-fold gain (same 5 folds): ResNet-50 **+0.005, +0.035, +0.024, +0.008, +0.018 (5/5 positive)**; EfficientNet-B0 +0.005, −0.002, +0.004, +0.005, −0.001 (mixed). Topology therefore adds a small but consistent amount of diversity information when the classifier embedding is weaker, and essentially none when it is stronger. One seed, one dataset, raw (size-confounded) descriptors; five folds give limited evidence (5/5 same sign, one-sided sign-test p = 0.03).
 
 ## 6. EXPLORATORY POST-HOC: fixed bag size (n = 100), EfficientNet-B0 (`c92916b`, not pre-registered)
 Every bag subsampled to 100 cells before any descriptor is computed.
