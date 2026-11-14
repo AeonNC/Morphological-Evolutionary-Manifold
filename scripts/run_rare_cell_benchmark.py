@@ -46,10 +46,33 @@ def load_features(path: Path, split: str):
     return np.load(path / f"emb_{split}.npy"), idx["ids"], f"frozen {idx['extractor']} ({idx['weights']}), label-free"
 
 
-def detectors():
+SVDD = {"hidden_dim": 128, "epochs": 150, "batch_size": 256, "lr": 1e-4, "weight_decay": 1e-6, "center_eps": 0.1}
+
+
+class DeepSVDDAdapter:
+    """Deep SVDD (mem.anomaly.models) behind the same fit/score interface as the baselines."""
+
+    def __init__(self, input_dim: int):
+        from mem.anomaly.models import AnomalyDetector
+        self.det = AnomalyDetector(input_dim=input_dim, hidden_dim=SVDD["hidden_dim"], seed=DESIGN["seed"],
+                                   lr=SVDD["lr"], weight_decay=SVDD["weight_decay"], center_eps=SVDD["center_eps"])
+
+    def fit(self, X, record_ids=None, train_record_ids=None):
+        self.det.fit(X, record_ids=record_ids, train_record_ids=train_record_ids, epochs=SVDD["epochs"],
+                     batch_size=SVDD["batch_size"], seed=DESIGN["seed"])
+        if self.det.collapse_report.collapsed:
+            raise RuntimeError(f"Deep SVDD collapsed: {self.det.collapse_report}")
+        return self
+
+    def score(self, X):
+        return self.det.predict(X)
+
+
+def detectors(input_dim: int):
     return {"distance_to_center": DistanceToCenterDetector(), "mahalanobis": MahalanobisDetector(),
             "knn5": KNNDistanceDetector(k=5),
-            "isolation_forest": IsolationForestBaseline(random_state=DESIGN["seed"])}
+            "isolation_forest": IsolationForestBaseline(random_state=DESIGN["seed"]),
+            "deep_svdd": DeepSVDDAdapter(input_dim)}
 
 
 def min_flagged_for(fpr: float, n: int, cap: float) -> int:
@@ -87,9 +110,12 @@ def main() -> None:
         Ztr = proj(Xtr[ref_tr])
         ref_tr_ids = [r for r, k in zip(ids_tr, ref_tr) if k]
         fitted = {}
-        for dn, det in detectors().items():
+        for dn, det in detectors(Ztr.shape[1]).items():
             fitted[dn] = det.fit(Ztr, record_ids=ref_tr_ids, train_record_ids=lock.ids("train"))
-        results[name] = {"features": kind, "pca_explained_variance": float(pca.explained_variance_ratio_.sum()),
+        svdd = fitted["deep_svdd"].det
+        results[name] = {"deep_svdd": {"config": SVDD, "first_last_epoch_loss": [svdd.epoch_losses[0], svdd.epoch_losses[-1]],
+                                       "collapse_report": vars(svdd.collapse_report)},
+                         "features": kind, "pca_explained_variance": float(pca.explained_variance_ratio_.sum()),
                          "n_train_reference": int(ref_tr.sum()), "targets": {}}
         for tgt in TARGETS:
             keep = np.isin(yva, REFERENCE + [tgt])

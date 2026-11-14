@@ -25,3 +25,8 @@ Distance to centre, Mahalanobis (shrinkage), kNN-5 mean distance, IsolationFores
 
 ## Not done in this pass (stated)
 Empirical bag resampling with top-k review yield, qualitative FP/FN inspection, score calibration, Deep SVDD, cross-dataset reference cells.
+
+## Amendment 1 (2026-11-14 ~10:40 UTC, before the v2 run)
+- **Deep SVDD added** as the fifth detector with a fixed configuration: bias-free MLP 50→128→128→128, Adam lr 1e-4, weight decay 1e-6, 150 epochs, batch 256, centre ε = 0.1, seed 42. It is fitted on train reference cells only. A collapsed encoder fails the run rather than being reported. Fixed before the run: `AnomalyDetector.fit` used to ignore `batch_size`.
+- **Third feature set**: EfficientNet-B0 trained **without** the three target classes (`exclude_labels`; 18-way head kept, excluded cells never seen in training or model selection). This is the fair middle condition between label-free and target-supervised features.
+- The v2 run (`runs/layer09_v2/`) reports all three feature sets and all five detectors. v1 results stay as reported.
