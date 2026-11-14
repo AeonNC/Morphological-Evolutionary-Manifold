@@ -56,12 +56,12 @@ def sha256_file(path: Path) -> str:
 def _git_commit(repo: Path) -> Dict[str, Optional[str]]:
     def run(*args):
         try:
-            return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True,
-                                  timeout=20).stdout.strip() or None
+            p = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, timeout=20)
+            return p.stdout.strip() if p.returncode == 0 else None
         except Exception:
             return None
-    status = run("status", "--porcelain")
-    return {"commit": run("rev-parse", "HEAD"), "branch": run("rev-parse", "--abbrev-ref", "HEAD"),
+    status = run("status", "--porcelain")  # "" when clean, None when git unavailable
+    return {"commit": run("rev-parse", "HEAD") or None, "branch": run("rev-parse", "--abbrev-ref", "HEAD") or None,
             "dirty": None if status is None else bool(status)}
 
 

@@ -46,6 +46,29 @@ Not executed: **any YOLO training or evaluation** (no GPU or Ultralytics in eith
 - Locked counts: **train 882 / val 246 / test 125 / excluded 7**. `membership_hash = 99a254e4e8d52716c6235b3e8f3c06dae7b9447fab72853c3da0ef020f9d493d`.
 - The archived Phase 2 report and the earlier `PROJECT.ipynb` YOLO11s result (test mAP@0.5 0.986) used the official split **with these leaks**; that number should not be reported as a clean held-out result.
 
+## 4b. Baseline training run (executed 2026-11-14, Colab)
+
+Run `txl_yolo11s_seed42_e100` — persistent artifacts in the project Google Drive at `MyDrive/MEM/runs/layer03/txl_yolo11s_seed42_e100/` (run_manifest.json, val/test metrics, weights, test_access_log.jsonl, recall_val/).
+
+| Item | Value |
+|---|---|
+| Code commit (training) | `eea655628417d8c4e1b0c35f9285ecd3688949cb` (recall analysis at `e700f7c`) |
+| Environment | Tesla T4; Python 3.13.16; torch 2.14.1+cu130; ultralytics 8.4.175; CUDA 13.0 |
+| Data | lock `99a254e4…`; TXL-PBC re-packed from github.com/lugan113/TXL-PBC_Dataset @ `fd9aadd`; 1,260/1,260 image hashes match the lock |
+| Pretrained weights | `yolo11s.pt` from Ultralytics assets release v8.4.0, sha256 `85a76fe8…502d5` (trust on first use) |
+| Settings | 100 epochs, imgsz 640, batch 16, patience 30, seed 42, deterministic; optimizer `auto` → AdamW lr 0.001429 (the config's AdamW/lr 0.001 was **not** passed through — recorded deviation) |
+| Wall time | 05:49 → 06:22 UTC (34 min) |
+| Selected checkpoint | `best.pt` sha256 `3d399778…899b` (Ultralytics val fitness) |
+| Config hash | `eecd7191…249d` |
+
+**Validation (246 images, 3,660 boxes), Ultralytics evaluator:** mAP@0.5:0.95 **0.869**, mAP@0.5 **0.987**, mAP@0.75 0.957, precision 0.977, recall 0.957. Per-class mAP@0.5:0.95: WBC 0.905, RBC 0.905, platelet 0.796.
+
+**Detector recall on val** (conf 0.25, IoU 0.5, same-image same-class one-to-one matching): overall 3,607/3,660 = **0.986**; **WBC 250/251 (0.996)**; RBC 3,250/3,297 (0.986); platelet 107/112 (0.955). 53 missed boxes, 1 of them WBC (crops in `recall_val/val_missed_wbc/`).
+
+**Locked test (125 images, 1,863 boxes; evaluated once, access logged at 2026-11-14T06:39:32Z, requested by the AI assistant under the recorded delegation):** mAP@0.5:0.95 **0.878**, mAP@0.5 **0.989**, mAP@0.75 0.970, precision 0.974, recall 0.971. Per class: WBC (130 boxes) P 0.995 / R 1.000 / mAP@0.5:0.95 0.886; RBC (1,684) 0.909; platelet (49 boxes in 34 images) 0.839.
+
+Interpretation limits: single seed; no confidence intervals computed yet; image-level independence only (no patient/slide ids); small platelet count; test images come from the same four pooled public sources as training, so this is **internal** held-out evaluation, not external validation. Ultralytics removed exact repeated label rows in 4 train/val files and 1 test file (logged).
+
 ## 5. Limitations and residual risks
 - Visual duplicate verdicts were made by the AI assistant and need human confirmation.
 - Duplicates under large crops/shifts can evade both signals. Independence is image-level only (no patient/slide ids).
@@ -53,12 +76,12 @@ Not executed: **any YOLO training or evaluation** (no GPU or Ultralytics in eith
 - Weights provenance is trust-on-first-use: the hash is recorded at acquisition, not checked against a prior approved hash.
 - Lock and approval hashes detect change; they do not authenticate against someone who can rewrite both.
 - Metric reporting uses the Ultralytics evaluator (COCO-style mAP@0.5:0.95 and mAP@0.5); the repo's custom 11-point AP is not used for benchmark numbers.
-- Detector recall / missed-cell analysis (needed before patch extraction) is not implemented yet.
+- The previous `compute_selection_bias_report` inflated recall (cross-image, many-to-one matching); fixed before the recall numbers above were produced.
 
 ## 6. Status
-- Data gates for TXL-PBC: **IMPLEMENTED_UNVERIFIED → awaiting human approval** (lock sealed, source PENDING).
+- Data gates for TXL-PBC: **REAL_DATA_VALIDATED** (lock sealed; delegated approval recorded in docs/DECISIONS.md).
 - Training harness: **SYNTHETIC_VALIDATED** (fake backend).
-- YOLO11s baseline training on real data: **NOT_STARTED** (needs approval + a Colab GPU run).
+- YOLO11s baseline on real data: **REAL_DATA_VALIDATED** (trained, val-selected, locked test evaluated once). Not scientifically evaluated beyond a single seed; no CIs yet.
 
 ## 7. Next-stage prerequisites
 1. A team member reviews the adjudication and source registry, fills in the source URL/version, and runs `scripts/approve_detector_data.py` with their own name. Then commit.
