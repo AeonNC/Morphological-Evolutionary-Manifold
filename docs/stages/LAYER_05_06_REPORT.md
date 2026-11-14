@@ -20,7 +20,7 @@ All numbers below are **validation** results (checkpoint selected by lowest val 
 | `mll23_efficientnet_b0_s42` | EfficientNet-B0 | – | – | **0.943** | **0.856** | **0.866** | 3 / 8 (early stop) | done |
 | `mll23_vit_small_s42` | ViT-S/16 | – | – | 0.928 | 0.789 | 0.802 | 5 / 10 (early stop) | done |
 | `mll23_vit_small_gla_s42` | ViT-S/16 | ✓ | – | 0.946 | 0.845 | 0.859 | 10 / 15 | done |
-| `mll23_vit_small_gla_supcon_s42` | ViT-S/16 | ✓ | ✓ (λ 0.5, τ 0.07) | | | | | running (started ~10:00 UTC) |
+| `mll23_vit_small_gla_supcon_s42` | ViT-S/16 | ✓ | ✓ (λ 0.5, τ 0.07) | 0.949 | 0.844 | 0.861 | 10 / 15 (by combined val loss) | done (rerun after the interrupt incident; see DECISIONS) |
 
 ResNet-50 run: 2026-11-14 08:03–08:28 UTC, ~2 min 45 s/epoch, GPU ~90 % utilised; best checkpoint sha256 `3dc4d85d…`; 2 optimizer steps skipped by the AMP loss scaler (non-finite gradients, logged).
 
@@ -41,6 +41,10 @@ Reading: at 224 px with the same budget and recipe, ViT-S is on par with ResNet-
 ### 2.2c ViT-S/16 + GLA per-class recall (val)
 Weakest: lymphocyte_reactive 1/5 (0.200), metamyelocyte 0.603 (n 73), neutrophil_band 0.625 (n 104), lymphocyte_neoplastic 0.704 (n 27), myelocyte 0.726 (n 113).
 Reading: adding global-local attention on the patch tokens (the only change from ViT-S) raises balanced accuracy from 0.789 to 0.845. The largest single gain is myelocyte recall, 0.354 → 0.726. Best val loss came at epoch 10 (epoch 5 for plain ViT-S), so the GLA head keeps improving longer. GLA attention maps are not evidence of nucleus or chromatin biology (no such validation was done).
+
+### 2.2d ViT-S/16 + GLA + SupCon per-class recall (val)
+Weakest: lymphocyte_reactive 1/5 (0.200), neutrophil_band 0.577 (n 104), lymphocyte_neoplastic 0.667 (n 27), metamyelocyte 0.671 (n 73), myelocyte 0.752 (n 113).
+Reading: adding SupCon to ViT-S+GLA leaves balanced accuracy unchanged (0.844 vs 0.845) at this budget. Checkpoint selection used the combined (CE + λ·SupCon) val loss, as pre-specified for this step; whether selecting on the CE term alone would change the checkpoint is not examined. Best checkpoint sha256 `39be8175…`.
 
 ### 2.3 Frozen-feature baseline (linear probe)
 Frozen ImageNet ResNet-50 pooled features (2048-d), StandardScaler + multinomial logistic regression fitted on train only. Val: acc 0.796, bal-acc 0.648, macro-F1 0.657. Weakest: reactive 0/5, neoplastic 0.333, band 0.337, metamyelocyte 0.342, myelocyte 0.469.

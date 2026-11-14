@@ -15,7 +15,7 @@ YOLO11s WBC/RBC/platelet localisation on a leakage-audited, near-duplicate-adjud
 | ViT-S/16 | 0.789 [0.773, 0.804] | 0.802 [0.787, 0.816] | 0.928 |
 | **EfficientNet-B0** | **0.856 [0.830, 0.886]** | **0.866 [0.831, 0.890]** | **0.943** |
 | ViT-S + GLA | 0.845 [0.823, 0.872] | 0.859 [0.831, 0.886] | 0.946 |
-| ViT-S + GLA + SupCon | running | | |
+| ViT-S + GLA + SupCon | 0.844 | 0.861 | 0.949 |
 
 - EfficientNet-B0 beats ResNet-50 by +0.061 [0.035, 0.090] and ViT-S by +0.068 [0.042, 0.096] balanced accuracy (paired bootstrap). ResNet-50 and ViT-S are not distinguishable. GLA adds +0.056 [0.036, 0.082] to ViT-S; EfficientNet-B0 vs ViT-S+GLA is a tie (+0.011 [−0.008, 0.036]).
 - Errors concentrate on the granulocyte maturation continuum (top confusions: myelocyte → promyelocyte, LGL → lymphocyte, segmented ↔ band; some made with confidence ≥ 0.9) (myelocyte, metamyelocyte, band) and rare classes (reactive lymphocyte n = 5, neoplastic n = 27).

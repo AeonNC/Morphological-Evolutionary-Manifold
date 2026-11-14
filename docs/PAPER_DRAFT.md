@@ -59,7 +59,7 @@ Val mAP@0.5:0.95 0.869; **locked test 0.878** (mAP@0.5 0.989; WBC recall 1.000).
 | EfficientNet-B0 | 0.856 [0.830, 0.886] | 0.866 [0.831, 0.890] | 0.943 |
 | ViT-S/16 | 0.789 [0.773, 0.804] | 0.802 [0.787, 0.816] | 0.928 |
 | ViT-S/16 + GLA | 0.845 [0.823, 0.872] | 0.859 [0.831, 0.886] | 0.946 |
-| ViT-S/16 + GLA + SupCon | **[PENDING]** | | |
+| ViT-S/16 + GLA + SupCon | 0.844 (CI pending) | 0.861 | 0.949 |
 
 Paired differences in balanced accuracy:
 - GLA − ViT-S +0.056 [0.036, 0.082].
