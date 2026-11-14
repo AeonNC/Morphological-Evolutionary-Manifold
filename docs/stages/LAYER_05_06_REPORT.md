@@ -18,8 +18,8 @@ All numbers below are **validation** results (checkpoint selected by lowest val 
 | `mll23_resnet50_s42` | ResNet-50 | – | – | **0.927** | **0.795** | **0.813** | 2 / 7 (early stop) | done |
 | `mll23_probe_resnet50_imagenet` | frozen ResNet-50 + logistic regression | – | – | 0.796 | 0.648 | 0.657 | – (LBFGS converged) | done |
 | `mll23_efficientnet_b0_s42` | EfficientNet-B0 | – | – | **0.943** | **0.856** | **0.866** | 3 / 8 (early stop) | done |
-| `mll23_vit_small_s42` | ViT-S/16 | – | – | | | | | running (started 08:57 UTC) |
-| `mll23_vit_small_gla_s42` | ViT-S/16 | ✓ | – | | | | | queued |
+| `mll23_vit_small_s42` | ViT-S/16 | – | – | 0.928 | 0.789 | 0.802 | 5 / 10 (early stop) | done |
+| `mll23_vit_small_gla_s42` | ViT-S/16 | ✓ | – | | | | | running |
 | `mll23_vit_small_gla_supcon_s42` | ViT-S/16 | ✓ | ✓ (λ 0.5, τ 0.07) | | | | | queued |
 
 ResNet-50 run: 2026-11-14 08:03–08:28 UTC, ~2 min 45 s/epoch, GPU ~90 % utilised; best checkpoint sha256 `3dc4d85d…`; 2 optimizer steps skipped by the AMP loss scaler (non-finite gradients, logged).
@@ -33,6 +33,10 @@ Reading: errors concentrate on (a) the granulocyte maturation continuum (myelocy
 ### 2.2 EfficientNet-B0 per-class recall (val)
 Weakest: lymphocyte_reactive 2/5 (0.400), myelocyte 0.628 (n 113), metamyelocyte 0.630 (n 73), neutrophil_band 0.683 (n 104), lymphocyte_neoplastic 0.741 (n 27).
 Same weak set as ResNet-50; EfficientNet-B0 is better on every one of them (single seed, no CIs yet).
+
+### 2.2b ViT-S/16 per-class recall (val)
+Weakest: lymphocyte_reactive 0/5, myelocyte 0.354 (n 113), neutrophil_band 0.538 (n 104), metamyelocyte 0.575 (n 73), lymphocyte_neoplastic 0.593 (n 27).
+Reading: at 224 px with the same budget and recipe, ViT-S is on par with ResNet-50 in accuracy but lower in balanced accuracy than both CNNs, mainly from myelocyte (0.354 vs 0.62–0.63). Single seed; the recipe (lr 3e-4, ≤15 epochs) was not tuned per backbone, which typically disadvantages ViTs. This baseline is the reference for the GLA and SupCon steps.
 
 ### 2.3 Frozen-feature baseline (linear probe)
 Frozen ImageNet ResNet-50 pooled features (2048-d), StandardScaler + multinomial logistic regression fitted on train only. Val: acc 0.796, bal-acc 0.648, macro-F1 0.657. Weakest: reactive 0/5, neoplastic 0.333, band 0.337, metamyelocyte 0.342, myelocyte 0.469.
