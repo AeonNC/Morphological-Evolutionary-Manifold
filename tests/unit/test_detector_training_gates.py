@@ -244,3 +244,39 @@ def test_resume_rebuilds_data_and_refuses_changed_lock(cfg, tmp_path):
     lock.save(Path(cfg.lock_path), overwrite=True)
     with pytest.raises(MembershipLockError, match="changed"):
         resume_training(run, repo_root=tmp_path, yolo_factory=FakeYOLO)
+
+
+# ─── recall analysis with a fake predictor ───────────────────────────────────
+
+class _T:
+    def __init__(self, v):
+        self.v = v
+
+    def tolist(self):
+        return self.v
+
+
+class _Boxes:
+    def __init__(self, xyxy, cls, conf):
+        self.xyxy, self.cls, self.conf = _T(xyxy), _T(cls), _T(conf)
+
+
+class FakePredictor:
+    """Finds the WBC in image 'd' only (8x8 image, label box 0.5 0.5 0.1 0.1 -> [3.6,3.6,4.4,4.4])."""
+
+    def __init__(self, w):
+        pass
+
+    def predict(self, im, **kw):
+        class R:
+            boxes = _Boxes([[3.6, 3.6, 4.4, 4.4]], [0], [0.9])
+        return [R()]
+
+
+def test_recall_analysis_val_only(archive, tmp_path):
+    from mem.detection.recall_analysis import analyse_val_recall
+    lock = _approved(_lock(archive))
+    rep = analyse_val_recall(lock, archive, tmp_path / "best.pt", tmp_path / "out", yolo_factory=FakePredictor)
+    assert rep["split"] == "val" and rep["n_images"] == 1  # 'e' excluded, test untouched
+    assert rep["recall"] == 1.0 and rep["per_class"]["WBC"]["ground_truths"] == 1
+    assert (tmp_path / "out" / "val_recall_report.json").exists()
