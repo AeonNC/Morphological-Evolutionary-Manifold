@@ -15,7 +15,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-import mem.app.app as app
+# The app module is the optional `application` extra and imports streamlit at
+# module scope (it is a `streamlit run` script). Without this guard, a missing
+# optional dependency aborts collection of the ENTIRE suite (observed on Colab,
+# 2026-11-14: "1 error during collection", 0 of 648 tests run).
+pytest.importorskip("streamlit", reason="optional 'application' extra (streamlit) not installed")
+
+import mem.app.app as app  # noqa: E402
 
 
 class TestNoHardcodedResults:

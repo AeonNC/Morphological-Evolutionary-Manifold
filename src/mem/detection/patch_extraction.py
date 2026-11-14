@@ -117,6 +117,18 @@ class PatchExtractor:
         patch_source: str = "ground_truth",
         detector_info: Optional[Dict[str, Any]] = None,
     ) -> PatchRecord:
+        """Backward-compatible wrapper: returns only the provenance record.
+        Use :meth:`extract_patch` to also get the patch image for saving."""
+        return self.extract_patch(image, bbox_xyxy, source_record, patch_source, detector_info)[1]
+
+    def extract_patch(
+        self,
+        image: Image.Image,
+        bbox_xyxy: List[float],
+        source_record: Dict[str, Any],
+        patch_source: str = "ground_truth",
+        detector_info: Optional[Dict[str, Any]] = None,
+    ) -> Tuple[Image.Image, PatchRecord]:
         """Extract a patch from a bounding box.
 
         Args:
@@ -216,7 +228,7 @@ class PatchExtractor:
             created_at=datetime.utcnow().isoformat(),
         )
 
-        return record
+        return patch, record
 
     def save_patch(self, patch: Image.Image, record: PatchRecord, output_root: Optional[Path] = None) -> Path:
         """Save patch to disk with provenance.
@@ -249,11 +261,17 @@ class PatchExtractor:
         except ValueError:
             raise PatchExtractionError(f"Output path escapes approved root: {output_path}")
 
-        # Check for collision with different provenance
+        # The image being written must be the patch this record describes, and an
+        # existing file at this path must hold the same pixels (else: collision).
+        new_hash = hashlib.sha256(np.array(patch).tobytes()).hexdigest()[:16]
+        if record.patch_sha256 and new_hash != record.patch_sha256:
+            raise PatchExtractionError(
+                f"Patch content does not match its provenance record ({new_hash} != {record.patch_sha256})"
+            )
         if output_path.exists():
-            # Verify it's the same patch
-            existing_hash = hashlib.sha256(output_path.read_bytes()).hexdigest()[:16]
-            if existing_hash != record.patch_sha256:
+            with Image.open(output_path) as _ex:  # same definition as patch_sha256: hash of decoded pixels
+                existing_hash = hashlib.sha256(np.array(_ex).tobytes()).hexdigest()[:16]
+            if existing_hash != new_hash:
                 raise PatchExtractionError(
                     f"Patch collision detected: {output_path} exists with different content"
                 )

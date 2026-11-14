@@ -136,7 +136,8 @@ class TestTrainingGate:
 
 class TestSelectionBias:
     def test_perfect_recall_no_missed_cells(self):
-        preds = [{"bbox_xyxy": [0, 0, 10, 10], "class_id": 0, "confidence": 0.9}]
+        # prediction now carries its image id: matching is same-image (see test_cross_image_prediction_does_not_match)
+        preds = [{"bbox_xyxy": [0, 0, 10, 10], "class_id": 0, "confidence": 0.9, "record_id": "r1"}]
         gts = [{"bbox_xyxy": [0, 0, 10, 10], "class_id": 0, "class_name": "WBC", "record_id": "r1"}]
         report = compute_selection_bias_report(preds, gts, experiment_kind="detector_crop")
         assert report.recall == 1.0
@@ -157,6 +158,37 @@ class TestSelectionBias:
         det_report = compute_selection_bias_report(preds, gts, experiment_kind="detector_crop")
         assert gt_report.experiment_kind == "ground_truth"
         assert det_report.experiment_kind == "detector_crop"
+
+    def test_cross_image_prediction_does_not_match(self):
+        preds = [{"bbox_xyxy": [0, 0, 10, 10], "class_id": 0, "record_id": "imgA"}]
+        gts = [{"bbox_xyxy": [0, 0, 10, 10], "class_id": 0, "class_name": "WBC", "record_id": "imgB"}]
+        assert compute_selection_bias_report(preds, gts, experiment_kind="detector_crop").recall == 0.0
+
+    def test_one_prediction_cannot_recover_two_cells(self):
+        preds = [{"bbox_xyxy": [0, 0, 10, 10], "class_id": 1, "record_id": "r"}]
+        gts = [{"bbox_xyxy": [0, 0, 10, 10], "class_id": 1, "class_name": "RBC", "record_id": "r"},
+               {"bbox_xyxy": [1, 0, 11, 10], "class_id": 1, "class_name": "RBC", "record_id": "r"}]
+        rep = compute_selection_bias_report(preds, gts, experiment_kind="detector_crop")
+        assert rep.total_detected == 1 and len(rep.missed_cells) == 1
+        assert rep.per_class["RBC"]["recall"] == 0.5
+
+    def test_greedy_assignment_prefers_highest_iou(self):
+        preds = [{"bbox_xyxy": [0, 0, 10, 10], "class_id": 0, "record_id": "r"},
+                 {"bbox_xyxy": [20, 0, 30, 10], "class_id": 0, "record_id": "r"}]
+        gts = [{"bbox_xyxy": [0, 0, 10, 10], "class_id": 0, "class_name": "WBC", "record_id": "r"},
+               {"bbox_xyxy": [21, 0, 31, 10], "class_id": 0, "class_name": "WBC", "record_id": "r"}]
+        assert compute_selection_bias_report(preds, gts, experiment_kind="detector_crop").recall == 1.0
+
+    def test_class_mismatch_is_a_miss(self):
+        preds = [{"bbox_xyxy": [0, 0, 10, 10], "class_id": 1, "record_id": "r"}]
+        gts = [{"bbox_xyxy": [0, 0, 10, 10], "class_id": 0, "class_name": "WBC", "record_id": "r"}]
+        assert compute_selection_bias_report(preds, gts, experiment_kind="detector_crop").recall == 0.0
+
+    def test_missing_prediction_record_id_is_an_error(self):
+        preds = [{"bbox_xyxy": [0, 0, 10, 10], "class_id": 0}]
+        gts = [{"bbox_xyxy": [0, 0, 10, 10], "class_id": 0, "class_name": "WBC", "record_id": "r1"}]
+        with pytest.raises(ValueError):
+            compute_selection_bias_report(preds, gts, experiment_kind="detector_crop")
 
     def test_no_ground_truth_is_vacuous_full_recall_not_zero_division(self):
         report = compute_selection_bias_report([], [], experiment_kind="detector_crop")

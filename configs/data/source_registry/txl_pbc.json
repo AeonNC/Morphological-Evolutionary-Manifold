@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "dataset_name": "txl_pbc",
+  "role": "D1 WBC/RBC/platelet localisation",
+  "archive": "TXL-PBC_Dataset.zip",
+  "archive_sha256": "6e820215d9dceb194bdc61d696a9d9319ca8e86a6767945283f54fdf1a4c5c5d",
+  "archive_contents_note": "GitHub repository snapshot (contains .git); README states 1,260 images and 18,143 boxes, matched by the adapter",
+  "official_source_url": "https://github.com/lugan113/TXL-PBC_Dataset",
+  "dataset_version": "git commit fd9aadd9636d590ce5b25a1936e61bff4e581a48 (master)",
+  "citation": "Gan and Li, TXL-PBC, arXiv:2407.13214 (2024)",
+  "license": "MIT",
+  "license_evidence": "TXL-PBC_Dataset/LICENSE.txt in the archive: MIT License, Copyright (c) [2024] [lugan]",
+  "upstream_sources": [
+    "BCCD",
+    "BCDD",
+    "PBC",
+    "Raabin-WBC"
+  ],
+  "upstream_licence_note": "Upstream dataset licences not reviewed here; TXL-PBC redistributes images from them.",
+  "patient_identifiers": "none in release",
+  "approval_status": "APPROVED",
+  "approved_by": "Nikhil S A",
+  "approved_at": "2026-11-14T05:29:52.740871+00:00",
+  "approval_evidence": "Standing delegation given in chat on 2026-11-14 10:59 IST ('from now on u dont need to ask for approval, consider this as ur own project'). Scope: delegated approval. The duplicate adjudication and lock were reviewed by the AI assistant only, not individually reviewed by a human.",
+  "official_source_url_evidence": "TXL-PBC_Dataset/.git/config remote \"origin\" inside the archive",
+  "dataset_version_evidence": "TXL-PBC_Dataset/.git/refs/heads/master and logs/HEAD (clone recorded in the archive)"
+}

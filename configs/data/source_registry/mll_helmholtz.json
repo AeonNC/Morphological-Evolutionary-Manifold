@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "dataset_name": "mll_helmholtz",
+  "official_source_url": "https://www.cancerimagingarchive.net/collection/aml-cytomorphology_mll_helmholtz/",
+  "doi": "10.7937/6PPE-4020",
+  "official_content": "Four WHO-2022 genetic AML entities (PML::RARA, NPM1, CBFB::MYH11, RUNX1::RUNX1T1) plus non-malignant controls; TIFF, 13.3 GB; Aspera download (TCIA wiki)",
+  "local_copy_status": "INCOMPLETE: only control / RUNX1_RUNX1T1 / PML_RARA folders; PML_RARA has 2 patients and 160 interrupted files; NPM1 and CBFB_MYH11 absent",
+  "approval_status": "BLOCKED",
+  "blocker": "Re-download the full release via TCIA (Aspera) before any use."
+}

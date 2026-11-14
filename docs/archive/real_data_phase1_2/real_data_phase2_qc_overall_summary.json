@@ -1,0 +1,75 @@
+{
+  "allidb1": {
+    "dataset_name": "allidb1",
+    "n_total": 108,
+    "n_passed": 108,
+    "n_failed": 0,
+    "n_load_failed": 0,
+    "n_qc_failed_not_load_error": 0,
+    "pass_rate": 1.0,
+    "flag_counts": {
+      "LOW_BLUR": 108,
+      "LOW_CONTRAST": 82
+    },
+    "wall_clock_seconds": 70.97146773338318
+  },
+  "allidb2": {
+    "dataset_name": "allidb2",
+    "n_total": 260,
+    "n_passed": 260,
+    "n_failed": 0,
+    "n_load_failed": 0,
+    "n_qc_failed_not_load_error": 0,
+    "pass_rate": 1.0,
+    "flag_counts": {
+      "LOW_BLUR": 260,
+      "LOW_CONTRAST": 28
+    },
+    "wall_clock_seconds": 2.1162803173065186
+  },
+  "txl_pbc": {
+    "dataset_name": "txl_pbc",
+    "n_total": 1260,
+    "n_passed": 1260,
+    "n_failed": 0,
+    "n_load_failed": 0,
+    "n_qc_failed_not_load_error": 0,
+    "pass_rate": 1.0,
+    "flag_counts": {
+      "LOW_BLUR": 1244,
+      "LOW_CONTRAST": 78
+    },
+    "wall_clock_seconds": 56.0282301902771
+  },
+  "mll_helmholtz": {
+    "dataset_name": "mll_helmholtz",
+    "n_total": 35362,
+    "n_passed": 33341,
+    "n_failed": 2021,
+    "n_load_failed": 0,
+    "n_qc_failed_not_load_error": 2021,
+    "pass_rate": 0.9428482551891861,
+    "flag_counts": {
+      "LOW_BLUR": 11570,
+      "VERY_BRIGHT": 2021,
+      "LOW_CONTRAST": 6,
+      "MOSTLY_BACKGROUND": 4
+    },
+    "wall_clock_seconds": 615.1088981628418
+  },
+  "zenodo_cell_types": {
+    "dataset_name": "zenodo_cell_types",
+    "n_total": 41621,
+    "n_passed": 40218,
+    "n_failed": 1403,
+    "n_load_failed": 0,
+    "n_qc_failed_not_load_error": 1403,
+    "pass_rate": 0.9662910549962759,
+    "flag_counts": {
+      "LOW_BLUR": 39611,
+      "VERY_BRIGHT": 1403,
+      "LOW_CONTRAST": 1
+    },
+    "wall_clock_seconds": 987.7553880214691
+  }
+}
