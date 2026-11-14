@@ -5,7 +5,7 @@
 Every number below is a **validation** result from MLL23 (lock `461df949`: train 29,118 / val 6,251 / test 6,252; **image-level split, no patient ids**). The test partition has not been accessed; it is reserved for one locked evaluation in Layer 11. Each line points to its detailed report in `docs/stages/`.
 
 ## Layer 03 — Detection (TXL-PBC) → `LAYER_03_DETECTOR_REPORT.md`
-YOLO WBC/RBC/platelet localisation on a leakage-audited, near-duplicate-adjudicated split (details and metrics in the report).
+YOLO11s WBC/RBC/platelet localisation on a leakage-audited, near-duplicate-adjudicated split (`txl_yolo11s_seed42_e100`). Val: mAP@0.5:0.95 0.869, mAP@0.5 0.987; WBC recall 250/251. **Locked test, evaluated once and logged:** mAP@0.5:0.95 0.878, mAP@0.5 0.989; WBC P 0.995 / R 1.000. (The earlier 0.986 mAP from `PROJECT.ipynb` used a leaky split and is not reported.)
 
 ## Layers 05/06 — Single-cell classification, 18 classes → `LAYER_05_06_REPORT.md`
 | Model | Bal. acc [95 % CI] | Macro-F1 [95 % CI] | Acc |
