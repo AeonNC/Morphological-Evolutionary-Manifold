@@ -24,6 +24,7 @@ import zipfile
 import numpy as np
 from PIL import Image, ImageFilter
 
+POPCOUNT8 = np.array([bin(i).count("1") for i in range(256)], dtype=np.uint8)
 EXTS = (".png", ".jpg", ".jpeg", ".tif", ".tiff", ".bmp")
 
 
@@ -49,7 +50,7 @@ def main(argv=None) -> int:
     ap.add_argument("--prefix", default="")
     ap.add_argument("--report-ncc", type=float, default=0.90)
     ap.add_argument("--report-dhash", type=int, default=8)
-    ap.add_argument("--chunk", type=int, default=4096)
+    ap.add_argument("--chunk", type=int, default=1024)
     a = ap.parse_args(argv)
     t0 = time.time()
     names, vecs, dh = [], [], []
@@ -89,7 +90,9 @@ def main(argv=None) -> int:
             pairs[(i0 + li, i0 + lj)] = {"ncc": float(S[li, lj])}
         # dHash within chunk rows vs all later
         x = D[i0:i1, None] ^ D[None, i0:]
-        ham = np.unpackbits(x.view(np.uint8).reshape(x.shape[0], x.shape[1], 8), axis=2).sum(2)
+        # byte-table popcount: ~2 bytes/pair instead of unpackbits' 64 (that OOM-killed a 41k run)
+        ham = POPCOUNT8[x.view(np.uint8)].reshape(x.shape[0], x.shape[1], 8).sum(2, dtype=np.uint8)
+        del x
         for li in range(i1 - i0):
             ham[li, : li + 1] = 99
         ii, jj = np.nonzero(ham <= a.report_dhash)
