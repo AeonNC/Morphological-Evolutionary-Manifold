@@ -336,7 +336,9 @@ class CNMCAdapter(DatasetAdapter):
 
     dataset_name = "cnmc"
     primary_label_field = "blast_label"
-    _NAME = re.compile(r"^UID_(?P<pid>H?\d+)_(?P<img>\d+)_(?P<cell>\d+)_(?P<lab>all|hem)$")
+    # The release spells one healthy donor's prefix in lowercase ("UID_h3_...";
+    # no "H3" exists), so both cases are accepted and the id is kept verbatim.
+    _NAME = re.compile(r"^UID_(?P<pid>[Hh]?\d+)_(?P<img>\d+)_(?P<cell>\d+)_(?P<lab>all|hem)$")
 
     def _train_root(self) -> Path:
         return self.data_dir / "C-NMC_training_data"

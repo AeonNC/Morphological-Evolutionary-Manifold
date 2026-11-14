@@ -109,6 +109,12 @@ class TestCNMC:
         assert a.load_records() == []
         assert "label conflict" in a.rejected[0]["reason"]
 
+    def test_lowercase_donor_prefix_kept_verbatim(self, tmp_path):
+        # Real release contains UID_h3_* (lowercase); must be accepted, not renamed.
+        _img(tmp_path / "C-NMC_training_data" / "fold_2" / "hem" / "UID_h3_10_1_hem.bmp")
+        recs = CNMCAdapter(tmp_path).load_records()
+        assert len(recs) == 1 and recs[0]["patient_id"] == "cnmc:h3"
+
     def test_bad_name_rejected(self, tmp_path):
         _img(tmp_path / "C-NMC_training_data" / "fold_0" / "all" / "cell.bmp")
         a = CNMCAdapter(tmp_path)

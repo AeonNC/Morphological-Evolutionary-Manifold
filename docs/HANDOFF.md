@@ -1,5 +1,11 @@
 # MEM Handoff
 
+> **Current (2026-11-14): see branch `phase1-2-rebuild` and `docs/stages/PHASE_1_2_REBUILD_REPORT.md`.**
+> Active work: rebuilt real-layout dataset adapters (SYNTHETIC_VALIDATED). Blocker: MLL-Helmholtz download incomplete.
+> Next: real-image manifest build, duplicate detection and split locking on the dataset machine.
+> The Stage 10 handoff below is kept for history; its test counts were not reproduced in this checkout.
+
+
 > **Research Use Only.** MEM is not validated for clinical diagnosis, treatment selection, molecular profiling, clonal lineage reconstruction, or clinical minimal/measurable residual disease reporting.
 
 ## This is the FINAL handoff. Stage 10 (the last stage of the Shared Project Contract) is complete. There is no Stage 11.
