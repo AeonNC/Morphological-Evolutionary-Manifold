@@ -126,7 +126,7 @@ class CachedArrayDataset:
     def __getitem__(self, i: int):
         import numpy as np
         import torch
-        x = torch.from_numpy(np.ascontiguousarray(self.arr[i])).permute(2, 0, 1)
+        x = torch.from_numpy(np.array(self.arr[i])).permute(2, 0, 1)  # copy: memmap is read-only
         y = torch.tensor(self.labels[i], dtype=torch.long)
         return {"images": x, "labels": {self.task: y}, "label_masks": {self.task: torch.tensor(True)},
                 "record_id": self.ids[i]}
