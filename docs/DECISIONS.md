@@ -269,3 +269,8 @@ Decided by the AI assistant under the standing delegation; human review pending.
 2. Every completed seed-42 ladder run is evaluated on the locked test partition **once** (`scripts/run_locked_test.py`), with that run's val-fitted temperature. All results are reported, including those of non-selected models. No retraining, threshold change or re-selection after test access.
 3. Test results are labelled "internal held-out test (image-level split, MLL23)", never "external validation".
 4. The target-excluded and seed 43/44 runs are not test-evaluated (they serve Layer 09 and the variance estimate).
+
+## 2026-11-14 10:18 UTC — Incident: SupCon run killed by a notebook interrupt (AI assistant error)
+- What happened: the assistant interrupted a blocking wait cell (Colab Ctrl+M I). The ladder queue had been started with `subprocess.Popen` from the kernel, so it shared the kernel's process group, and the SIGINT killed `mll23_vit_small_gla_supcon_s42` at epoch 6 (status FAILED, KeyboardInterrupt).
+- Handling: the failed run directory was **kept**, renamed to `zz_killed_mll23_vit_small_gla_supcon_s42_20261114T1018Z`, and is excluded from all results. The run was restarted from scratch under its original id with the **same frozen code (`39199d4`)** and the same config, via `queue_layer06.sh`, which skips completed runs. No partial checkpoint was reused. This restart is not a tuning step: no setting changed and no result was looked at.
+- Prevention: every background job is now started with `setsid` (own session, immune to notebook interrupts). Never chain `cmd && setsid … &` in a notebook cell: the backgrounded list holds the cell's output pipe and blocks the kernel. Use `(setsid … > log 2>&1 < /dev/null &)`.
