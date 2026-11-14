@@ -4,7 +4,7 @@
 set -u
 REPO=$1; LOCK=$2; DATA=$3; RUNS=$4; CACHE=$5; WAIT=$6
 cd "$REPO"
-while kill -0 "$WAIT" 2>/dev/null; do sleep 30; done
+[ "$WAIT" = none ] || while kill -0 "$WAIT" 2>/dev/null; do sleep 30; done
 for s in 43 44; do
   for b in efficientnet_b0 resnet50; do
     id="mll23_${b}_s${s}"

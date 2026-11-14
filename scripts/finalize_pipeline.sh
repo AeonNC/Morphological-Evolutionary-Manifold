@@ -4,7 +4,7 @@
 set -u
 REPO=$1; RUNS=$2; shift 2
 cd "$REPO"
-for p in "$@"; do while kill -0 "$p" 2>/dev/null; do sleep 30; done; done
+for p in "$@"; do [ "$p" = none ] && continue; while kill -0 "$p" 2>/dev/null; do sleep 30; done; done
 L5=$RUNS/layer05; L7=$RUNS/layer07
 echo "=== finalize start $(date -u +%FT%TZ) commit $(git rev-parse --short HEAD)"
 LADDER="mll23_resnet50_s42 mll23_efficientnet_b0_s42 mll23_vit_small_s42 mll23_vit_small_gla_s42 mll23_vit_small_gla_supcon_s42"

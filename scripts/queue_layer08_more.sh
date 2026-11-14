@@ -4,7 +4,7 @@
 set -u
 REPO=$1; RUNS=$2; WAIT=$3
 cd "$REPO"
-while kill -0 "$WAIT" 2>/dev/null; do sleep 60; done
+[ "$WAIT" = none ] || while kill -0 "$WAIT" 2>/dev/null; do sleep 60; done
 for r in mll23_vit_small_s42 mll23_vit_small_gla_s42 mll23_vit_small_gla_supcon_s42 \
          mll23_efficientnet_b0_s43 mll23_efficientnet_b0_s44 mll23_resnet50_s43 mll23_resnet50_s44; do
   d=$RUNS/layer05/$r

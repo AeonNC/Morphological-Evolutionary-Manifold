@@ -5,7 +5,7 @@
 set -u
 REPO=$1; LOCK=$2; DATA=$3; RUNS=$4; CACHE=$5; WAIT=$6
 cd "$REPO"
-while kill -0 "$WAIT" 2>/dev/null; do sleep 30; done
+[ "$WAIT" = none ] || while kill -0 "$WAIT" 2>/dev/null; do sleep 30; done
 id=mll23_efficientnet_b0_excl_targets_s42
 echo "=== $id $(date -u +%FT%TZ) commit $(git rev-parse --short HEAD)"
 python scripts/run_cell_classifier.py --run-id "$id" --lock "$LOCK" --data-root "$DATA" --runs-root "$RUNS/layer05" \

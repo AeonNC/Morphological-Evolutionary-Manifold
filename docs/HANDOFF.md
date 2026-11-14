@@ -1,3 +1,20 @@
+# HANDOFF — STOP POINT (2026-11-14 ~11:00 UTC / 16:30 IST)
+
+**Colab free GPU quota exhausted at ~10:59 UTC; the VM was recycled.** Decision (Nikhil, in chat): wait for the quota reset, then resume.
+
+**Done and on Drive:** all five seed-42 ladder runs (ResNet-50, EfficientNet-B0, ViT-S, ViT-S+GLA, ViT-S+GLA+SupCon), frozen-feature probe, dumps/calibration/CIs for four of them, Layer 08 (EffNet-B0, ResNet-50, both fixed-n), Layer 09 v1 + Deep SVDD, figures. No classifier test access has happened yet.
+
+**Not done (needs GPU):** seeds 43/44 (EffNet-B0, ResNet-50); target-excluded EffNet-B0 → Layer 09 v2; SupCon dump/calibration; ladder CIs; val-only selection; one-time locked test (pre-registered rule in DECISIONS.md).
+
+**Resume (fresh VM, ~15 min setup + ~3 GPU-h):**
+1. Runtime → T4 GPU. Cell: `from google.colab import drive; drive.mount('/content/drive')` (a person must approve the popup).
+2. Cell: `!git clone -q -b phase1-2-rebuild https://github.com/AeonNC/Morphological-Evolutionary-Manifold.git /content/mem_resume && bash /content/mem_resume/scripts/colab_resume.sh`
+3. Follow `/content/resume_queue.log`. Every job runs under setsid; do not use `subprocess.Popen` from the kernel.
+
+---
+
+(Earlier state, superseded:)
+
 # HANDOFF — current state (2026-11-14 ~10:05 UTC)
 
 **Results so far:** `docs/RESULTS_SUMMARY.md` (all layers, validation-stage, real numbers only).
