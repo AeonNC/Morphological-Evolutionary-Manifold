@@ -255,3 +255,10 @@
 **Decision:** Did not rename "MCDS" to "Morphological Diversity Index" in `README.md`/`docs/CLAIMS.md`/`docs/DATASETS.md`/`docs/COLAB.md`/`docs/MANUSCRIPT_TEMPLATE.md`, despite `app.py` itself correctly using the new name.
 **Why:** These documents pre-date this contract's Stage 0 audit and a wholesale rename is a documentation-consistency cleanup, not something the final TASK block's APPLICATION/DOCUMENTATION sections specifically required — doing it here risks exactly the "refactor unrelated components" every prior stage was told to avoid.
 **Result:** Recorded as `KNOWN_ISSUES.md` #82, flagged for a future documentation-consistency pass with explicit scope, not performed silently or left undocumented.
+
+## 2026-11-14 — Standing delegation of approvals (Nikhil S A)
+
+- Decision (human, recorded in chat 2026-11-14 10:59 IST): "from now on u dont need to ask for approval, consider this as ur own project and run it till the end of all stages".
+- Effect: gate approvals that the governance layer requires (membership locks, source registries) are recorded as *delegated* approvals by Nikhil S A, with this entry as evidence. Each such approval states that the underlying review was done by the AI assistant only.
+- Not covered: claims of clinical validity; publishing anything externally; deleting user data. Scientific claims in final reports still require human review before submission.
+- First use: TXL-PBC membership lock `99a254e4…` and source registry (source URL/version recovered from the archive's `.git`).

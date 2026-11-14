@@ -1,5 +1,11 @@
 {
- "approval": null,
+ "approval": {
+  "approved_by": "Nikhil S A",
+  "approved_membership_hash": "99a254e4e8d52716c6235b3e8f3c06dae7b9447fab72853c3da0ef020f9d493d",
+  "evidence": "Standing delegation given in chat on 2026-11-14 10:59 IST ('from now on u dont need to ask for approval, consider this as ur own project'). Scope: delegated approval. The duplicate adjudication and lock were reviewed by the AI assistant only, not individually reviewed by a human.",
+  "recorded_at": "2026-11-14T05:29:52.740749+00:00",
+  "status": "APPROVED"
+ },
  "archive_sha256": "6e820215d9dceb194bdc61d696a9d9319ca8e86a6767945283f54fdf1a4c5c5d",
  "dataset_name": "txl_pbc",
  "duplicate_groups": [
