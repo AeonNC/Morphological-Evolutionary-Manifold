@@ -109,3 +109,16 @@ class TestSupConLoss:
 
         assert features.grad is not None
         assert not torch.isnan(features.grad).any()
+
+
+def test_supcon_half_precision_inputs_are_computed_in_float32():
+    """Regression: fp16 embeddings (AMP) made masked_fill(-1e10) overflow on CUDA."""
+    import torch
+    from mem.losses.supcon import SupConLoss
+    torch.manual_seed(0)
+    f32 = torch.randn(8, 16)
+    y = torch.tensor([0, 0, 1, 1, 2, 2, 0, 1])
+    l32, _ = SupConLoss(0.07)(f32, y, None)
+    l16, _ = SupConLoss(0.07)(f32.half(), y, None)
+    assert l16.dtype == torch.float32 and torch.isfinite(l16)
+    assert abs(float(l16) - float(l32)) < 1e-2

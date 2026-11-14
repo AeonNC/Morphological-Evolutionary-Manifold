@@ -91,11 +91,12 @@ class SupConLoss(nn.Module):
         valid_features = features[mask]
         valid_labels = labels[mask]
 
-        # L2 normalize
-        valid_features = F.normalize(valid_features, p=2, dim=1)
-
-        # Compute similarity matrix
-        sim_matrix = torch.matmul(valid_features, valid_features.T) / self.temperature
+        # Compute in float32 regardless of autocast/AMP: with fp16 features the
+        # similarity/T can overflow and the self-pair mask value is not
+        # representable (observed on a T4: "value cannot be converted to Half").
+        with torch.autocast(device_type=valid_features.device.type, enabled=False):
+            valid_features = F.normalize(valid_features.float(), p=2, dim=1)
+            sim_matrix = torch.matmul(valid_features, valid_features.T) / self.temperature
 
         # Create positive mask (same class)
         pos_mask = torch.eq(valid_labels.unsqueeze(0), valid_labels.unsqueeze(1)).float()
@@ -118,7 +119,7 @@ class SupConLoss(nn.Module):
         # Compute loss only for anchors with positives
         # Use log-sum-exp for numerical stability
         # Mask self-pairs with large negative value before logsumexp
-        masked_sim = sim_matrix.masked_fill(self_mask.bool(), -1e10)
+        masked_sim = sim_matrix.masked_fill(self_mask.bool(), torch.finfo(sim_matrix.dtype).min)
         log_denom = torch.logsumexp(masked_sim, dim=1)  # [B]
 
         # Log probability for each pair: log(exp(sim(i,p)/T) / sum_{a != i} exp(sim(i,a)/T))
