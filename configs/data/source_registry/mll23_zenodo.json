@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "dataset_name": "zenodo_cell_types",
+  "canonical_name": "MLL23 single-cell peripheral blood dataset",
+  "role": "cell-type morphology (18 classes)",
+  "official_source_url": "https://zenodo.org/records/14277609",
+  "doi": "10.5281/zenodo.14277609",
+  "dataset_version": "v1",
+  "identification_evidence": "Per-class image counts of the local 'Zenodo Records.zip' (adapter run 2026-11-14) equal the counts stated on the Zenodo record and in the dataset paper; per-class zip names match the record's file list.",
+  "citation": "Shetab Boushehri S. et al., A large expert-annotated single-cell peripheral blood dataset for hematological disease diagnostics, Scientific Data 12:1773 (2025), https://doi.org/10.1038/s41597-025-06223-x",
+  "license": "CC BY 4.0",
+  "license_evidence": "Zenodo record page, license field: Creative Commons Attribution 4.0 International (read 2026-11-14)",
+  "file_md5_from_record": {
+    "basophil.zip": "7bb731078be264c977fa72230c49c25c", "eosinophil.zip": "1d8a11afcf90a618c80b41510620f0f7",
+    "hairy_cell.zip": "0ef69f54b296ae09b42bef4a5e8e74d5", "lymphocyte.zip": "3dc47820ee9805cfa6a20acc3436e282",
+    "lymphocyte_large_granular.zip": "e4ce87d300fa95b47e0e3d224fe55107", "lymphocyte_neoplastic.zip": "c479f033de12ec2ad7e7335b2b2085c2",
+    "lymphocyte_reactive.zip": "ef3daecf3e8cba5b2110ea3fbf4e8870", "metamyelocyte.zip": "92f7f022370754abce0eb2bcdacc196d",
+    "monocyte.zip": "ec8a85d1d06889a00e9edb7f3bdde365", "myeloblast.zip": "8cfc239610093f92d374831549895b04",
+    "myelocyte.zip": "92e5f6dac522c3deabd55f8be5f634c4", "neutrophil_band.zip": "c8d94d9bbc4eb2d05ea5ea949680a41f",
+    "neutrophil_segmented.zip": "0962400d8fe56484d6b4f233b1532af2", "normoblast.zip": "1ab785e0c9b7529e995551f37dd2dab5",
+    "plasma_cell.zip": "00ef51b611352ea25e5f6cb9bc538019", "promyelocyte.zip": "b8d985eaed723e8c5f484d3f7ad3d134",
+    "promyelocyte_atypical.zip": "7b1ca8c1fbb13e67ee1f246dd3dc9538", "smudge_cell.zip": "4642b73dd940cb69f7f0b3991756cba2"
+  },
+  "patient_identifiers": "none stated on the record; image-level independence only unless the paper's supplementary data provide grouping (UNKNOWN)",
+  "approval_status": "PENDING",
+  "approved_by": null,
+  "approved_at": null,
+  "approval_evidence": null
+}
