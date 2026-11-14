@@ -280,3 +280,77 @@ def test_recall_analysis_val_only(archive, tmp_path):
     assert rep["split"] == "val" and rep["n_images"] == 1  # 'e' excluded, test untouched
     assert rep["recall"] == 1.0 and rep["per_class"]["WBC"]["ground_truths"] == 1
     assert (tmp_path / "out" / "val_recall_report.json").exists()
+
+
+# ─── Layer 04 patch pipeline ─────────────────────────────────────────────────
+
+def _big_archive(tmp_path):
+    """64x64 images with one WBC box each so crops are non-trivial."""
+    p = tmp_path / "big.zip"
+    with zipfile.ZipFile(p, "w") as z:
+        for split, stems in {"train": ["a", "b"], "val": ["d"], "test": ["f"]}.items():
+            for s in stems:
+                b = io.BytesIO()
+                Image.fromarray(np.random.default_rng(0).integers(0, 255, (64, 64, 3), dtype=np.uint8)).save(b, format="PNG")
+                z.writestr(f"{ROOT}/images/{split}/{s}.png", b.getvalue())
+                z.writestr(f"{ROOT}/labels/{split}/{s}.txt", "0 0.5 0.5 0.25 0.25\n0 0.5 0.5 0.25 0.25\n1 0.2 0.2 0.1 0.1\n")
+    return p
+
+
+class FakeWBCDetector:
+    def __init__(self, w):
+        pass
+
+    def predict(self, im, **kw):
+        class R:  # one WBC overlapping the GT box, one spurious WBC far away, one RBC
+            boxes = _Boxes([[24, 24, 40, 40], [0, 50, 10, 60], [10, 10, 16, 16]], [0, 0, 1], [0.9, 0.4, 0.8])
+        return [R()]
+
+
+def _big_lock(p):
+    members = {}
+    with zipfile.ZipFile(p) as z:
+        for m in z.namelist():
+            if "/images/" in m:
+                split, name = m.split("/")[-2:]
+                members[f"txl_pbc:{name[:-4]}"] = {"split": split, "file_sha256": hashlib.sha256(z.read(m)).hexdigest(), "member": m}
+    return _approved(MembershipLock("txl_pbc", "x", members, {}, [], {"adjudication": "t"}).seal())
+
+
+def test_gt_patches_inherit_lock_split_and_dedupe_labels(tmp_path):
+    from mem.detection.patch_pipeline import extract_wbc_patches
+    p = _big_archive(tmp_path)
+    s = extract_wbc_patches(_big_lock(p), p, tmp_path / "gt", mode="ground_truth")
+    assert s["counts"]["train"]["patches"] == 2 and s["counts"]["val"]["patches"] == 1  # duplicate label row counted once
+    assert "test" not in s["counts"]
+    rows = [json.loads(l) for l in (tmp_path / "gt" / "patches.jsonl").read_text().splitlines()]
+    assert {r["split"] for r in rows} == {"train", "val"}
+    assert all(r["split_lock_id"] == s["membership_hash"] and r["patch_source"] == "ground_truth" for r in rows)
+    assert all((tmp_path / "gt" / r["patch_path"]).exists() for r in rows)
+
+
+def test_detector_patches_linked_to_gt_or_marked_unmatched(tmp_path):
+    from mem.detection.patch_pipeline import extract_wbc_patches
+    p = _big_archive(tmp_path)
+    ck = tmp_path / "best.pt"
+    ck.write_bytes(b"w")
+    s = extract_wbc_patches(_big_lock(p), p, tmp_path / "det", mode="detector_prediction", checkpoint=ck,
+                            detector_run_id="r1", yolo_factory=FakeWBCDetector)
+    c = s["counts"]["train"]
+    assert c["patches"] == 4 and c["matched_gt"] == 2 and c["unmatched"] == 2  # RBC detections ignored
+    rows = [json.loads(l) for l in (tmp_path / "det" / "patches.jsonl").read_text().splitlines()]
+    assert all(r["detector_checkpoint_hash"] == hashlib.sha256(b"w").hexdigest() for r in rows)
+
+
+def test_patch_test_access_requires_flag_and_reason(tmp_path):
+    from mem.detection.patch_pipeline import extract_wbc_patches
+    p = _big_archive(tmp_path)
+    lock = _big_lock(p)
+    with pytest.raises(MembershipLockError):
+        extract_wbc_patches(lock, p, tmp_path / "x", mode="ground_truth", splits=("test",))
+    with pytest.raises(ValueError):
+        extract_wbc_patches(lock, p, tmp_path / "y", mode="ground_truth", include_test=True)
+    s = extract_wbc_patches(lock, p, tmp_path / "z", mode="ground_truth", include_test=True,
+                            test_reason="downstream eval", requested_by="tester")
+    assert s["counts"]["test"]["patches"] == 1
+    assert (tmp_path / "z" / "test_access_log.jsonl").exists()
