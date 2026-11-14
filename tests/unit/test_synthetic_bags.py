@@ -12,14 +12,14 @@ def _pool():
 
 def test_factorial_size_and_flags():
     y, names = _pool()
-    bags = make_bags(y, names, ks=[1, 2, 4], alphas=[0.5, 5.0], sizes=[50, 100], replicates=3, seed=0)
+    bags = make_bags(y, names, ks=[1, 2, 4], alphas=[0.5, 5.0], sizes=[50, 100], replicates=3, seed=0, min_pool=100)
     assert len(bags) == 3 * 2 * 2 * 3
     assert all(b.is_synthetic and b.assurance == "SYNTHETIC_BAG" for b in bags)
 
 
 def test_bag_contents_match_realized_counts_and_no_within_bag_reuse():
     y, names = _pool()
-    for b in make_bags(y, names, ks=[2, 4], alphas=[1.0], sizes=[120], replicates=5, seed=1):
+    for b in make_bags(y, names, ks=[2, 4], alphas=[1.0], sizes=[120], replicates=5, seed=1, min_pool=120):
         assert len(b.indices) == b.design["n"] == sum(b.realized_counts.values())
         assert len(set(b.indices.tolist())) == len(b.indices)
         got = {names[c]: int((y[b.indices] == c).sum()) for c in set(y[b.indices].tolist())}
@@ -45,3 +45,9 @@ def test_shannon_entropy():
     assert shannon_entropy([10]) == 0.0
     assert shannon_entropy([5, 5]) == pytest.approx(np.log(2))
     assert shannon_entropy([0, 3, 0]) == 0.0
+
+
+def test_min_pool_below_bag_size_refused():
+    y, names = _pool()
+    with pytest.raises(ValueError, match="largest bag size"):
+        make_bags(y, names, ks=[1], alphas=[1.0], sizes=[150], replicates=1, seed=0, min_pool=100)

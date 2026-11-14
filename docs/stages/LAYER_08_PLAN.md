@@ -30,3 +30,7 @@ Full factorial: types per bag k ∈ {1, 2, 4, 8} × Dirichlet evenness α ∈ {0
 - Image-level split, single source → no source/stain confound test possible on MLL23; needs a second dataset (C-NMC pending, MLL-Helmholtz blocked).
 - Embeddings come from a classifier trained on cell-type labels, so they are built to separate types; B1 is therefore a strong baseline by construction.
 - MCDS (`compute_mcds`) stays exploratory: no validation target exists for its weights.
+
+## Amendment 1 (2026-11-14 09:22 UTC, before any Layer 08 result existed)
+The first launch failed closed: with `min_pool = 100` a single-type bag of 300 cells drew `smudge_cell` (149 val cells). Rule changed to `min_pool >= largest bag size`, now enforced in code; `min_pool = 300`.
+Consequences, stated now: eligible types are the 8 val classes with >= 300 cells (myeloblast 1291, neutrophil_segmented 1076, lymphocyte 830, hairy_cell 490, monocyte 377, eosinophil 368, normoblast 311, promyelocyte_atypical 305). Every k = 8 bag therefore contains the same 8 types (only proportions vary). The hard maturation classes (myelocyte, metamyelocyte, band) are excluded, which makes baseline B1 ("classify then count") easier and raises the bar for topology.
