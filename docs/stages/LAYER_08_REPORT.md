@@ -2,7 +2,7 @@
 
 > **Research Use Only.** MEM is not validated for clinical diagnosis, treatment selection, molecular profiling, clonal lineage reconstruction, or clinical minimal/measurable residual disease reporting. Bags are synthetic sets of MLL23 val cells, not patients, specimens or clones. Persistent homology is evaluated only as a descriptor of a cell set.
 
-Plan: `docs/stages/LAYER_08_PLAN.md` (pre-registered, plus Amendment 1 made before any result). Code `941ba86`. Output `MyDrive/MEM/runs/layer08/mll23_efficientnet_b0_s42/{population_study.json,bags.csv}`. 160 bags; PCA-20 fitted on train embeddings (explained variance 0.993); runtime 784 s on Colab CPU. ResNet-50 repeat: running.
+Plan: `docs/stages/LAYER_08_PLAN.md` (pre-registered, plus Amendment 1 made before any result). Code `941ba86`. Output `MyDrive/MEM/runs/layer08/mll23_efficientnet_b0_s42/{population_study.json,bags.csv}`. 160 bags; PCA-20 fitted on train embeddings (explained variance 0.993); runtime 784 s on Colab CPU. Repeated on ResNet-50 embeddings (§5); exploratory fixed-n analysis in §6.
 
 ## Q1 — Spearman ρ with true composition entropy (bootstrap 95 % CI over bags)
 | Descriptor | ρ | 95 % CI |
@@ -37,5 +37,18 @@ pred-entropy 0.970, dispersion 0.963, H0 entropy 0.964, H1 entropy 0.933, total 
 3. The baseline is favoured by design: the embeddings were trained to separate exactly these cell types, and the eligible types exclude the hard maturation classes (Amendment 1). A fairer test of topology would use bags whose diversity is *not* already captured by the label set (e.g. within-class morphological variation), and size-normalised persistence descriptors (fixed-n subsampling).
 4. MCDS is not reported: its components include the size-confounded descriptors above and it has no validation target.
 
+## 5. Repeat on ResNet-50 embeddings (same pre-registered design)
+- Q1 ρ: pred-entropy 0.970, dispersion 0.888, graph modularity 0.738, total persistence 0.390, H1 entropy −0.408, H0 entropy −0.157.
+- Q2 CV R²: B1 0.9544, B1+B2 0.9564, **B1+B2+topology 0.9743**, topology only 0.8745.
+- Q4: H0/H1 entropy and total persistence again ρ = 0.866 with bag size (perfect separation).
+- Reading: with these weaker embeddings (ResNet-50 val balanced accuracy 0.795 vs 0.856), classify-then-count is less accurate and topology adds **+0.018 R²**, against +0.002 for EfficientNet-B0. Topology may carry information the classifier's labels miss when the classifier is weaker. This is one seed and one dataset; the fold spread for the ResNet-50 B1+B2 model was not extracted, so the gain is not yet shown to exceed fold noise.
+
+## 6. EXPLORATORY POST-HOC: fixed bag size (n = 100), EfficientNet-B0 (`c92916b`, not pre-registered)
+Every bag subsampled to 100 cells before any descriptor is computed.
+- Residual ρ with original bag size: all |ρ| ≤ 0.05, so the size confound is removed.
+- Q1 ρ with true entropy: H1 entropy **−0.886**, total persistence **0.760**, H0 entropy −0.660, graph modularity 0.844 (pred-entropy 0.976, dispersion 0.908).
+- Q2 CV R²: B1 0.9749, B1+B2 0.9759, B1+B2+topology 0.9789, topology only **0.9004** (0.871 without size control).
+- Reading: once size is controlled, persistence descriptors do track composition strongly. More diverse bags have lower H1 persistence entropy and higher total H0 persistence. They remain almost entirely redundant with classify-then-count on these embeddings. Any future topology use must fix or regress out the cell count.
+
 ## Next (not done)
-ResNet-50 repeat (running); fixed-n subsampled persistence; within-class variation bags; cross-dataset repeat once a second partition-isolated dataset exists.
+Fold-level comparison for the ResNet-50 gain; fixed-n on ResNet-50; within-class variation bags; cross-dataset repeat once a second partition-isolated dataset exists.
