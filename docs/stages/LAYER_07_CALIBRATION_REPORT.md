@@ -14,11 +14,12 @@
 |---|---|---|---|
 | `mll23_resnet50_s42` | 1.302 | 0.0261 → 0.0100 | 0.2370 → 0.2225 |
 | `mll23_efficientnet_b0_s42` | 1.230 | 0.0187 → 0.0080 | 0.1813 → 0.1745 |
+| `mll23_vit_small_s42` | 1.245 | 0.0253 → 0.0086 | 0.2313 → 0.2215 |
 
 ## Reading
-- Both models are mildly **over-confident** (T > 1 softens the probabilities). Temperature scaling more than halves ECE on held-out val images for both.
+- All three models are mildly **over-confident** (T > 1 softens the probabilities). Temperature scaling more than halves ECE on held-out val images for each.
 - Accuracy is unchanged by construction (temperature scaling does not change the argmax).
 - Global ECE is dominated by the frequent classes; the rare and maturation-stage classes, where errors concentrate, are not separately calibrated here. No CIs yet.
 
 ## Not done yet
-Per-class/classwise ECE, bootstrap CIs over images, ViT-ladder runs, cross-dataset calibration (needs a second partition-isolated dataset).
+Per-class/classwise ECE, bootstrap CIs over images, GLA/SupCon runs, cross-dataset calibration (needs a second partition-isolated dataset).

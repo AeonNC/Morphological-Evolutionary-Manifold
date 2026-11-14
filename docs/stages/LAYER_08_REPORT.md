@@ -1,0 +1,41 @@
+# Layer 08 — Synthetic-bag population study: results (EfficientNet-B0 embeddings)
+
+> **Research Use Only.** MEM is not validated for clinical diagnosis, treatment selection, molecular profiling, clonal lineage reconstruction, or clinical minimal/measurable residual disease reporting. Bags are synthetic sets of MLL23 val cells, not patients, specimens or clones. Persistent homology is evaluated only as a descriptor of a cell set.
+
+Plan: `docs/stages/LAYER_08_PLAN.md` (pre-registered, plus Amendment 1 made before any result). Code `941ba86`. Output `MyDrive/MEM/runs/layer08/mll23_efficientnet_b0_s42/{population_study.json,bags.csv}`. 160 bags; PCA-20 fitted on train embeddings (explained variance 0.993); runtime 784 s on Colab CPU. ResNet-50 repeat: running.
+
+## Q1 — Spearman ρ with true composition entropy (bootstrap 95 % CI over bags)
+| Descriptor | ρ | 95 % CI |
+|---|---|---|
+| B1 predicted-label entropy ("classify then count") | **0.976** | 0.964 – 0.983 |
+| B2 dispersion | 0.911 | 0.877 – 0.931 |
+| kNN-graph modularity | 0.815 | 0.748 – 0.865 |
+| total H0 persistence | 0.384 | 0.234 – 0.508 |
+| H0 persistence entropy | −0.319 | −0.453 – −0.171 |
+| H1 persistence entropy | −0.442 | −0.567 – −0.310 |
+
+## Q2 — 5-fold CV R² for true entropy
+| Model | mean R² |
+|---|---|
+| B1 | 0.9753 |
+| B1 + B2 | 0.9763 |
+| B1 + B2 + topology (4 descriptors) | 0.9783 |
+| topology only | 0.8709 |
+
+Adding topology raises R² by 0.002, smaller than the fold-to-fold spread of either model (B1+B2 folds 0.969–0.983; with topology 0.966–0.987). **Topology adds no practically meaningful information beyond classify-then-count plus dispersion.**
+
+## Q3 — Split-half reliability (ρ between two disjoint halves of each bag)
+pred-entropy 0.970, dispersion 0.963, H0 entropy 0.964, H1 entropy 0.933, total persistence 0.985, graph modularity 0.823. Reliability is high, but see Q4 for what the persistence descriptors are reliably measuring.
+
+## Q4 — Bag-size confound (ρ with n ∈ {100, 300} within each k)
+- H0 entropy, H1 entropy and total persistence: **ρ = 0.866 at every k**, the maximum Spearman attainable with a two-level variable and equal groups. These descriptors separate 100-cell from 300-cell bags perfectly at every k.
+- Graph modularity: 0.38–0.65. Dispersion: −0.32 to 0.11. Predicted-label entropy: −0.07 to 0.16.
+
+## Conclusion
+1. On these embeddings, the persistent-homology descriptors are dominated by cell count. Their pooled correlation with diversity is weak and partly reversed (negative for H0/H1 entropy) because size swamps composition.
+2. "Classify then count" tracks bag diversity almost perfectly (ρ 0.976) and topology adds nothing measurable to it. This is a **negative result for the topology branch** as a diversity measure in this setting.
+3. The baseline is favoured by design: the embeddings were trained to separate exactly these cell types, and the eligible types exclude the hard maturation classes (Amendment 1). A fairer test of topology would use bags whose diversity is *not* already captured by the label set (e.g. within-class morphological variation), and size-normalised persistence descriptors (fixed-n subsampling).
+4. MCDS is not reported: its components include the size-confounded descriptors above and it has no validation target.
+
+## Next (not done)
+ResNet-50 repeat (running); fixed-n subsampled persistence; within-class variation bags; cross-dataset repeat once a second partition-isolated dataset exists.
