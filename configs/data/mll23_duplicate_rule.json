@@ -1,0 +1,33 @@
+{
+  "dataset": "mll23",
+  "created": "2026-11-14",
+  "reviewer": "Claude (AI) visual review under delegation from Nikhil S A - not individually reviewed by a human",
+  "signals": "scripts/near_duplicates_gpu.py @ 3ae20e8 over all 41,621 images (866M pairs, T4, 550 s); 308,948 candidates with NCC>=0.90 or dHash<=8",
+  "calibration": {
+    "ncc_histogram_0.80_1.00_step0.01": [8333733, 6932084, 5591575, 4345269, 3233626, 2282559, 1522829, 942882, 540082, 281222, 130172, 52628, 18296, 5210, 1314, 269, 61, 18, 11, 565],
+    "observations": [
+      ">=0.99 (565 pairs): sampled pairs were the same image (normoblast).",
+      "0.97-0.99, same class: sampled pairs were the same cell, slightly shifted (re-capture/re-crop).",
+      "0.97-0.98, cross class (all 4 such pairs reviewed): different cells -> not duplicates.",
+      "0.93-0.97 (samples incl. cross class): different cells.",
+      "dHash<=8: matched clearly different cells (e.g. distance 6), so dHash is disabled for MLL23."
+    ],
+    "pairs_ge_0.97": 594, "same_class_ge_0.97": 590, "cross_class_ge_0.97": 4,
+    "class_concentration_ge_0.97": {"normoblast": 418, "plasma_cell": 145, "hairy_cell": 18, "eosinophil": 6}
+  },
+  "group_if_ncc_ge": 0.97,
+  "group_if_dhash_le": -1,
+  "visual_verdicts": [
+    {"a": "hairy_cell.zip::hairy_cell/hairy_cell_2143.TIF", "b": "normoblast.zip::normoblast/normoblast_0175.TIF", "verdict": "not_duplicate"},
+    {"a": "lymphocyte.zip::lymphocyte/lymphocyte_1276.TIF", "b": "normoblast.zip::normoblast/normoblast_0722.TIF", "verdict": "not_duplicate"},
+    {"a": "lymphocyte.zip::lymphocyte/lymphocyte_3412.TIF", "b": "normoblast.zip::normoblast/normoblast_0027.TIF", "verdict": "not_duplicate"},
+    {"a": "lymphocyte.zip::lymphocyte/lymphocyte_4584.TIF", "b": "normoblast.zip::normoblast/normoblast_0027.TIF", "verdict": "not_duplicate"}
+  ],
+  "fractions": {"train": 0.70, "val": 0.15, "test": 0.15},
+  "seed": 42,
+  "limitations": [
+    "No patient ids in the release: independence is image-level; cells of one patient can sit in different partitions.",
+    "Grouping same-class pairs at 0.97-0.99 may join a few distinct cells (harmless: only constrains splitting).",
+    "Duplicates under large shifts/rotations can fall below NCC 0.97."
+  ]
+}
