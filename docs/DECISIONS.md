@@ -262,3 +262,10 @@
 - Effect: gate approvals that the governance layer requires (membership locks, source registries) are recorded as *delegated* approvals by Nikhil S A, with this entry as evidence. Each such approval states that the underlying review was done by the AI assistant only.
 - Not covered: claims of clinical validity; publishing anything externally; deleting user data. Scientific claims in final reports still require human review before submission.
 - First use: TXL-PBC membership lock `99a254e4…` and source registry (source URL/version recovered from the archive's `.git`).
+
+## 2026-11-14 ~10:00 UTC — Layer 11 test-access rule (pre-registered before any classifier test access)
+Decided by the AI assistant under the standing delegation; human review pending.
+1. **Primary reported classifier** = the ladder configuration (ResNet-50, EfficientNet-B0, ViT-S, ViT-S+GLA, ViT-S+GLA+SupCon) with the highest **val** balanced accuracy, using the mean over seeds where several exist (EfficientNet-B0 and ResNet-50: seeds 42/43/44). Ties within 0.005 go to the simpler model. Test data plays no part in the choice.
+2. Every completed seed-42 ladder run is evaluated on the locked test partition **once** (`scripts/run_locked_test.py`), with that run's val-fitted temperature. All results are reported, including those of non-selected models. No retraining, threshold change or re-selection after test access.
+3. Test results are labelled "internal held-out test (image-level split, MLL23)", never "external validation".
+4. The target-excluded and seed 43/44 runs are not test-evaluated (they serve Layer 09 and the variance estimate).
