@@ -30,5 +30,18 @@ Distance-to-centre is the weakest detector everywhere (supervised features: AURO
 3. **Bag-level screening is limited by how precisely the false-positive rate is known.** About 1,400–2,000 reference cells per val half give an FPR estimate with a standard error of roughly 0.0025 at 1 % (about 25 % relative). Over 10,000 cells that shift moves the expected false flags past the alert threshold. Reliable low-prevalence screening needs far more reference cells to set thresholds and a more conservative rule, and under independence it still could not reach 10⁻³ with N = 10,000.
 4. Real specimens add slide and patient correlation, which this model ignores. The numbers above are best cases.
 
+## 4b. Deep SVDD (Amendment 1 config; run `425ab0e`, 2026-11-14, same val halves)
+Bias-free MLP 50→128→128→128, 150 epochs, batch 256, lr 1e-4, centre ε 0.1, seed 42. No collapse: embedding std 0.014 (label-free) and 0.0055 (supervised), against a 1e-4 threshold. Training loss fell from 5.44 to 0.036 and from 1.43 to 0.0046.
+
+| Target | Label-free AUROC / AUPRC | Target-supervised AUROC / AUPRC |
+|---|---|---|
+| myeloblast | 0.573 / 0.389 | 0.917 / 0.877 |
+| promyelocyte_atypical | 0.536 / 0.115 | 0.995 / 0.990 |
+| hairy_cell | 0.556 / 0.208 | 0.963 / 0.898 |
+
+- Deep SVDD is **below** the simple baselines on both feature sets (label-free best 0.60–0.66; supervised kNN-5 0.990–0.9995).
+- On supervised features its 1 % threshold held better on held-out cells (assessed FPR 0.0077, against 0.0140 for kNN-5/Mahalanobis). Its bag rule therefore gave P(false alert) = 0.000 at prevalence 0 and P(alert) = 0.94–1.00 at 10⁻², with nothing at 10⁻³.
+- Reading: a learned one-class boundary did not beat nearest-neighbour distances here. Its advantage was a more stable FPR estimate, not better ranking.
+
 ## 5. Not done
-Deep SVDD; empirical bag resampling with top-k review yield; qualitative FP/FN review; a target-excluded supervised feature extractor (train a classifier without target classes, then detect targets as anomalies), which is the fair middle condition between §1's two columns; CIs.
+Target-excluded features (v2 run queued); empirical bag resampling with top-k review yield; qualitative FP/FN review; a target-excluded supervised feature extractor (train a classifier without target classes, then detect targets as anomalies), which is the fair middle condition between §1's two columns; CIs.
