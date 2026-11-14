@@ -45,7 +45,7 @@ def main() -> None:
         out.mkdir(parents=True, exist_ok=True)
         (out / "calibration.json").write_text(json.dumps(res, indent=1, default=float))
         b, af = res["calib_eval_before"], res["calib_eval_after"]
-        print(rid, f"T={res['temperature']:.3f}", "eval ECE", round(b["ece"], 4), "->", round(af["ece"], 4),
+        print(rid, f"T={res['temperature']:.3f}", "eval ECE", round(b["ece_top_label_15bin"], 4), "->", round(af["ece_top_label_15bin"], 4),
               "NLL", round(b["nll"], 4), "->", round(af["nll"], 4), flush=True)
 
 
