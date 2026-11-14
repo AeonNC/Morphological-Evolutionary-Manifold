@@ -261,12 +261,17 @@ class PatchExtractor:
         except ValueError:
             raise PatchExtractionError(f"Output path escapes approved root: {output_path}")
 
-        # Check for collision with different provenance
+        # The image being written must be the patch this record describes, and an
+        # existing file at this path must hold the same pixels (else: collision).
+        new_hash = hashlib.sha256(np.array(patch).tobytes()).hexdigest()[:16]
+        if record.patch_sha256 and new_hash != record.patch_sha256:
+            raise PatchExtractionError(
+                f"Patch content does not match its provenance record ({new_hash} != {record.patch_sha256})"
+            )
         if output_path.exists():
-            # Verify it's the same patch
             with Image.open(output_path) as _ex:  # same definition as patch_sha256: hash of decoded pixels
                 existing_hash = hashlib.sha256(np.array(_ex).tobytes()).hexdigest()[:16]
-            if existing_hash != record.patch_sha256:
+            if existing_hash != new_hash:
                 raise PatchExtractionError(
                     f"Patch collision detected: {output_path} exists with different content"
                 )
