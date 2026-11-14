@@ -9,6 +9,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional
 
+from mem.governance.schema_versioning import (
+    UnknownSchemaVersionError,
+    check_schema_version,
+)
+
+GATE_SCHEMA_VERSION = 1
+GATE_SUPPORTED_SCHEMA_VERSIONS = (1,)
+
 
 @dataclass
 class GateResult:
@@ -124,18 +132,72 @@ class GateVerifier:
             self.result.add_failure(gate_id, f"Could not parse gate file: {e}")
             return False
 
-        if data.get("status") == "PASS":
+        try:
+            check_schema_version(
+                data,
+                schema_name=f"Gate[{gate_id}]",
+                supported_versions=GATE_SUPPORTED_SCHEMA_VERSIONS,
+            )
+        except UnknownSchemaVersionError as e:
+            self.result.add_failure(gate_id, str(e))
+            return False
+
+        status = data.get("status")
+        if status not in ("PASS", "PASS_WITH_LIMITATIONS"):
+            self.result.add_failure(gate_id, f"Gate status: {status or 'UNKNOWN'}")
+            return False
+
+        # A gate cannot be promoted to PASS merely by an AI-generated
+        # (or hand-written) JSON field claiming "status": "PASS". A
+        # real, recorded human/reviewer decision is required: who
+        # approved it, when, and a reference to the evidence they
+        # reviewed. This is deliberately checked here, in the one
+        # place every gate promotion goes through, rather than trusted
+        # per-caller.
+        approval_error = self._validate_human_approval(gate_id, data)
+        if approval_error:
+            self.result.add_failure(gate_id, approval_error)
+            return False
+
+        if status == "PASS":
             self.result.add_pass(gate_id)
             print(f"[PASS] {gate_id}: {gate['name']}")
-            return True
-        elif data.get("status") == "PASS_WITH_LIMITATIONS":
+        else:
             self.result.add_pass(gate_id)
             self.result.warnings.append(f"[{gate_id}] Passed with limitations")
             print(f"[PASS WITH LIMITATIONS] {gate_id}: {gate['name']}")
-            return True
-        else:
-            self.result.add_failure(gate_id, f"Gate status: {data.get('status', 'UNKNOWN')}")
-            return False
+        return True
+
+    @staticmethod
+    def _validate_human_approval(gate_id: str, data: Dict) -> Optional[str]:
+        """Return an error string if ``data["human_approval"]`` is not a
+        genuine recorded reviewer decision, else None.
+
+        Required fields: ``approved_by`` (non-empty reviewer identity,
+        not a generic/AI value) and ``approved_at`` (a timestamp). Both
+        must be present -- an empty/placeholder value does not count.
+        """
+        approval = data.get("human_approval")
+        if not isinstance(approval, dict):
+            return (
+                f"Gate claims status={data.get('status')} but has no "
+                "human_approval record (approved_by + approved_at). An "
+                "AI-generated or hand-edited status field alone cannot "
+                "promote a gate."
+            )
+        approved_by = approval.get("approved_by")
+        approved_at = approval.get("approved_at")
+        if not isinstance(approved_by, str) or not approved_by.strip():
+            return "Gate's human_approval.approved_by is missing or empty."
+        if approved_by.strip().lower() in {"ai", "claude", "assistant", "model", "auto", "automated"}:
+            return (
+                f"Gate's human_approval.approved_by ({approved_by!r}) names an "
+                "AI/automated actor, not a human reviewer; this is not a valid "
+                "human approval."
+            )
+        if not isinstance(approved_at, str) or not approved_at.strip():
+            return "Gate's human_approval.approved_at is missing or empty."
+        return None
 
     def verify_gate_order(self) -> bool:
         """Verify that no later gate passes while an earlier gate fails."""

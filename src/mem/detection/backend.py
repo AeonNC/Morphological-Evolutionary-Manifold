@@ -43,7 +43,8 @@ class Detection:
 class DetectorConfig:
     """Configuration for detector backend."""
     model_name: str = "yolo11n.pt"
-    fallback_model_name: str = "yolov8n.pt"
+    fallback_model_name: Optional[str] = None
+    allow_fallback: bool = False
     pretrained: bool = True
     image_size: int = 640
     confidence_threshold: float = 0.25
@@ -122,11 +123,18 @@ class DetectorBackend(ABC):
         pass
 
     def get_model_info(self) -> Dict[str, str]:
-        """Get information about the loaded model."""
+        """Get information about the loaded model.
+
+        `requested_vs_actual_mismatch` is explicit and always present (not
+        silently dropped) so a caller that loaded a fallback architecture
+        cannot mistake it for having loaded what it asked for.
+        """
+        actual = self._model_actual_name or self.config.model_name
         return {
             "model_requested": self.config.model_name,
-            "model_actual": self._model_actual_name or self.config.model_name,
+            "model_actual": actual,
             "loaded": str(self._model_loaded),
+            "requested_vs_actual_mismatch": str(actual != self.config.model_name),
         }
 
 
@@ -167,13 +175,24 @@ class UltralyticsYOLODetector(DetectorBackend):
 
         YOLO = self._import_ultralytics()
 
-        # Try requested model first, then fallback
+        # No silent fallback to a different architecture: the requested
+        # model is loaded, or loading fails loudly. A fallback model is
+        # only ever tried if the caller explicitly opted in via
+        # `allow_fallback=True` (and `fallback_model_name` is set), and the
+        # resulting `_model_actual_name` always records which one actually
+        # loaded so callers can detect a requested-vs-actual mismatch
+        # (see `get_model_info`) rather than it being silently swallowed.
         model_name = self.config.model_name
         try:
             self._model = YOLO(model_name)
             self._model_actual_name = model_name
         except Exception as e:
-            # Try fallback model
+            if not self.config.allow_fallback or not self.config.fallback_model_name:
+                raise RuntimeError(
+                    f"Failed to load requested YOLO model '{model_name}'. "
+                    f"Set allow_fallback=True and fallback_model_name to permit "
+                    f"falling back to a different architecture, or fix the model name."
+                ) from e
             fallback = self.config.fallback_model_name
             try:
                 self._model = YOLO(fallback)

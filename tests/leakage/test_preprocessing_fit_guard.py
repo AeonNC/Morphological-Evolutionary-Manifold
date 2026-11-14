@@ -5,6 +5,8 @@ import pytest
 import numpy as np
 from PIL import Image
 
+pytest.importorskip("cv2", reason="cv2 not installed")
+
 from mem.preprocessing.fit_guard import FitGuard, FitGuardError, StainReferenceGuard
 from mem.preprocessing.stain import MacenkoNormalizer, ReinhardNormalizer
 

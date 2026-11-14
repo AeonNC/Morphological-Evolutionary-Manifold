@@ -18,8 +18,15 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-import torch
+from mem.governance.schema_versioning import check_schema_version
 
+# Schema versions this code can read/write. Bump SCHEMA_VERSION (and add
+# the new value to SUPPORTED_SCHEMA_VERSIONS, plus a migration if the
+# shape changed incompatibly) whenever a field is removed, renamed, or
+# repurposed. Purely additive fields with safe defaults do not require
+# a bump.
+SCHEMA_VERSION = 1
+SUPPORTED_SCHEMA_VERSIONS = (1,)
 
 VALID_STATUSES = ("pending", "running", "completed", "failed", "blocked")
 VALID_ACCEPTANCE = (
@@ -34,6 +41,9 @@ VALID_ACCEPTANCE = (
 @dataclass
 class RunManifest:
     """Complete record of a run with all required fields."""
+    # Schema
+    schema_version: int = SCHEMA_VERSION
+
     # Identity
     run_id: str = ""
     stage: str = ""
@@ -122,9 +132,20 @@ class RunManifest:
 
     @classmethod
     def load(cls, path: Path) -> "RunManifest":
-        """Load manifest from file."""
+        """Load manifest from file.
+
+        Raises UnknownSchemaVersionError (a ValueError subclass) if the
+        on-disk record has no schema_version, a non-integer one, or one
+        this code does not know how to read. There is no silent
+        fallback to "assume version 1".
+        """
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
+        check_schema_version(
+            data,
+            schema_name="RunManifest",
+            supported_versions=SUPPORTED_SCHEMA_VERSIONS,
+        )
         return cls(**data)
 
     # ─── Validation ──────────────────────────────────────────────
@@ -209,13 +230,28 @@ def create_run_id() -> str:
 
 
 def get_environment_info() -> Dict[str, str]:
-    """Get environment information."""
+    """Get environment information.
+
+    ``torch`` is an optional heavy dependency: it is imported lazily here so
+    that importing this module (and anything that depends on it, such as the
+    CLI) does not require torch to be installed. When torch is absent the
+    torch-derived fields are set to ``"not_installed"`` rather than raising.
+    """
     info: Dict[str, str] = {
         "python_version": sys.version,
         "platform": platform.platform(),
-        "torch_version": torch.__version__,
-        "cuda_available": str(torch.cuda.is_available()),
     }
+
+    try:
+        import torch
+        info["torch_version"] = torch.__version__
+        info["cuda_available"] = str(torch.cuda.is_available())
+        if torch.cuda.is_available():
+            info["gpu_name"] = torch.cuda.get_device_name(0)
+            info["gpu_vram_gb"] = str(torch.cuda.get_device_properties(0).total_memory / 1e9)
+    except ImportError:
+        info["torch_version"] = "not_installed"
+        info["cuda_available"] = "false"
 
     try:
         import torchvision
@@ -228,10 +264,6 @@ def get_environment_info() -> Dict[str, str]:
         info["numpy_version"] = numpy.__version__
     except ImportError:
         info["numpy_version"] = "not_installed"
-
-    if torch.cuda.is_available():
-        info["gpu_name"] = torch.cuda.get_device_name(0)
-        info["gpu_vram_gb"] = str(torch.cuda.get_device_properties(0).total_memory / 1e9)
 
     # Git info
     try:

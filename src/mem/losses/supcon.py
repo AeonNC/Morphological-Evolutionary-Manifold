@@ -19,6 +19,17 @@ class SupConLoss(nn.Module):
     - Missing labels (mask)
     - No-positive case (excludes affected anchors)
     - Numerical stability
+
+    Single/multi-view contract: ``forward`` takes one flat batch of
+    ``[B, D]`` embeddings and ``[B]`` labels — there is no separate "view"
+    axis. A single-view batch is simply one embedding per sample. For
+    multi-view SupCon (e.g. two augmented views of each image), the caller
+    is responsible for concatenating all views into that same flat ``[B,
+    D]``/``[B]`` shape *before* calling this loss, with each view's label
+    set equal to its source sample's label — the loss then naturally treats
+    same-label views (including a sample's own second view) as positives of
+    one another via the standard label-equality positive mask. This module
+    does not itself track which embeddings came from which original image.
     """
 
     def __init__(self, temperature: float = 0.07) -> None:

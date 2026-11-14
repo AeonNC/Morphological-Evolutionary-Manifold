@@ -125,7 +125,11 @@ class MEMRepresentationModel(nn.Module):
             "embedding_dim": self.embedding_dim,
             "projection_dim": self.projection_dim,
             "gla_enabled": self.use_gla,
-            "gla_used": patch_feat is not None,
+            # Whether GLA was *actually applied* this forward pass, not
+            # merely whether the backbone produced patch tokens — these
+            # differ whenever use_gla=False (e.g. CNN backbones, or GLA
+            # deliberately disabled for a ViT backbone).
+            "gla_used": self.use_gla and patch_feat is not None,
             "num_tasks": len(logits),
             "task_names": list(logits.keys()),
         }

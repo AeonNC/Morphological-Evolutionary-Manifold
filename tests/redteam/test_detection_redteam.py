@@ -11,11 +11,33 @@ from mem.detection.metrics import compute_detection_metrics
 class TestDetectorRedteam:
     """Red-team tests for detector security."""
 
-    def test_ultralytics_missing_error(self):
-        """Missing Ultralytics raises actionable error."""
+    def test_ultralytics_missing_error(self, monkeypatch):
+        """Missing Ultralytics raises an actionable error.
+
+        Forces the lazy `_import_ultralytics` import to fail via monkeypatch
+        rather than relying on ultralytics actually being absent from the
+        test environment. With ultralytics installed, calling
+        `_load_model()` for real would attempt to construct a real
+        `ultralytics.YOLO("yolo11n.pt")`, which downloads real pretrained
+        weights from the network on first use -- exactly the "no real model
+        weight download" prohibition this test suite must never violate.
+        This was a real incident during Stage 4 development: this test, as
+        originally written, downloaded a real `yolo11n.pt` into the repo
+        root the first time it ran in an environment with ultralytics
+        installed, because it did not mock anything and relied entirely on
+        ultralytics being absent.
+        """
         from mem.detection.backend import UltralyticsYOLODetector
 
         detector = UltralyticsYOLODetector()
+
+        def _raise_import_error():
+            raise ImportError(
+                "Ultralytics is required for YOLO detection but is not installed. "
+                "Install it with: pip install ultralytics"
+            )
+
+        monkeypatch.setattr(detector, "_import_ultralytics", _raise_import_error)
         with pytest.raises(ImportError) as exc_info:
             detector._load_model()
         assert "pip install ultralytics" in str(exc_info.value)

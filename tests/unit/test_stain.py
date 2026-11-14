@@ -11,6 +11,8 @@ except ImportError:
     HAS_NUMPY = False
     np = None
 
+pytest.importorskip("cv2", reason="cv2 not installed")
+
 from mem.preprocessing.stain import (
     RawNormalizer,
     MacenkoNormalizer,

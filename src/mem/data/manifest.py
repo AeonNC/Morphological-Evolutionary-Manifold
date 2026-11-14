@@ -13,6 +13,8 @@ from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, Field
 
+from mem.governance.schema_versioning import check_schema_version, UnknownSchemaVersionError
+
 try:
     import pandas as pd
     HAS_PANDAS = True
@@ -20,9 +22,17 @@ except ImportError:
     HAS_PANDAS = False
     pd = None
 
+# Schema version for ManifestRecord's on-disk shape (see Stage 2 KNOWN_ISSUES
+# #11: this record previously had no schema_version at all). Bump this (and
+# add a migration) if a field is removed, renamed, or repurposed.
+MANIFEST_SCHEMA_VERSION = 1
+SUPPORTED_MANIFEST_SCHEMA_VERSIONS = (1,)
+
 
 class ManifestRecord(BaseModel):
     """A single record in the master manifest."""
+
+    schema_version: int = MANIFEST_SCHEMA_VERSION
 
     # Required fields
     record_id: str = Field(..., description="Unique record identifier")
@@ -179,6 +189,26 @@ class ManifestBuilder:
         data = [r.to_dict() for r in self.records]
         output_path.write_text(json.dumps(data, indent=2, default=str))
         return output_path
+
+    @classmethod
+    def load_json(cls, path: Path) -> "ManifestBuilder":
+        """Load a manifest previously written by ``save_json``.
+
+        Raises UnknownSchemaVersionError if any record has no
+        schema_version, a non-integer one, or one this code does not know
+        how to read -- there is no silent fallback to "assume version 1".
+        """
+        with open(path, encoding="utf-8") as f:
+            raw_records = json.load(f)
+        builder = cls(output_dir=Path(path).parent)
+        for raw in raw_records:
+            check_schema_version(
+                raw,
+                schema_name="ManifestRecord",
+                supported_versions=SUPPORTED_MANIFEST_SCHEMA_VERSIONS,
+            )
+            builder.add_record(ManifestRecord(**raw))
+        return builder
 
     def validate(self) -> List[str]:
         """Validate manifest for completeness.

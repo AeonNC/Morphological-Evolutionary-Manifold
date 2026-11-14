@@ -233,7 +233,16 @@ class ViTSmallBackbone(nn.Module):
                 "vit_small_patch16_224", pretrained=self._pretrained, num_classes=0
             )
             self._in_features = self._model.num_features
+            # Number of leading special tokens (CLS, and register tokens if
+            # present) that must be excluded from the *local patch* token set
+            # before it is handed to GLA — GLA attends over local morphology
+            # patches only, not a second copy of the global/CLS signal.
+            self._num_prefix_tokens = getattr(self._model, "num_prefix_tokens", 1)
             self._projection = nn.Linear(self._in_features, self.embedding_dim)
+            # Patch tokens are projected through the same linear map as the
+            # CLS token so both land in the model's shared `embedding_dim`
+            # space — GLA's attention module operates on a single embed_dim
+            # for both global and local features.
             self._loaded = True
         except ImportError as e:
             raise ImportError(
@@ -241,29 +250,41 @@ class ViTSmallBackbone(nn.Module):
                 "Install with: pip install timm"
             ) from e
 
-    def forward_features(self, x: torch.Tensor) -> torch.Tensor:
-        """Extract global features (CLS token)."""
-        self._load_model()
-        # Get patch tokens and CLS token
+    def _split_tokens(self, x: torch.Tensor) -> Tuple[torch.Tensor, Optional[torch.Tensor]]:
+        """Run the timm backbone and split CLS/special tokens from patch tokens.
+
+        Returns:
+            Tuple of (cls_features [B, in_features], patch_tokens [B, N, in_features] or None).
+        """
         features = self._model.forward_features(x)
         if features.ndim == 3:
-            # [B, N, D] — take CLS token (first token)
-            cls_feat = features[:, 0, :]
-        else:
-            cls_feat = features
+            n_prefix = max(0, self._num_prefix_tokens)
+            cls_feat = features[:, 0, :] if n_prefix > 0 else features.mean(dim=1)
+            patch_tokens = features[:, n_prefix:, :]
+            return cls_feat, patch_tokens
+        return features, None
+
+    def forward_features(self, x: torch.Tensor) -> torch.Tensor:
+        """Extract global features (CLS token), projected to embedding_dim."""
+        self._load_model()
+        cls_feat, _ = self._split_tokens(x)
         return self._projection(cls_feat)
 
     def forward(self, x: torch.Tensor) -> BackboneOutput:
-        """Forward pass with patch tokens."""
+        """Forward pass with patch tokens, both projected to embedding_dim.
+
+        The special/CLS token(s) are excluded from ``patch_features`` so GLA
+        receives only genuine local-patch tokens, and both the global and
+        local features are projected through the backbone's own linear head
+        so they share a single ``embedding_dim`` (GLA requires this).
+        """
         self._load_model()
-        features = self._model.forward_features(x)
-        if features.ndim == 3:
-            patch_tokens = features  # [B, N, D]
-            cls_feat = features[:, 0, :]
+        cls_feat, patch_tokens_raw = self._split_tokens(x)
+        global_feat = self._projection(cls_feat)
+        if patch_tokens_raw is not None and patch_tokens_raw.size(1) > 0:
+            patch_tokens = self._projection(patch_tokens_raw)
         else:
             patch_tokens = None
-            cls_feat = features
-        global_feat = self._projection(cls_feat)
         return BackboneOutput(
             global_features=global_feat,
             patch_features=patch_tokens,

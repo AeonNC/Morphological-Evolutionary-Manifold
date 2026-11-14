@@ -22,6 +22,7 @@ from __future__ import annotations
 import hashlib
 import io
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
@@ -118,11 +119,106 @@ class Augmenter:
         Returns:
             Augmented PIL Image (new object, input not modified).
         """
-        # Create a copy to avoid modifying input
+        result, _params = self._apply_all(img)
+        return result
+
+    def get_metadata(self, img: Image.Image, output: Image.Image) -> AugmentationMetadata:
+        """Get metadata for an augmentation input/output pair.
+
+        Computes real input/output hashes so that two different calls are
+        provably distinguishable; does not fabricate a `parameters` dict
+        (the per-call parameter set is only available from `augment_view`,
+        which records it directly -- `__call__`'s parameters are
+        intentionally ephemeral since it mutates a running RNG sequence
+        rather than deriving a replayable per-sample seed).
+        """
+        return AugmentationMetadata(
+            seed=self.seed,
+            config_version=self.config.version,
+            parameters={},
+            input_hash=self._hash_image(img),
+            output_hash=self._hash_image(output),
+            timestamp=datetime.now(timezone.utc).isoformat(),
+        )
+
+    def augment_view(
+        self,
+        img: Image.Image,
+        record_id: str,
+        view_id: int = 0,
+        epoch: int = 0,
+        run_seed: Optional[int] = None,
+        worker_id: int = 0,
+    ) -> Tuple[Image.Image, AugmentationMetadata]:
+        """Apply the augmentation pipeline with a fully provenance-recorded,
+        replayable seed derived from (run_seed, epoch, record_id, view_id,
+        config.version).
+
+        Unlike `__call__`, this method does not mutate `self._rng` / the
+        running call sequence: it builds a fresh, independent
+        `numpy.random.Generator` from the derived seed, so:
+          - the same (run_seed, epoch, record_id, view_id, version) always
+            reproduces the same output and the same recorded parameters
+            (replay), independent of how many other calls happened first;
+          - different `view_id` values for the same record/epoch produce
+            different (but both valid) augmented views, which is what a
+            contrastive-learning pair needs.
+
+        Worker-count invariance: this method's output depends only on the
+        arguments listed above, never on `worker_id` beyond what the
+        caller explicitly passes in -- it is NOT derived from however many
+        dataloader workers happen to be running. If a caller wants
+        per-worker variation, it must pass a deliberate `worker_id`; this
+        implementation does not assume invariance across worker counts
+        beyond that explicit, documented contract.
+        """
+        effective_seed = self.derive_seed(
+            run_seed=run_seed if run_seed is not None else self.seed,
+            epoch=epoch,
+            worker_id=worker_id,
+            sample_id=record_id,
+            config_version=self.config.version,
+            view_id=view_id,
+        )
+        local_rng = np.random.default_rng(effective_seed)
+
+        saved_rng, saved_count = self._rng, self._call_count
+        self._rng = local_rng
+        try:
+            input_hash = self._hash_image(img)
+            result, params = self._apply_all(img)
+            output_hash = self._hash_image(result)
+        finally:
+            self._rng, self._call_count = saved_rng, saved_count
+
+        metadata = AugmentationMetadata(
+            seed=effective_seed,
+            config_version=self.config.version,
+            parameters=params,
+            input_hash=input_hash,
+            output_hash=output_hash,
+            timestamp=datetime.now(timezone.utc).isoformat(),
+        )
+        return result, metadata
+
+    @staticmethod
+    def _hash_image(img: Image.Image) -> str:
+        """Stable content hash of a PIL image (pixels + mode + size)."""
+        arr = np.asarray(img)
+        hasher = hashlib.sha256()
+        hasher.update(img.mode.encode())
+        hasher.update(str(img.size).encode())
+        hasher.update(arr.tobytes())
+        return hasher.hexdigest()
+
+    def _apply_all(self, img: Image.Image) -> Tuple[Image.Image, Dict[str, Any]]:
+        """Run the full augmentation sequence using `self._rng`, returning
+        both the result and the sampled-parameter dict (the logic
+        `__call__` already had, factored out so `augment_view` can reuse
+        it against a local, non-shared RNG instance)."""
         result = img.copy()
         params: Dict[str, Any] = {}
 
-        # Geometric augmentations
         if self.config.random_crop:
             result, crop_params = self._random_crop(result)
             params.update(crop_params)
@@ -137,7 +233,6 @@ class Augmenter:
             if flip_decision:
                 result = result.transpose(Image.FLIP_LEFT_RIGHT)
 
-        # Color augmentations (always applied with random factors)
         result, bright_params = self._adjust_brightness(result)
         params.update(bright_params)
 
@@ -147,7 +242,6 @@ class Augmenter:
         result, sat_params = self._adjust_saturation(result)
         params.update(sat_params)
 
-        # Quality augmentations
         if self._rng.random() < self.config.blur_probability:
             result, blur_params = self._add_blur(result)
             params.update(blur_params)
@@ -160,24 +254,12 @@ class Augmenter:
             result, comp_params = self._add_compression_artifact(result)
             params.update(comp_params)
 
-        # Stain perturbation (conservative)
         if self.config.stain_perturbation:
             result, stain_params = self._perturb_stain(result)
             params.update(stain_params)
 
         self._call_count += 1
-        return result
-
-    def get_metadata(self, img: Image.Image, output: Image.Image) -> AugmentationMetadata:
-        """Get metadata for the last augmentation call."""
-        return AugmentationMetadata(
-            seed=self.seed,
-            config_version=self.config.version,
-            parameters={},
-            input_hash="",
-            output_hash="",
-            timestamp="",
-        )
+        return result, params
 
     def reset(self) -> None:
         """Reset the RNG to initial seed for reproducible sequences."""
@@ -275,12 +357,26 @@ class Augmenter:
         return img, params
 
     @staticmethod
-    def derive_seed(run_seed: int, epoch: int, worker_id: int, sample_id: str, config_version: str) -> int:
-        """Derive a deterministic seed for a specific sample.
+    def derive_seed(
+        run_seed: int,
+        epoch: int,
+        worker_id: int,
+        sample_id: str,
+        config_version: str,
+        view_id: int = 0,
+    ) -> int:
+        """Derive a deterministic seed for a specific sample/view.
 
-        Uses SHA-256 for stable hashing (not Python's built-in hash()).
+        Uses SHA-256 for stable hashing (not Python's built-in hash(),
+        which is salted per-process and not reproducible across runs).
+
+        `view_id` defaults to 0 so existing callers that only need one
+        deterministic seed per sample (not per contrastive view) are
+        unaffected; passing distinct `view_id`s for the same sample is how
+        a contrastive pipeline gets two different, each-reproducible,
+        augmented views of the same underlying record.
         """
-        key = f"{run_seed}:{epoch}:{worker_id}:{sample_id}:{config_version}"
+        key = f"{run_seed}:{epoch}:{worker_id}:{sample_id}:{view_id}:{config_version}"
         hash_bytes = hashlib.sha256(key.encode()).digest()
         return int.from_bytes(hash_bytes[:4], byteorder="big")
 

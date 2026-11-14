@@ -7,7 +7,7 @@ name = "mem-research"
 version = "0.1.0"
 description = "Morphological Evolutionary Manifold (MEM) — Research-only computational hematology framework"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.10,<3.12"
 license = {text = "MIT"}
 authors = [
     {name = "MEM Research Team"}
@@ -22,14 +22,73 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Medical Science Apps.",
 ]
 
+# "core" is intentionally NOT an extra: these are the base `dependencies`
+# below, installed unconditionally by `pip install -e .`, so that
+# `import mem`, `mem.cli --help`, schemas, security, privacy and
+# governance always work without any optional heavy package. Everything
+# that needs a heavy/optional dependency (torch, cv2, ultralytics, gudhi,
+# ...) lives in one of the extras below and must import that dependency
+# lazily inside the function that needs it, never at module import time
+# (see `mem env-preflight` and docs/PROJECT_STATE.md "Environment Policy").
+dependencies = [
+    "numpy>=1.24,<3.0",
+    "pandas>=2.0,<3.0",
+    "scipy>=1.11",
+    "scikit-learn>=1.3",
+    "pydantic>=2.0,<3.0",
+    "PyYAML>=6.0",
+    "typer>=0.9",
+    "rich>=13.0",
+    "tqdm>=4.66",
+    "Pillow>=10.0",
+]
+
 [project.optional-dependencies]
+# Detector stage: cell localization (YOLO/Ultralytics) and its image I/O.
+detection = [
+    "torch>=2.0",
+    "torchvision>=0.15",
+    "opencv-python>=4.8",
+    "ultralytics>=8.0",
+    "albumentations>=1.3",
+    "scikit-image>=0.21",
+    "imagehash>=4.3",
+]
+# Representation-learning stage: backbones, contrastive pretraining.
+representation = [
+    "torch>=2.0",
+    "torchvision>=0.15",
+    "timm>=0.9",
+    "transformers>=4.30",
+    "datasets>=2.14",
+]
+# Population-level topology / diversity analysis.
+topology = [
+    "gudhi>=3.8",
+    "umap-learn>=0.5",
+    "hdbscan>=0.8",
+    "networkx>=3.1",
+]
+# Research-only Streamlit application and reporting visuals.
+application = [
+    "streamlit>=1.28",
+    "matplotlib>=3.7",
+    "seaborn>=0.12",
+    "plotly>=5.15",
+]
 dev = [
     "pytest>=7.4",
     "pytest-cov>=4.1",
+    "pytest-xdist>=3.3",
     "ruff>=0.1",
     "black>=23.0",
     "mypy>=1.5",
     "pre-commit>=3.4",
+    "pip-audit>=2.6",
+]
+# Convenience alias installing every extra above (not itself a "group").
+all = [
+    "mem-research[detection,representation,topology,application,dev]",
 ]
 
 [project.scripts]

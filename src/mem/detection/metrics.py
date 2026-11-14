@@ -48,8 +48,25 @@ def compute_iou(box_a: Box, box_b: Box) -> float:
     return intersection / union
 
 
+AP_METHODOLOGY = "voc_11_point_interpolation"
+"""Identifies the AP estimator this module uses.
+
+This is a classic VOC-style 11-point interpolated AP, NOT the continuous,
+101-point COCO-style AP that `map50`/`map50_95` would imply by name alone.
+The two are not numerically equivalent and must not be reported
+interchangeably. For primary benchmark reporting, use
+`mem.detection.backend.UltralyticsYOLODetector.validate()`, which returns
+Ultralytics' own COCO-style `box.map50`/`box.map` computed by its standard
+evaluator -- this module's output is a secondary/custom cross-check, kept
+for environments/tests where a full detector run isn't being exercised.
+"""
+
+
 def compute_ap(recalls: np.ndarray, precisions: np.ndarray) -> float:
-    """Compute Average Precision using 11-point interpolation."""
+    """Compute Average Precision using 11-point interpolation.
+
+    See `AP_METHODOLOGY`: this is VOC-style 11-point AP, not COCO AP.
+    """
     ap = 0.0
     for t in np.arange(0.0, 1.1, 0.1):
         if np.sum(recalls >= t) == 0:
@@ -242,6 +259,8 @@ def compute_detection_metrics(
         "f1": float(overall_f1),
         "map50": map50,
         "map50_95": map_50_95,
+        "ap_methodology": AP_METHODOLOGY,
+        "is_coco_style_ap": False,
         "per_class": per_class_results,
         "total_predictions": total_preds,
         "total_ground_truths": total_gts,

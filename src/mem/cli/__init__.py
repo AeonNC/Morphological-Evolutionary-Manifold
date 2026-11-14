@@ -101,6 +101,53 @@ def claim_lint(
     console.print("[green]Claim linter PASSED.[/green]")
 
 
+@app.command(name="env-preflight")
+def env_preflight(
+    strict: bool = typer.Option(
+        False, "--strict",
+        help="Also fail (exit 1) when the Python version is outside the "
+             "project's supported range, not only when a core dependency "
+             "is missing.",
+    ),
+) -> None:
+    """Report Python/platform and which dependency groups are installed.
+
+    Never imports a heavy/optional package itself; only checks whether
+    it would be importable. Exits non-zero only when a *core*
+    dependency is missing (or, with --strict, when the Python version
+    is outside the supported range) — a missing optional group
+    (detection/representation/topology/application) is reported but is
+    not by itself a failure, per the project's dependency-group policy.
+    """
+    from mem.governance.environment import check_environment
+
+    report = check_environment(strict=strict)
+
+    console.print(f"Python version: {report.python_version}")
+    console.print(f"Platform: {report.platform}")
+    if report.python_in_supported_range:
+        console.print("[green]Python version is within the supported range.[/green]")
+    else:
+        console.print(
+            "[yellow]Python version is OUTSIDE the project's supported range "
+            "(see pyproject.toml requires-python).[/yellow]"
+        )
+
+    for group, modules in report.group_status.items():
+        missing = [m for m, ok in modules.items() if not ok]
+        if not missing:
+            console.print(f"[green]{group}: all dependencies installed.[/green]")
+        elif group == "core":
+            console.print(f"[red]{group}: MISSING {missing}[/red]")
+        else:
+            console.print(f"[yellow]{group}: missing (optional) {missing}[/yellow]")
+
+    if report.blocking:
+        console.print("[red]Environment preflight FAILED.[/red]")
+        raise typer.Exit(code=1)
+    console.print("[green]Environment preflight PASSED.[/green]")
+
+
 @app.command()
 def verify_safety(
     config: str = typer.Option("configs/base.yaml", "--config", help="Config file path"),

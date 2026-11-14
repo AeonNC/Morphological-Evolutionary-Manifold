@@ -4,10 +4,28 @@ import json
 from pathlib import Path
 from typing import Dict, Any
 
-class SplitLock:
+from mem.governance.leakage import find_split_overlaps
+
+
+class ManifestLeakageGuard:
     """
-    Prevents data leakage by ensuring protected groups stay in one split.
-    Protected hierarchy: patient_id -> subject_id -> specimen_id -> slide_id -> parent_image_id.
+    Prevents data leakage by ensuring protected groups stay in one split,
+    operating directly on a parquet manifest DataFrame (used by the
+    detection pipeline, which works in pandas rather than record dicts).
+
+    This used to be a second class also named ``SplitLock`` -- a different
+    implementation of the same "lock" concept as
+    ``mem.governance.split_lock.SplitLock``, confirmed by the Stage 0/1
+    audits as a real naming collision. Renamed in Stage 2 to make clear it
+    is a narrower, DataFrame-oriented leakage check, not an alternative
+    SplitLock record type; see docs/DECISIONS.md for the resolution.
+
+    Leakage detection is delegated to
+    ``mem.governance.leakage.find_split_overlaps`` -- the same
+    connected-relationship-aware check used everywhere else in Stage 2 --
+    rather than the previous per-column-only ``groupby().nunique()`` scan,
+    which independently checked each protected column but did not reuse the
+    canonical detection logic.
     """
     def __init__(self, manifest_path: Path):
         self.df = pd.read_parquet(manifest_path)
@@ -24,19 +42,12 @@ class SplitLock:
         """
         Checks if any protected group is spread across different splits.
         """
-        protected_cols = ['patient_id', 'subject_id', 'specimen_id', 'slide_id', 'parent_image_id']
+        records = self.df.rename(columns={split_column: "split"}).to_dict("records")
+        overlaps = find_split_overlaps(records)
 
-        for col in protected_cols:
-            if col not in self.df.columns:
-                continue
-
-            # Group by protected ID and check if there is more than one unique split value
-            leakage = self.df.groupby(col)[split_column].nunique()
-            leaked_groups = leakage[leakage > 1].index.tolist()
-
-            if leaked_groups:
-                print(f"❌ LEAKAGE DETECTED in {col}: {len(leaked_groups)} groups leaked.")
-                return False
+        if overlaps:
+            print(f"❌ LEAKAGE DETECTED: {len(overlaps)} protected group(s) leaked: {overlaps}")
+            return False
 
         return True
 

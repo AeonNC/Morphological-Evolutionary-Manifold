@@ -86,46 +86,14 @@ class DatasetFingerprint:
         return json.dumps(self.to_dict(), indent=indent)
 
 
-@dataclass
-class SplitLock:
-    """Immutable split assignment record."""
-    manifest_hash: str = ""
-    split_hash: str = ""
-    dataset_fingerprints: Dict[str, str] = field(default_factory=dict)
-    seed: int = 42
-    group_identifiers: Dict[str, List[str]] = field(default_factory=dict)
-    timestamp: str = ""
-    lock_status: str = "UNLOCKED"
-    change_request_reference: str = ""
-
-    def lock(self) -> None:
-        """Lock the split."""
-        self.timestamp = datetime.utcnow().isoformat()
-        self.lock_status = "LOCKED"
-        self.split_hash = self._compute_hash()
-
-    def _compute_hash(self) -> str:
-        """Compute split hash."""
-        data = json.dumps({
-            "manifest_hash": self.manifest_hash,
-            "dataset_fingerprints": self.dataset_fingerprints,
-            "seed": self.seed,
-            "group_identifiers": self.group_identifiers,
-            "timestamp": self.timestamp,
-        }, sort_keys=True)
-        return hashlib.sha256(data.encode()).hexdigest()
-
-    def verify(self) -> bool:
-        """Verify split lock integrity."""
-        if self.lock_status != "LOCKED":
-            return False
-        return self.split_hash == self._compute_hash()
-
-    def to_dict(self) -> dict:
-        return asdict(self)
-
-    def to_json(self, indent: int = 2) -> str:
-        return json.dumps(self.to_dict(), indent=indent)
+# SplitLock used to be duplicated here as its own dataclass (identical
+# fields/behavior to mem.governance.split_lock.SplitLock, but without the
+# schema_version field Stage 1 added to the latter). Two classes of the same
+# name with overlapping purpose were confirmed by the Stage 0/1 audits as a
+# real "two divergent SplitLock implementations" risk. Resolved in Stage 2 by
+# re-exporting the canonical, schema-versioned implementation here instead of
+# maintaining a second copy. See docs/DECISIONS.md.
+from mem.governance.split_lock import SplitLock  # noqa: F401
 
 
 @dataclass

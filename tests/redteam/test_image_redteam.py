@@ -13,6 +13,8 @@ except ImportError:
     HAS_NUMPY = False
     np = None
 
+pytest.importorskip("cv2", reason="cv2 not installed")
+
 from mem.preprocessing.image_validation import SafeImageDecoder, ImageValidator
 from mem.preprocessing.qc import ImageQC
 from mem.preprocessing.stain import RawNormalizer, MacenkoNormalizer, ReinhardNormalizer

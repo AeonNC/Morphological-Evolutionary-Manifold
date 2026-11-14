@@ -44,6 +44,11 @@ def perform_qc(img_np: np.ndarray) -> QCResult:
     img_pil = Image.fromarray(img_np)
     return qc.compute_all(img_pil)
 
+
+def qc_passed(result: QCResult) -> bool:
+    """Module-level convenience wrapper around `ImageQC.qc_passed`."""
+    return ImageQC().qc_passed(result)
+
 class ImageQC:
     """Image quality control metrics."""
 
@@ -108,9 +113,26 @@ class ImageQC:
             laplacian_var = cv2.Laplacian(gray, cv2.CV_64F).var()
             return float(laplacian_var)
         except ImportError:
-            # Fallback: use gradient magnitude
-            gy, gx = np.gradient(arr.astype(float))
+            # Fallback: use gradient magnitude on a single-channel luma
+            # image. np.gradient on a multi-channel (H, W, C) array
+            # differentiates along every axis including the channel axis
+            # and returns one array per axis, so it must be collapsed to
+            # grayscale first or the 2-value unpack below raises ValueError.
+            gray_arr = self._to_luma(arr)
+            gy, gx = np.gradient(gray_arr.astype(float))
             return float(np.sqrt(gx**2 + gy**2).mean())
+
+    @staticmethod
+    def _to_luma(arr: np.ndarray) -> np.ndarray:
+        """Collapse an (H, W, C) array to a single-channel luma image.
+
+        np.gradient on a multi-channel array differentiates along every
+        axis including the channel axis, so no-cv2 fallbacks that use
+        np.gradient must operate on a single-channel image.
+        """
+        if arr.ndim == 3:
+            return 0.299 * arr[:, :, 0] + 0.587 * arr[:, :, 1] + 0.114 * arr[:, :, 2]
+        return arr
 
     def compute_brightness(self, arr: np.ndarray) -> float:
         """Compute mean brightness (0-255)."""
@@ -128,16 +150,23 @@ class ImageQC:
         return float(arr.std())
 
     def compute_saturation(self, arr: np.ndarray) -> float:
-        """Compute mean saturation (HSV)."""
+        """Compute mean saturation (HSV).
+
+        A grayscale (2D, single-channel) image has no saturation by
+        definition -- cv2.cvtColor(..., COLOR_RGB2HSV) requires exactly 3
+        channels and raises cv2.error (not ImportError) on anything else,
+        so the channel-count check must happen before calling it, not be
+        caught alongside the "cv2 not installed" fallback.
+        """
+        if len(arr.shape) != 3:
+            return 0.0
         try:
             import cv2
             hsv = cv2.cvtColor(arr, cv2.COLOR_RGB2HSV)
             return float(hsv[:, :, 1].mean())
         except ImportError:
             # Fallback: use max - min across channels
-            if len(arr.shape) == 3:
-                return float((arr.max(axis=2) - arr.min(axis=2)).mean())
-            return 0.0
+            return float((arr.max(axis=2) - arr.min(axis=2)).mean())
 
     def compute_background_fraction(self, arr: np.ndarray) -> float:
         """Compute fraction of background pixels (near-white)."""
@@ -159,7 +188,8 @@ class ImageQC:
             sobely = cv2.Sobel(gray, cv2.CV_64F, 0, 1, ksize=3)
             return float(np.sqrt(sobelx**2 + sobely**2).mean())
         except ImportError:
-            gy, gx = np.gradient(arr.astype(float))
+            gray_arr = self._to_luma(arr)
+            gy, gx = np.gradient(gray_arr.astype(float))
             return float(np.sqrt(gx**2 + gy**2).mean())
 
     def compute_compression_artifact_proxy(self, arr: np.ndarray) -> float:
@@ -199,6 +229,12 @@ class ImageQC:
 
     def _check_thresholds(self, result: QCResult) -> None:
         """Check QC metrics against thresholds."""
+        # Size threshold (contract requires a "size" quality summary;
+        # mirrors mem.preprocessing.image_validation.SafeImageDecoder.MIN_DIMENSION)
+        if result.width is not None and result.height is not None:
+            if result.width < 32 or result.height < 32:
+                result.add_flag("TOO_SMALL_RESOLUTION")
+
         # Blur threshold
         if result.blur_score is not None and result.blur_score < 100:
             result.add_flag("LOW_BLUR")
@@ -225,5 +261,5 @@ class ImageQC:
 
     def qc_passed(self, result: QCResult) -> bool:
         """Check if QC passed (no critical flags)."""
-        critical_flags = {"VERY_DARK", "VERY_BRIGHT", "MOSTLY_BACKGROUND"}
+        critical_flags = {"VERY_DARK", "VERY_BRIGHT", "MOSTLY_BACKGROUND", "TOO_SMALL_RESOLUTION"}
         return not any(f in critical_flags for f in result.flags)

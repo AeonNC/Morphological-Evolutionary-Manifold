@@ -5,6 +5,8 @@ import pytest
 import numpy as np
 from PIL import Image
 
+pytest.importorskip("cv2", reason="cv2 not installed")
+
 from mem.preprocessing.augmentation import Augmenter, AugmentationConfig
 from mem.preprocessing.image_validation import SafeImageDecoder, ImageValidator
 from mem.preprocessing.stain import MacenkoNormalizer, ReinhardNormalizer, RawNormalizer

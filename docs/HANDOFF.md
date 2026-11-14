@@ -1,0 +1,66 @@
+# MEM Handoff
+
+> **Research Use Only.** MEM is not validated for clinical diagnosis, treatment selection, molecular profiling, clonal lineage reconstruction, or clinical minimal/measurable residual disease reporting.
+
+## This is the FINAL handoff. Stage 10 (the last stage of the Shared Project Contract) is complete. There is no Stage 11.
+
+## Checked-out state
+
+- Repository: https://github.com/AeonNC/Morphological-Evolutionary-Manifold.git
+- Commit at checkout: `ba27461` ("New changes"), branch `main`.
+- Working tree: **dirty with unstaged Stage 0 through Stage 10 changes.** Nothing has been committed or pushed, at any point across the whole project. Run `git status --short` for the live list. As of this handoff, beyond what Stage 9's handoff already listed:
+  - Modified: `src/mem/app/app.py` (full rewrite — removed the hardcoded `"MCDS Score": "0.642"` display, the project's 8th shadow-coverage/fabrication incident; wired 7 pages to real Stage 1-9 modules; added the safe-upload path with PHI scanning + real `SafeImageDecoder` validation; added the persistent disclaimer banner and scope footer).
+  - New: `tests/unit/test_stage10_app.py` (13 tests), `docs/stages/STAGE_10_REPORT.md`, `docs/AI_ASSISTANCE_DISCLOSURE.md`, `docs/INCIDENT_RECOVERY.md`, `docs/MODEL_DATA_CARD.md`.
+  - No file under `detection/`, `preprocessing/`, `representation/`, `training/`, `topology/`, `anomaly/`, or `knowledge_graph/` was touched this stage — the application layer calls into those modules, it does not modify them.
+- **Environment change:** none. All dependencies this stage's code imports (`streamlit 1.67.0`, `pandas`, `numpy`, `PIL`) were already installed from prior stages.
+
+## Active stage
+
+**None — the project's Stage 0-10 contract is complete.** Stage 10 finished per its own stop condition ("Stop after final release report and handoff"). Any further work (real dataset acquisition, human review, a project-scoped venv, the dead-code cleanup pass, UI expansion) is listed under "Next bounded task" below as genuinely open, human-directed follow-on work — not a Stage 11, which the contract does not define.
+
+## Files changed (this stage)
+
+See `docs/stages/STAGE_10_REPORT.md` section 2 for the full table. Summary: confirmed and independently re-verified a substantial `app.py` rewrite (made by an earlier attempt at this stage that was interrupted mid-work by a transient infrastructure error, not a code defect) that removed the hardcoded MCDS score and wired the app to 7 real pipeline modules with disabled-and-labeled stubs for anything unvalidated; added a new test file proving the app's underlying computations genuinely execute (topology/persistence, Deep SVDD fit+predict, KG validation, the real upload-failure path) rather than trusting that the code "looks right"; found one new, real limitation in the PHI filename scanner while doing so; and wrote the final release-status matrix and a consolidated project-wide list of all 8 shadow-coverage/fabrication incidents found across the entire project.
+
+## Commands actually run (this stage)
+
+Full exact sequence is in `docs/stages/STAGE_10_REPORT.md` section 3. Headline commands:
+
+```
+git log --oneline -3; git status --short                          # confirmed Stage 9 baseline + partial interrupted app.py rewrite, 81 dirty files
+PYTHONPATH=src python -m pytest -q                                  # 607 passed, 2 skipped, 0 failed (baseline held)
+grep -rn "0.642" src/mem/app/app.py src/ scripts/                    # confirmed the fabricated string is gone, nowhere else either
+PYTHONPATH=src python -c "...app._generate_demo_embeddings(...); TopologyAnalyzer(...).compute_persistence(...); compute_morphological_diversity_index(...)..."   # real, executed, input-dependent output
+PYTHONPATH=src python -c "...SafeImageDecoder().decode(corrupt_png)..."          # real failure path: valid=False
+PYTHONPATH=src python -c "...AnomalyDetector(...).fit(...).predict(...)..."      # real Deep SVDD: outlier mean 10.50 vs normal mean 0.046
+PYTHONPATH=src python -c "...build_fictional_fixture_graph().validate()..."      # 8 nodes, 5 edges, zero problems
+# wrote tests/unit/test_stage10_app.py
+PYTHONPATH=src python -m pytest tests/unit/test_stage10_app.py -q    # 1 failed (wrong PHI-pattern assumption), 12 passed
+PYTHONPATH=src python -c "...scan_text_for_phi; PHI_PATTERNS inspection..."       # found the real regex, found a genuinely-matching example
+PYTHONPATH=src python -m pytest tests/unit/test_stage10_app.py -q    # 13 passed, 0 failed
+PYTHONPATH=src python -m pytest -q                                   # final: 620 passed, 2 skipped, 0 failed, 0 collection errors
+```
+
+## Test results and reasons for skips/not-executed
+
+- **Final full suite, entire project: 620 passed, 2 skipped, 0 failed, 0 collection errors.** (Stage 9 baseline was 607/2/0/0.)
+- **+13 new tests**, all passing, in `tests/unit/test_stage10_app.py`.
+- **2 skips**, unchanged since Stage 5, both legitimate and unrelated.
+- **Streamlit was not launched as a running server; no screenshot exists.** This environment has no attached interactive display. The real-computation demonstration in `STAGE_10_REPORT.md` section 3 was performed via direct Python calls to the app's own functions — documented explicitly as a substitute for a live UI screenshot, per the contract's own instruction for exactly this situation.
+- **No real dataset, checkpoint, or weight file was used anywhere in this stage.**
+
+## Remaining blockers
+
+**None blocking "the contract" — it is complete.** Remaining items are genuinely open follow-on work, not blockers to finishing Stage 10 (full detail in `KNOWN_ISSUES.md` #78-84 and `docs/stages/STAGE_10_REPORT.md` section 10):
+
+1. **No human has reviewed any stage's work line-by-line.** `docs/AI_ASSISTANCE_DISCLOSURE.md`'s author-review checklist is unchecked. This is the single highest-priority next step before anything in this repository is cited anywhere.
+2. No project-scoped virtualenv exists; everything was run against the ambient, untested Python 3.13.13.
+3. No real dataset has been acquired for any of the 9 supported roles; per-dataset label mapping (`KNOWN_ISSUES.md` #17) remains a stub.
+4. `src/mem/reporting/claim_linter.py` (dead duplicate), `scripts/run_smoke_test.py` (multiple broken call sites + a pre-existing Windows-console Unicode bug), `requirements_current.txt`, and tracked `src/mem.egg-info/` all still need an explicit, separately-authorized cleanup pass.
+5. `mem.cli`'s training/evaluation/extraction commands remain intentional fail-closed stubs across every stage — none are wired to the now-fully-implemented underlying modules.
+6. Only 7 of the contract's full preferred application page list were built (`KNOWN_ISSUES.md` #81) — a dataset browser, embedding explorer, population-descriptor display, and detector-box/crop-provenance view are not yet in the UI.
+7. Of the 7 pre-specified core comparisons in the experiment registry, 4 remain honestly `NOT_STARTED` (require real backbone/trainer runs never performed, per the contract's no-real-training constraint).
+
+## Next bounded task
+
+**There is no next contract stage.** The genuinely next steps, for a human continuing this project, in priority order, are listed in `docs/stages/STAGE_10_REPORT.md` section 10: (1) human review per the disclosure checklist, (2) a pinned project venv, (3) real, institutionally-authorized dataset acquisition, (4) the consolidated dead-code cleanup pass, (5) UI expansion to the full preferred page list. None of these are this AI-driven process's to perform without further explicit human direction — this handoff stops here.

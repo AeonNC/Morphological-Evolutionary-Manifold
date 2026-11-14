@@ -1,87 +1,186 @@
+"""Deep SVDD: the one anomaly detector in this package that performs real
+gradient-based optimization of a learned projection, and so is the only one
+entitled to the "Deep SVDD" name (contract NAMING requirement). A frozen
+embedding distance to a fixed, untrained center is a baseline -- see
+``mem.anomaly.baselines.DistanceToCenterDetector`` -- never this class.
+
+Previously, ``AnomalyDetector`` set ``trainer.center = torch.randn(128)`` at
+construction time (comment: "Mock center for smoke run") and ``predict()``
+would happily compute "anomaly scores" against that random center through an
+untrained, randomly-initialized encoder -- i.e. it was structurally a
+DistanceToCenterDetector wearing the DeepSVDD name, and was never actually
+trained anywhere in this project's history. ``AnomalyDetector`` now requires
+an explicit ``.fit()`` call before scoring, and ``.fit()`` performs genuine
+gradient steps toward a training-set-derived center.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Optional, Sequence
+
+import numpy as np
 import torch
 import torch.nn as nn
-import torch.nn.functional as F
-from typing import Tuple, Optional
-import numpy as np
 
-class AnomalyDetector:
-    """
-    High-level interface for anomaly detection.
-    """
-    def __init__(self, config_path: str = "configs/base.yaml"):
-        self.config_path = config_path
-        # Initialize a basic DeepSVDD model
-        self.model = DeepSVDD(input_dim=128)
-        self.trainer = SVDDTrainer(self.model)
-        # Mock center for smoke run
-        self.trainer.center = torch.randn(128)
+from mem.preprocessing.fit_guard import FitGuard
 
-    def predict(self, embeddings: np.ndarray) -> np.ndarray:
-        """
-        Generates anomaly scores for embeddings.
-        """
-        x = torch.from_numpy(embeddings).float()
-        scores = self.trainer.compute_anomaly_score(x)
-        return scores.detach().numpy()
+__all__ = ["DeepSVDD", "SVDDTrainer", "AnomalyDetector", "AnomalyDetectorNotFittedError", "CollapseWarning"]
+
+
+class AnomalyDetectorNotFittedError(RuntimeError):
+    """Raised when scoring is attempted before .fit() has actually trained the model."""
+
+
+class CollapseWarning(UserWarning):
+    """Raised (as a warning) when Deep SVDD training has collapsed to a trivial point solution."""
+
 
 class DeepSVDD(nn.Module):
+    """Deep Support Vector Data Description (Deep SVDD).
 
+    Learns a mapping that maps "normal" training data into a minimum-volume
+    hypersphere. The objective optimized by ``SVDDTrainer`` is the standard
+    one-class-deep-SVDD objective: mean squared distance of the encoder's
+    output to a fixed center, with no bias terms in the encoder (removing
+    biases is the standard mitigation against the trivial solution where the
+    network maps everything to the center regardless of input -- see
+    ``SVDDTrainer.check_collapse``, which still checks for it empirically).
     """
-    Deep Support Vector Data Description (Deep SVDD).
-    Learns a mapping that maps 'normal' data into a minimum volume hypersphere.
-    """
+
     def __init__(self, input_dim: int, hidden_dim: int = 128):
         super().__init__()
         self.encoder = nn.Sequential(
-            nn.Linear(input_dim, hidden_dim),
+            nn.Linear(input_dim, hidden_dim, bias=False),
             nn.ReLU(),
-            nn.Linear(hidden_dim, hidden_dim),
+            nn.Linear(hidden_dim, hidden_dim, bias=False),
             nn.ReLU(),
-            nn.Linear(hidden_dim, hidden_dim)
+            nn.Linear(hidden_dim, hidden_dim, bias=False),
         )
 
     def forward(self, x):
         return self.encoder(x)
 
-class SVDDTrainer:
-    """
-    Trainer for Deep SVDD.
-    """
-    def __init__(self, model: DeepSVDD, lr: float = 1e-3):
-        self.model = model
-        self.optimizer = torch.optim.Adam(model.parameters(), lr=lr)
-        self.center = None
 
-    def init_center(self, train_loader):
-        """
-        Initialize the hypersphere center as the mean of the embeddings of the training set.
-        """
+@dataclass
+class SVDDCollapseReport:
+    collapsed: bool
+    embedding_std: float
+    threshold: float
+
+
+class SVDDTrainer:
+    """Trainer for Deep SVDD."""
+
+    def __init__(self, model: DeepSVDD, lr: float = 1e-3, weight_decay: float = 1e-6):
+        self.model = model
+        self.optimizer = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=weight_decay)
+        self.center: Optional[torch.Tensor] = None
+
+    def init_center(self, train_loader) -> None:
+        """Initialize the hypersphere center as the mean of the (untrained) encoder's
+        output over the training set."""
         self.model.eval()
         embeddings = []
         with torch.no_grad():
             for batch in train_loader:
-                x = batch[0] # Assuming (data, label)
+                x = batch[0] if isinstance(batch, (list, tuple)) else batch
                 embeddings.append(self.model(x))
-
         all_embeddings = torch.cat(embeddings, dim=0)
         self.center = all_embeddings.mean(dim=0)
-        print(f"Hypersphere center initialized.")
 
-    def train_step(self, x):
+    def train_step(self, x: torch.Tensor) -> float:
+        if self.center is None:
+            raise RuntimeError("SVDDTrainer.train_step() called before init_center().")
         self.model.train()
         self.optimizer.zero_grad()
-
         embeddings = self.model(x)
-        # SVDD Loss: Mean squared distance to center
-        loss = torch.mean(torch.sum((embeddings - self.center)**2, dim=1))
-
+        loss = torch.mean(torch.sum((embeddings - self.center) ** 2, dim=1))
         loss.backward()
         self.optimizer.step()
         return loss.item()
 
-    def compute_anomaly_score(self, x):
+    def compute_anomaly_score(self, x: torch.Tensor) -> torch.Tensor:
+        if self.center is None:
+            raise RuntimeError("SVDDTrainer.compute_anomaly_score() called before init_center()/training.")
         self.model.eval()
         with torch.no_grad():
             embeddings = self.model(x)
-            # Distance to center is the anomaly score
-            return torch.sum((embeddings - self.center)**2, dim=1)
+            return torch.sum((embeddings - self.center) ** 2, dim=1)
+
+    def check_collapse(self, x: torch.Tensor, std_threshold: float = 1e-4) -> SVDDCollapseReport:
+        """Detect the trivial Deep SVDD failure mode: the encoder maps every input
+        to (near) the same point, trivially minimizing the training objective
+        to ~0 without learning anything. Reported, not silently ignored."""
+        self.model.eval()
+        with torch.no_grad():
+            embeddings = self.model(x)
+        embedding_std = float(embeddings.std(dim=0).mean().item())
+        return SVDDCollapseReport(
+            collapsed=embedding_std < std_threshold,
+            embedding_std=embedding_std,
+            threshold=std_threshold,
+        )
+
+
+class AnomalyDetector:
+    """High-level interface for genuinely-trained Deep SVDD anomaly detection.
+
+    Usage:
+        detector = AnomalyDetector(input_dim=128)
+        detector.fit(train_embeddings, record_ids=..., train_record_ids=...)
+        scores = detector.predict(embeddings)   # raises if not yet fit
+    """
+
+    def __init__(self, config_path: str = "configs/base.yaml", input_dim: int = 128, hidden_dim: int = 128):
+        # NOTE: config_path kept as the first positional argument for
+        # backward compatibility with existing callers (scripts/run_research_results.py,
+        # scripts/run_smoke_test.py) that construct this with a single positional arg.
+        self.config_path = config_path
+        self.model = DeepSVDD(input_dim=input_dim, hidden_dim=hidden_dim)
+        self.trainer = SVDDTrainer(self.model)
+        self.is_trained = False
+        self.collapse_report: Optional[SVDDCollapseReport] = None
+
+    def fit(
+        self,
+        X_train: np.ndarray,
+        record_ids: Optional[Sequence[str]] = None,
+        train_record_ids: Optional[Sequence[str]] = None,
+        epochs: int = 20,
+        batch_size: Optional[int] = None,
+    ) -> "AnomalyDetector":
+        """Train the encoder toward a training-set-derived center.
+
+        When ``record_ids``/``train_record_ids`` are both given, fitting is
+        validated through the same ``FitGuard`` the rest of the project uses
+        to reject "center fit on test" -- it is checked here, not assumed.
+        """
+        if record_ids is not None and train_record_ids is not None:
+            guard = FitGuard(train_record_ids=set(train_record_ids), strict=True)
+            guard.validate_fit_record_ids(list(record_ids))
+
+        X_train = np.asarray(X_train, dtype=np.float32)
+        if X_train.ndim != 2 or X_train.shape[0] < 2:
+            raise ValueError("AnomalyDetector.fit() needs a 2D array with at least 2 training samples.")
+        x = torch.from_numpy(X_train)
+
+        self.trainer.init_center(train_loader=[(x,)])
+        for _ in range(epochs):
+            self.trainer.train_step(x)
+
+        self.collapse_report = self.trainer.check_collapse(x)
+        self.is_trained = True
+        return self
+
+    def predict(self, embeddings: np.ndarray) -> np.ndarray:
+        """Generate anomaly scores for embeddings. Requires .fit() first."""
+        if not self.is_trained:
+            raise AnomalyDetectorNotFittedError(
+                "AnomalyDetector.predict() called before .fit(). Scoring against an "
+                "untrained, randomly-initialized encoder and an unfit center would be "
+                "a distance baseline, not a trained Deep SVDD model -- use "
+                "mem.anomaly.baselines.DistanceToCenterDetector if that is what is wanted."
+            )
+        x = torch.from_numpy(np.asarray(embeddings, dtype=np.float32))
+        scores = self.trainer.compute_anomaly_score(x)
+        return scores.detach().numpy()

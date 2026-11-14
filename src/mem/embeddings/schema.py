@@ -4,10 +4,15 @@ from __future__ import annotations
 from dataclasses import dataclass, field, asdict
 from typing import Any, Dict, List, Optional
 
+from mem.governance.schema_versioning import check_schema_version
+
+EMBEDDING_RECORD_SCHEMA_VERSION = 1
+
 
 @dataclass
 class EmbeddingRecord:
     """Complete provenance record for an embedding."""
+    schema_version: int = EMBEDDING_RECORD_SCHEMA_VERSION
     embedding_id: str = ""
     record_id: str = ""
     dataset_name: str = ""
@@ -45,6 +50,22 @@ class EmbeddingRecord:
     def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary."""
         return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "EmbeddingRecord":
+        """Deserialize, rejecting a missing/unknown ``schema_version``.
+
+        Raises:
+            UnknownSchemaVersionError: if ``schema_version`` is absent or
+                not one this code knows how to read.
+        """
+        check_schema_version(
+            data,
+            schema_name="EmbeddingRecord",
+            supported_versions=(EMBEDDING_RECORD_SCHEMA_VERSION,),
+        )
+        known_fields = {f for f in cls.__dataclass_fields__}
+        return cls(**{k: v for k, v in data.items() if k in known_fields})
 
     def validate(self) -> None:
         """Validate embedding record."""

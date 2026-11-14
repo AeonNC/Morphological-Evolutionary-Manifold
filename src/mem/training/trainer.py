@@ -26,6 +26,7 @@ import torch.nn as nn
 
 from mem.losses.supcon import MultiTaskLoss, SupConLoss
 from mem.training.checkpointing import CheckpointManager
+from mem.training.device import detect_device_capabilities
 from mem.training.logging import JsonlLogger, TrainingLogger
 from mem.training.seed import seed_everything
 
@@ -47,6 +48,7 @@ class TrainerConfig:
     grad_clip: float = 1.0
     device: str = "cpu"
     amp: bool = False
+    accumulation_steps: int = 1
     seed: int = 42
     checkpoint_dir: Optional[str] = None
     log_dir: Optional[str] = None
@@ -86,13 +88,38 @@ class Trainer:
         self.val_loader = val_loader
         self.config = config
 
-        # CPU-safe device selection. Never initialize CUDA here.
-        self.device = torch.device("cpu")
+        if config.accumulation_steps < 1:
+            raise ValueError(
+                f"accumulation_steps must be >= 1, got {config.accumulation_steps}"
+            )
+
+        # Device-aware policy: real detection, not an assumption. A caller
+        # requesting "cuda" on a CPU-only machine is honored by falling back
+        # to CPU with an explicit, logged reason rather than silently
+        # pretending the request succeeded.
+        self.device_capabilities = detect_device_capabilities(amp_requested=config.amp)
+        requested_cuda = config.device.lower().startswith("cuda")
+        if requested_cuda and not self.device_capabilities.cuda_available:
+            self.device = torch.device("cpu")
+            self.device_capabilities.warnings.append(
+                f"Requested device '{config.device}' but CUDA is unavailable; "
+                "falling back to CPU."
+            )
+        elif requested_cuda:
+            self.device = torch.device(config.device)
+        else:
+            self.device = torch.device("cpu")
         self.model.to(self.device)
 
-        # AMP policy: CPU-only environment => AMP explicitly disabled.
-        self.amp_enabled = False
-        self.amp_reason = "AMP disabled: CPU-only execution (AMP requires CUDA)."
+        # AMP policy: only ever enabled on an actually-available CUDA device.
+        self.amp_enabled = self.device.type == "cuda" and self.device_capabilities.amp_enabled
+        self.amp_reason = (
+            self.device_capabilities.amp_reason
+            or "AMP disabled: CPU-only execution (AMP requires CUDA)."
+        )
+        self.grad_scaler = (
+            torch.cuda.amp.GradScaler() if self.amp_enabled else None
+        )
 
         # Seed for reproducibility.
         self.seed_policy = seed_everything(config.seed, deterministic=True)
@@ -177,9 +204,18 @@ class Trainer:
     # ─── Training step ───────────────────────────────────────────────
 
     def _compute_loss(self, batch: Dict[str, Any]) -> tuple:
-        """Forward + loss. Returns (loss, details, has_supcon)."""
+        """Forward + loss. Returns (loss, details, has_supcon).
+
+        Runs under ``torch.autocast`` only when ``self.amp_enabled`` is
+        True, which (per ``detect_device_capabilities``) can only ever be
+        the case on an actually-available CUDA device — autocast is never
+        entered on CPU, so this is a no-op context manager in every
+        environment this stage was run in, but the device-aware precision
+        policy is structurally real rather than hardcoded off.
+        """
         images = batch["images"].to(self.device)
-        output = self.model(images)
+        with torch.autocast(device_type=self.device.type, enabled=self.amp_enabled):
+            output = self.model(images)
 
         labels = batch.get("labels", {})
         label_masks = batch.get("label_masks", {})
@@ -204,16 +240,27 @@ class Trainer:
         return loss, details
 
     def train_epoch(self, epoch: int) -> Dict[str, Any]:
-        """Run one training epoch."""
+        """Run one training epoch.
+
+        Supports gradient accumulation: ``self.optimizer.step()`` fires every
+        ``config.accumulation_steps`` batches *and* once more at the end of
+        the epoch for a final, shorter accumulation group — a trailing
+        partial group (e.g. 1-2 leftover batches when the loader length
+        isn't a multiple of ``accumulation_steps``) must still update the
+        model rather than having its accumulated gradient silently discarded.
+        """
         self.model.train()
         epoch_loss = 0.0
         num_batches = 0
         task_loss_acc: Dict[str, float] = {}
         skipped = 0
 
-        for batch_idx, batch in enumerate(self.train_loader):
-            self.optimizer.zero_grad()
+        accumulation_steps = max(1, self.config.accumulation_steps)
+        self.optimizer.zero_grad()
+        micro_steps_in_group = 0
+        total_batches = len(self.train_loader) if hasattr(self.train_loader, "__len__") else None
 
+        for batch_idx, batch in enumerate(self.train_loader):
             try:
                 loss, details = self._compute_loss(batch)
             except Exception as exc:  # pragma: no cover - defensive
@@ -230,7 +277,29 @@ class Trainer:
                 skipped += 1
                 continue
 
-            loss.backward()
+            # Scale by accumulation_steps so the *averaged* gradient over the
+            # accumulation group matches a single step over the equivalent
+            # larger batch, regardless of group size (including a shorter
+            # trailing group).
+            (loss / accumulation_steps).backward()
+            micro_steps_in_group += 1
+
+            is_last_batch = total_batches is not None and batch_idx == total_batches - 1
+            group_complete = micro_steps_in_group >= accumulation_steps
+            should_step = group_complete or is_last_batch
+
+            # Always accumulate the real (unscaled) loss/metrics regardless
+            # of whether this micro-batch ends an accumulation group.
+            epoch_loss += float(loss.item())
+            num_batches += 1
+            for task_name, task_detail in details.get("task_details", {}).items():
+                value = task_detail.get("loss")
+                if isinstance(value, float):
+                    task_loss_acc.setdefault(task_name, 0.0)
+                    task_loss_acc[task_name] += value
+
+            if not should_step:
+                continue
 
             # Finite gradient check.
             grad_ok = True
@@ -243,7 +312,7 @@ class Trainer:
                     f"Non-finite gradient at epoch {epoch}, batch {batch_idx}; skipping step."
                 )
                 self.optimizer.zero_grad()
-                skipped += 1
+                micro_steps_in_group = 0
                 continue
 
             # Gradient clipping.
@@ -253,16 +322,8 @@ class Trainer:
                 )
 
             self.optimizer.step()
-
-            epoch_loss += float(loss.item())
-            num_batches += 1
-
-            # Accumulate per-task losses.
-            for task_name, task_detail in details.get("task_details", {}).items():
-                value = task_detail.get("loss")
-                if isinstance(value, float):
-                    task_loss_acc.setdefault(task_name, 0.0)
-                    task_loss_acc[task_name] += value
+            self.optimizer.zero_grad()
+            micro_steps_in_group = 0
 
         avg_loss = epoch_loss / max(1, num_batches)
         avg_task_losses = {
@@ -327,7 +388,7 @@ class Trainer:
             model=self.model,
             optimizer=self.optimizer,
             scheduler=self.scheduler,
-            scaler=None,  # AMP disabled on CPU; no GradScaler.
+            scaler=self.grad_scaler,
             epoch=epoch,
             val_loss=val_loss,
             model_config_hash=self.config.model_config_hash,
@@ -335,10 +396,61 @@ class Trainer:
             architecture_info=architecture_info,
         )
 
+    def resume_from_checkpoint(self, checkpoint_path: Path, verify: bool = True) -> Dict[str, Any]:
+        """Resume training state from a trusted local checkpoint.
+
+        Restores model, optimizer, scheduler, and (if present) AMP
+        GradScaler state via the same fail-closed, hash-verified
+        :meth:`CheckpointManager.load` used to save them. Sets
+        ``self.best_val_loss``/``self.best_epoch`` and the checkpoint
+        manager's running best so that early stopping and future "is this
+        better" comparisons remain correct after resuming, and the next
+        epoch continues rather than restarting from epoch 0.
+
+        Args:
+            checkpoint_path: Path to a ``.pt`` checkpoint previously written
+                by this trainer's :class:`CheckpointManager`.
+            verify: Whether to verify the SHA-256 integrity sidecar before
+                loading (see ``CheckpointManager.load``); never disable this
+                for a checkpoint whose origin is not fully trusted.
+
+        Returns:
+            Metadata about the restored checkpoint (epoch, run_id, etc.).
+
+        Raises:
+            RuntimeError: If no checkpoint directory/manager was configured
+                for this trainer.
+        """
+        if self.checkpoint_manager is None:
+            raise RuntimeError(
+                "Cannot resume: no checkpoint_dir was configured for this Trainer."
+            )
+        info = self.checkpoint_manager.load(
+            checkpoint_path,
+            model=self.model,
+            optimizer=self.optimizer,
+            scheduler=self.scheduler,
+            scaler=self.grad_scaler,
+            verify=verify,
+        )
+        resumed_epoch = int(info.get("epoch", 0))
+        self.epochs_completed = resumed_epoch + 1
+        self.best_epoch = resumed_epoch
+        if info.get("best_val_loss") is not None:
+            self.best_val_loss = info["best_val_loss"]
+            self.checkpoint_manager.best_val_loss = info["best_val_loss"]
+        self._log_event("resumed_from_checkpoint", **info)
+        return info
+
     # ─── Main training loop ────────────────────────────────────────────
 
     def train(self) -> Dict[str, Any]:
         """Run the full training loop.
+
+        If :meth:`resume_from_checkpoint` was called first, training
+        continues from the next epoch after the restored one rather than
+        restarting at epoch 0 — genuine resume semantics, not merely a
+        checkpoint that can be loaded for inference.
 
         Returns:
             Dictionary with metric history, best validation loss, epochs
@@ -351,10 +463,12 @@ class Trainer:
             amp_enabled=self.amp_enabled,
             amp_reason=self.amp_reason,
             supcon_enabled=self.config.supcon_enabled,
+            resumed_from_epoch=self.epochs_completed if self.epochs_completed else None,
         )
 
         patience_counter = 0
-        for epoch in range(self.config.epochs):
+        start_epoch = self.epochs_completed
+        for epoch in range(start_epoch, self.config.epochs):
             train_metrics = self.train_epoch(epoch)
             val_metrics = self.validate()
 
