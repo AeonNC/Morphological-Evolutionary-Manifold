@@ -60,6 +60,8 @@ class TrainerConfig:
     supcon_label_source: str = "disease"
     supcon_lambda: float = 1.0
     task_configs: Dict[str, Any] = field(default_factory=dict)
+    #: What the run's numbers are evidence of (e.g. "real-data validation, MLL23 val").
+    metric_label: str = "Synthetic runtime validation only."
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -109,6 +111,10 @@ class Trainer:
             self.device = torch.device(config.device)
         else:
             self.device = torch.device("cpu")
+        # Lazily-built backbones must exist before .to(device) and before the
+        # optimizer collects parameters (otherwise they never train).
+        if callable(getattr(self.model, "materialize", None)):
+            self.model.materialize()
         self.model.to(self.device)
 
         # AMP policy: only ever enabled on an actually-available CUDA device.
@@ -131,6 +137,10 @@ class Trainer:
             weight_decay=config.weight_decay,
         )
         self.scheduler = self._build_scheduler()
+        opt_ids = {id(p) for g in self.optimizer.param_groups for p in g["params"]}
+        missing = [n for n, p in model.named_parameters() if p.requires_grad and id(p) not in opt_ids]
+        if missing:
+            raise RuntimeError(f"{len(missing)} trainable parameters are not in the optimizer, e.g. {missing[:3]}")
 
         # Loss: MultiTaskLoss with optional SupCon.
         self.supcon_loss = (
@@ -217,8 +227,10 @@ class Trainer:
         with torch.autocast(device_type=self.device.type, enabled=self.amp_enabled):
             output = self.model(images)
 
-        labels = batch.get("labels", {})
-        label_masks = batch.get("label_masks", {})
+        # Labels/masks must live on the logits' device (previously left on CPU,
+        # which fails on CUDA as soon as a boolean mask indexes the logits).
+        labels = {k: v.to(self.device) for k, v in batch.get("labels", {}).items()}
+        label_masks = {k: v.to(self.device) for k, v in batch.get("label_masks", {}).items()}
 
         # SupCon labels from the configured source task.
         supcon_labels = None
@@ -263,12 +275,11 @@ class Trainer:
         for batch_idx, batch in enumerate(self.train_loader):
             try:
                 loss, details = self._compute_loss(batch)
-            except Exception as exc:  # pragma: no cover - defensive
-                self._log_warning(
-                    f"Batch {batch_idx} raised during loss computation: {exc}"
-                )
-                skipped += 1
-                continue
+            except Exception as exc:
+                # Fail closed: a crashing batch is a bug or bad data, not a
+                # recoverable condition (previously logged and skipped).
+                self._log_warning(f"Batch {batch_idx} raised during loss computation: {exc}")
+                raise
 
             if not torch.isfinite(loss):
                 self._log_warning(
@@ -281,7 +292,11 @@ class Trainer:
             # accumulation group matches a single step over the equivalent
             # larger batch, regardless of group size (including a shorter
             # trailing group).
-            (loss / accumulation_steps).backward()
+            scaled = loss / accumulation_steps
+            if self.grad_scaler is not None:
+                self.grad_scaler.scale(scaled).backward()
+            else:
+                scaled.backward()
             micro_steps_in_group += 1
 
             is_last_batch = total_batches is not None and batch_idx == total_batches - 1
@@ -301,6 +316,8 @@ class Trainer:
             if not should_step:
                 continue
 
+            if self.grad_scaler is not None:
+                self.grad_scaler.unscale_(self.optimizer)  # real-scale grads for checks/clipping
             # Finite gradient check.
             grad_ok = True
             for param in self.model.parameters():
@@ -311,8 +328,11 @@ class Trainer:
                 self._log_warning(
                     f"Non-finite gradient at epoch {epoch}, batch {batch_idx}; skipping step."
                 )
+                if self.grad_scaler is not None:
+                    self.grad_scaler.update()  # lets the scaler back off after overflow
                 self.optimizer.zero_grad()
                 micro_steps_in_group = 0
+                skipped += 1
                 continue
 
             # Gradient clipping.
@@ -321,7 +341,11 @@ class Trainer:
                     self.model.parameters(), max_norm=self.config.grad_clip
                 )
 
-            self.optimizer.step()
+            if self.grad_scaler is not None:
+                self.grad_scaler.step(self.optimizer)
+                self.grad_scaler.update()
+            else:
+                self.optimizer.step()
             self.optimizer.zero_grad()
             micro_steps_in_group = 0
 
@@ -351,9 +375,9 @@ class Trainer:
         for batch in self.val_loader:
             try:
                 loss, details = self._compute_loss(batch)
-            except Exception as exc:  # pragma: no cover - defensive
+            except Exception as exc:
                 self._log_warning(f"Validation batch raised: {exc}")
-                continue
+                raise
 
             if not torch.isfinite(loss):
                 self._log_warning("Non-finite validation loss encountered.")
@@ -367,7 +391,9 @@ class Trainer:
                     task_loss_acc.setdefault(task_name, 0.0)
                     task_loss_acc[task_name] += value
 
-        avg_val_loss = val_loss / max(1, num_batches)
+        if num_batches == 0:
+            raise RuntimeError("Validation produced no usable batches; refusing to report a validation loss")
+        avg_val_loss = val_loss / num_batches
         avg_task_losses = {
             name: value / max(1, num_batches) for name, value in task_loss_acc.items()
         }
@@ -526,7 +552,7 @@ class Trainer:
             "device": str(self.device),
             "seed_policy": self.seed_policy,
             "warnings": list(self.warnings),
-            "metric_label": "Synthetic runtime validation only.",
+            "metric_label": self.config.metric_label,
         }
 
         self._log_event("run_end", **{

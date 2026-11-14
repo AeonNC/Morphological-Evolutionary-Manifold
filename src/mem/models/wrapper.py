@@ -90,6 +90,19 @@ class MEMRepresentationModel(nn.Module):
         else:
             self.task_heads = None
 
+    def materialize(self) -> "MEMRepresentationModel":
+        """Create lazily-built backbone layers now (may load pretrained weights).
+
+        Real backbones (ResNet/EfficientNet/ViT) build their layers on first
+        use. Anything that moves the model to a device or builds an optimizer
+        must call this first, otherwise those parameters are created later on
+        the CPU and are missing from the optimizer.
+        """
+        loader = getattr(self.backbone, "_load_model", None)
+        if callable(loader):
+            loader()
+        return self
+
     def forward(self, images: torch.Tensor) -> MEMOutput:
         """Forward pass.
 
