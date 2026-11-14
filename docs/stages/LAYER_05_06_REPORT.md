@@ -67,6 +67,18 @@ Paired differences on the same resampled images:
 
 Image-level intervals ignore patient/slide clustering (no ids in MLL23), so they are optimistic. Single training seed: seed-to-seed variance is not included and could be comparable to these gaps.
 
+### 2.6 Qualitative error review (EfficientNet-B0, val; `scripts/error_montage.py`, figure `MyDrive/MEM/runs/figures/errors_mll23_efficientnet_b0_s42.png`)
+Most frequent confusions:
+
+| True → predicted | Cells |
+|---|---|
+| myelocyte → promyelocyte | 27 |
+| large granular lymphocyte → lymphocyte | 26 |
+| segmented → band neutrophil | 20 |
+| band → segmented neutrophil | 17 |
+
+All four are adjacent maturation stages or sub-types, where label boundaries are gradual. Several myelocyte → promyelocyte errors are made with confidence ≥ 0.9, so these are systematic boundary disagreements, not low-confidence noise; calibration alone will not flag them. Visual review was by the AI assistant only, so a haematologist's review of these examples is needed before any claim about label noise.
+
 ## 3. Interpretation limits
 - Single seed per configuration; bootstrap CIs (§2.5) cover image sampling only, not training randomness.
 - No patient grouping: model may exploit patient/slide-specific appearance; cross-dataset evaluation (Layer 07) is needed before any generalisation statement.
