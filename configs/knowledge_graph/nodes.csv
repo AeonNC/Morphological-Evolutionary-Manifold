@@ -1,0 +1,16 @@
+node_id,node_type,label,layer,note
+who5:apl_pml_rara,subtype,Acute promyelocytic leukaemia with PML::RARA fusion,literature,WHO-HAEM5 entity name
+who5:aml_npm1,subtype,Acute myeloid leukaemia with NPM1 mutation,literature,WHO-HAEM5 entity name
+who5:aml_cbfb_myh11,subtype,Acute myeloid leukaemia with CBFB::MYH11 fusion,literature,WHO-HAEM5 entity name
+who5:aml_runx1_runx1t1,subtype,Acute myeloid leukaemia with RUNX1::RUNX1T1 fusion,literature,WHO-HAEM5 entity name
+disease:hcl,disease,Hairy cell leukaemia,literature,
+fusion:PML::RARA,fusion,PML::RARA fusion,literature,
+fusion:CBFB::MYH11,fusion,CBFB::MYH11 fusion,literature,
+fusion:RUNX1::RUNX1T1,fusion,RUNX1::RUNX1T1 fusion,literature,
+mutation:NPM1,mutation,NPM1 mutation,literature,
+mutation:BRAF_V600E,mutation,BRAF V600E,literature,
+morph:hairy_projections,morphology_attribute,Leukaemic B cells with abundant cytoplasm and hairy projections,literature,
+dataset:mll23,dataset,MLL23 single-cell peripheral blood dataset (Zenodo 10.5281/zenodo.14277609 v1),dataset,image-level only; no patient ids
+label:mll23:hairy_cell,morphology_attribute,MLL23 class label 'hairy_cell',dataset,annotation label not a diagnosis
+label:mll23:promyelocyte_atypical,morphology_attribute,MLL23 class label 'promyelocyte_atypical',dataset,annotation label not a diagnosis
+label:mll23:myeloblast,morphology_attribute,MLL23 class label 'myeloblast',dataset,annotation label not a diagnosis
