@@ -36,7 +36,12 @@ DESIGN = {"pca_components": 50, "fprs": [0.01, 0.001], "screen_n_cells": 10000,
 def load_features(path: Path, split: str):
     if (path / f"outputs_{split}.npz").exists():
         d = np.load(path / f"outputs_{split}.npz")
-        return d["embeddings"], [str(x) for x in d["ids"]], "supervised classifier embedding (trained WITH target labels)"
+        excl = json.loads((path / "run_manifest.json").read_text())["config"].get("exclude_labels", [])
+        if set(TARGETS) <= set(excl):
+            kind = f"supervised classifier embedding trained WITHOUT target classes {sorted(excl)}"
+        else:
+            kind = "supervised classifier embedding (trained WITH target labels)"
+        return d["embeddings"], [str(x) for x in d["ids"]], kind
     idx = json.loads((path / f"emb_{split}.index.json").read_text())
     return np.load(path / f"emb_{split}.npy"), idx["ids"], f"frozen {idx['extractor']} ({idx['weights']}), label-free"
 

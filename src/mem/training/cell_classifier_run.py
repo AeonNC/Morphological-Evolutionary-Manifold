@@ -53,6 +53,9 @@ class CellRunConfig:
     cache_dir: Optional[str] = None
     embedding_dim: int = 256
     projection_dim: int = 128
+    #: Class labels withheld from training AND model selection (Layer 09 target-excluded condition).
+    #: The 18-way mapping/head is unchanged so cached labels stay valid; excluded cells are never seen.
+    exclude_labels: List[str] = field(default_factory=list)
     notes: Dict[str, Any] = field(default_factory=dict)
 
     def config_hash(self) -> str:
@@ -90,6 +93,14 @@ def classification_report(y_true: List[int], y_pred: List[int], names: List[str]
     return {"accuracy": float(np.trace(cm) / cm.sum()), "balanced_accuracy": float(np.mean(recs)),
             "macro_f1": float(np.mean(f1s)), "n": int(cm.sum()), "per_class": per,
             "confusion_matrix": cm.tolist(), "class_order": names}
+
+
+def kept_indices(lock: MembershipLock, split: str, mapping: Dict[str, int], exclude: List[str]) -> List[int]:
+    """Row indices of ``lock.ids(split)`` whose label is not in ``exclude`` (fails on unknown labels)."""
+    unknown = sorted(set(exclude) - set(mapping))
+    if unknown:
+        raise ValueError(f"exclude_labels not in lock: {unknown}")
+    return [i for i, r in enumerate(lock.ids(split)) if lock.members[r]["label"] not in set(exclude)]
 
 
 def run_cell_classifier(cfg: CellRunConfig, *, repo_root: Path) -> Path:
@@ -139,6 +150,15 @@ def run_cell_classifier(cfg: CellRunConfig, *, repo_root: Path) -> Path:
             tr_t, ev_t = _transforms(cfg.image_size)
             ds_tr = LockedImageDataset(lock, "train", Path(cfg.data_root), mapping, transform=tr_t)
             ds_va = LockedImageDataset(lock, "val", Path(cfg.data_root), mapping, transform=ev_t)
+        if cfg.exclude_labels:
+            from torch.utils.data import Subset
+            subsets = []
+            for sp, full in (("train", ds_tr), ("val", ds_va)):
+                idx = kept_indices(lock, sp, mapping, cfg.exclude_labels)
+                subsets.append(Subset(full, idx))
+                manifest["data"].setdefault("excluded", {})[sp] = len(lock.ids(sp)) - len(idx)
+            ds_tr, ds_va = subsets
+            manifest["data"]["exclude_labels"] = list(cfg.exclude_labels)
         g = torch.Generator().manual_seed(cfg.seed)
         dl_tr = DataLoader(ds_tr, batch_size=cfg.batch_size, shuffle=True, num_workers=cfg.workers,
                            collate_fn=collate, generator=g, drop_last=False, pin_memory=True)
