@@ -1,3 +1,19 @@
+# HANDOFF — current state (2026-11-14 ~10:05 UTC)
+
+**Results so far:** `docs/RESULTS_SUMMARY.md` (all layers, validation-stage, real numbers only).
+
+**Running in Colab (T4), chained, all outputs persisted to MyDrive/MEM/runs/):**
+1. Ablation ladder (`/content/mem` frozen at `39199d4`, pid 44303): ViT-S+GLA → ViT-S+GLA+SupCon. Log `/content/l6_queue.log`.
+2. Seed runs (pid 67576, `scripts/queue_seeds.sh`): EfficientNet-B0 and ResNet-50, seeds 43/44, same frozen code. Log `/content/seeds.log`.
+3. Layer 09 target-excluded EfficientNet-B0 (`/content/mem_l9x` at `ee65e13`, pid 68275) → dump → rare-cell benchmark v2 (`runs/layer09_v2/`). Log `/content/l9x.log`.
+4. Finalizer (`/content/mem_final` at `629ad07`, pid 68918, `scripts/finalize_pipeline.sh`): dump + calibrate every finished run → ladder bootstrap CIs → **val-only model selection** (`runs/layer11/selection.json`) → **one-time locked test** for every seed-42 ladder run (`test_metrics.json`, `test_access_log.jsonl`). Log `/content/finalize.log`.
+
+**If Colab disconnects:** finished runs are on Drive. Re-mount Drive, rebuild `/content/mll23_cache` (`scripts/mll23_onboard.py`), re-run the unfinished queue steps. `queue_*.sh` skip runs that already have `val_metrics.json`. The finalizer is idempotent except for test evaluation, which refuses a second access by design.
+
+**Pre-registered rules:** `docs/DECISIONS.md` (Layer 11 test access, model selection); `docs/stages/LAYER_08_PLAN.md`, `LAYER_09_PLAN.md`.
+
+---
+
 # MEM Handoff
 
 > **Current (2026-11-14), branch `phase1-2-rebuild`:**
