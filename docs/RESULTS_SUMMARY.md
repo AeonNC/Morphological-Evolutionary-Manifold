@@ -14,14 +14,15 @@ YOLO11s WBC/RBC/platelet localisation on a leakage-audited, near-duplicate-adjud
 | ResNet-50 (fine-tuned) | 0.795 [0.778, 0.811] | 0.813 [0.796, 0.826] | 0.927 |
 | ViT-S/16 | 0.789 [0.773, 0.804] | 0.802 [0.787, 0.816] | 0.928 |
 | **EfficientNet-B0** | **0.856 [0.830, 0.886]** | **0.866 [0.831, 0.890]** | **0.943** |
-| ViT-S + GLA / + SupCon | running | | |
+| ViT-S + GLA | 0.845 [0.823, 0.872] | 0.859 [0.831, 0.886] | 0.946 |
+| ViT-S + GLA + SupCon | running | | |
 
-- EfficientNet-B0 beats ResNet-50 by +0.061 [0.035, 0.090] and ViT-S by +0.068 [0.042, 0.096] balanced accuracy (paired bootstrap). ResNet-50 and ViT-S are not distinguishable.
+- EfficientNet-B0 beats ResNet-50 by +0.061 [0.035, 0.090] and ViT-S by +0.068 [0.042, 0.096] balanced accuracy (paired bootstrap). ResNet-50 and ViT-S are not distinguishable. GLA adds +0.056 [0.036, 0.082] to ViT-S; EfficientNet-B0 vs ViT-S+GLA is a tie (+0.011 [−0.008, 0.036]).
 - Errors concentrate on the granulocyte maturation continuum (myelocyte, metamyelocyte, band) and rare classes (reactive lymphocyte n = 5, neoplastic n = 27).
 - CIs are image-level and single-seed; seeds 43/44 are queued.
 
 ## Layer 07 — Calibration → `LAYER_07_CALIBRATION_REPORT.md`
-All models are mildly over-confident. Temperature scaling, fitted on half of val and assessed on the other half: ResNet-50 T = 1.30, ECE 0.026 → 0.010; EfficientNet-B0 T = 1.23, 0.019 → 0.008; ViT-S T = 1.25, 0.025 → 0.009.
+All models are mildly over-confident. Temperature scaling, fitted on half of val and assessed on the other half: ResNet-50 T = 1.30, ECE 0.026 → 0.010; EfficientNet-B0 T = 1.23, 0.019 → 0.008; ViT-S T = 1.25, 0.025 → 0.009; ViT-S+GLA T = 1.30, 0.029 → 0.014.
 
 ## Layer 08 — Population topology (synthetic bags) → `LAYER_08_PLAN.md`, `LAYER_08_REPORT.md`
 - Pre-registered: on EfficientNet-B0 embeddings, persistent-homology descriptors add +0.002 CV R² over classify-then-count (0.976 → 0.978). H0/H1/total persistence perfectly separate bag sizes (ρ = 0.866, the maximum attainable), so their raw values mainly measure cell count. **Negative result.**

@@ -15,6 +15,7 @@
 | `mll23_resnet50_s42` | 1.302 | 0.0261 → 0.0100 | 0.2370 → 0.2225 |
 | `mll23_efficientnet_b0_s42` | 1.230 | 0.0187 → 0.0080 | 0.1813 → 0.1745 |
 | `mll23_vit_small_s42` | 1.245 | 0.0253 → 0.0086 | 0.2313 → 0.2215 |
+| `mll23_vit_small_gla_s42` | 1.302 | 0.0286 → 0.0136 | 0.2116 → 0.1935 |
 
 ## Reading
 - All three models are mildly **over-confident** (T > 1 softens the probabilities). Temperature scaling more than halves ECE on held-out val images for each.

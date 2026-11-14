@@ -62,6 +62,9 @@ Paired differences on the same resampled images:
 - EfficientNet-B0 − ViT-S: bal-acc **+0.068 [0.042, 0.096]**, macro-F1 +0.064 [0.029, 0.088]; 0 of 2,000 draws ≤ 0.
 - ResNet-50 − ViT-S: bal-acc +0.007 [−0.007, 0.020]; macro-F1 +0.011 [−0.003, 0.024]. **Not distinguishable.**
 
+- ViT-S+GLA − ViT-S: bal-acc **+0.056 [0.036, 0.082]**, macro-F1 +0.057 [0.029, 0.084]; 0 of 2,000 draws ≤ 0. ViT-S+GLA: bal-acc 0.845 [0.823, 0.872].
+- EfficientNet-B0 − ViT-S+GLA: bal-acc +0.011 [−0.008, 0.036]; accuracy −0.003 [−0.009, 0.003]. **Not distinguishable.**
+
 Image-level intervals ignore patient/slide clustering (no ids in MLL23), so they are optimistic. Single training seed: seed-to-seed variance is not included and could be comparable to these gaps.
 
 ## 3. Interpretation limits
