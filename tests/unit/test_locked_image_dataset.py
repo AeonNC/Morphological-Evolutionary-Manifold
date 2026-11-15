@@ -83,3 +83,12 @@ def test_cache_build_refuses_existing_partial(tmp_path):
     with pytest.raises(FileExistsError, match="concurrent"):
         build_uint8_cache(ds, tmp_path / "c.npy", 16)
     assert (tmp_path / "c.partial").read_bytes() == b"other writer"  # untouched
+
+
+def test_cache_build_creates_missing_parent_dir(tmp_path):
+    pytest.importorskip("torch")
+    lock, root = _setup(tmp_path)
+    ds = LockedImageDataset(lock, "train", root, {"a": 0, "b": 1})
+    out = tmp_path / "new" / "deeper" / "c.npy"
+    build_uint8_cache(ds, out, 16)
+    assert out.exists() and not out.with_suffix(".partial").exists()
