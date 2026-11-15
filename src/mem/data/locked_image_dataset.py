@@ -87,6 +87,10 @@ def build_uint8_cache(ds: "LockedImageDataset", out_path: Path, size: int) -> Pa
     if out_path.exists():
         raise FileExistsError(out_path)
     tmp = out_path.with_suffix(".partial")
+    if tmp.exists():
+        # Another process is building this cache (or a build died). Opening it with w+ would
+        # truncate the other writer's memory map (SIGBUS / zeroed images). Refuse instead.
+        raise FileExistsError(f"{tmp} exists: concurrent or interrupted cache build; inspect and remove it first")
     arr = np.lib.format.open_memmap(tmp, mode="w+", dtype=np.uint8, shape=(len(ds), size, size, 3))
     for i, p in enumerate(ds.paths):
         with Image.open(p) as im:

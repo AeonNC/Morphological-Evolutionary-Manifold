@@ -73,3 +73,13 @@ def test_kept_indices_excludes_labels_and_rejects_unknown(tmp_path):
     assert kept_indices(lock, "val", mapping, []) == [0, 1]
     with pytest.raises(ValueError, match="not in lock"):
         kept_indices(lock, "train", mapping, ["zzz"])
+
+
+def test_cache_build_refuses_existing_partial(tmp_path):
+    pytest.importorskip("torch")
+    lock, root = _setup(tmp_path)
+    ds = LockedImageDataset(lock, "train", root, {"a": 0, "b": 1})
+    (tmp_path / "c.partial").write_bytes(b"other writer")
+    with pytest.raises(FileExistsError, match="concurrent"):
+        build_uint8_cache(ds, tmp_path / "c.npy", 16)
+    assert (tmp_path / "c.partial").read_bytes() == b"other writer"  # untouched
