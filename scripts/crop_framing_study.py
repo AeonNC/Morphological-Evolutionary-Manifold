@@ -62,7 +62,10 @@ for i in idx:
     if dets:
         bbox, conf = max(dets, key=lambda d: d[1])
         row.update(det_conf=conf, box_frac=max(bbox[2] - bbox[0], bbox[3] - bbox[1]) / max(img.width, img.height))
-        ims += [img.crop(square_crop_box(bbox, img.width, img.height, m)) for m in margins]
+        boxes = [square_crop_box(bbox, img.width, img.height, m) for m in margins]
+        ims += [img.crop(b) for b in boxes]
+        # a crop is "clipped" when the image edge cut it, i.e. it is no longer the requested framing
+        row["clipped"] = [bool(b[0] == 0 or b[1] == 0 or b[2] == img.width or b[3] == img.height) for b in boxes]
     pr = pipe.classify(ims)
     row["native"] = int(pr[0].argmax())
     row["crops"] = [int(p.argmax()) for p in pr[1:]] if dets else None
@@ -87,6 +90,9 @@ res = {
     "detected_exactly_one": float(np.mean([r["n_det"] == 1 for r in rows])),
     "detected_none": float(np.mean([r["n_det"] == 0 for r in rows])),
     "box_frac_median": float(np.median([r["box_frac"] for r in rows if r.get("box_frac")])),
+    "matched_margin_from_training_framing": float(1 / np.median([r["box_frac"] for r in rows if r.get("box_frac")]) - 1),
+    "clipped_fraction_by_margin": {str(m): float(np.mean([r["clipped"][j] for r in rows if r.get("clipped")]))
+                                   for j, m in enumerate(margins)},
     "half_A_choice": {"bal_acc_by_margin": fitA, "native": score(A, None)},
     "chosen_margin": margins[best_j],
     "half_B_report": {"chosen_margin": score(B, best_j), "native": score(B, None),
