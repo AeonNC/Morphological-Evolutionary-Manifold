@@ -9,3 +9,12 @@ review_policy_json: docs/evidence/review_policy_mll23_efficientnet_b0_s42_val.js
 # Classes a reviewer always sees, regardless of model confidence (reviewer's choice, not a model output).
 always_review_labels: [myeloblast, promyelocyte_atypical, hairy_cell, lymphocyte_neoplastic]
 device: null
+# Example-based explanation: nearest training-partition reference cells (same checkpoint, enforced).
+reference_outputs: /content/drive/MyDrive/MEM/runs/layer05/mll23_efficientnet_b0_s42/outputs_train.npz
+lock_path: /content/drive/MyDrive/MEM/runs/layer02/mll23/mll23_membership_lock.json
+data_root: /content/mll23_data
+# Set from the crop framing study (val) once it is done; 0.15 is a placeholder.
+crop_margin: 0.15
+min_det_conf: 0.5
+# 0 disables the neighbour check; a value must be chosen on val before use.
+min_neighbour_agreement: 0.0

@@ -45,11 +45,35 @@ def load_config(path: str) -> dict:
     return cfg
 
 
-def policy_from_json(path: str, always_review: list) -> ReviewPolicy:
+def policy_from_json(path: str, always_review: list, min_neighbour_agreement: float = 0.0,
+                     min_det_conf: float = 0.5) -> ReviewPolicy:
     d = json.loads(Path(path).read_text())
     return ReviewPolicy(min_top1_prob=d["chosen"]["min_top1_prob"], min_margin=d["chosen"]["min_margin"],
-                        min_det_conf=d.get("min_det_conf", 0.5), always_review_labels=frozenset(always_review),
+                        min_det_conf=min_det_conf, always_review_labels=frozenset(always_review),
+                        min_neighbour_agreement=min_neighbour_agreement,
                         source=f"{path} (chosen on val calib_fit half; run {d['run_id']})")
+
+
+def build_pipeline(cfg: dict) -> SmearReviewPipeline:
+    pol = policy_from_json(cfg["review_policy_json"], cfg.get("always_review_labels", []),
+                           float(cfg.get("min_neighbour_agreement", 0.0)), float(cfg.get("min_det_conf", 0.5)))
+    ref = cfg.get("reference_outputs")
+    return SmearReviewPipeline(Path(cfg["detector_weights"]), Path(cfg["classifier_run_dir"]),
+                               Path(cfg["calibration_json"]), pol, device=cfg.get("device"),
+                               crop_margin=float(cfg.get("crop_margin", 0.15)),
+                               reference_outputs=Path(ref) if ref else None)
+
+
+def reference_paths(cfg: dict) -> dict:
+    """record id -> image path for training reference cells (thumbnails only)."""
+    if not (cfg.get("lock_path") and cfg.get("data_root")):
+        return {}
+    from mem.data.locked_image_dataset import LockedImageDataset
+    from mem.detection.membership_lock import MembershipLock
+    lock = MembershipLock.load(Path(cfg["lock_path"]))
+    names = sorted({m["label"] for m in lock.members.values()})
+    ds = LockedImageDataset(lock, "train", Path(cfg["data_root"]), {n: i for i, n in enumerate(names)})
+    return {str(i): p for i, p in zip(ds.ids, ds.paths)}
 
 
 def annotate(img, calls):
@@ -73,9 +97,11 @@ def main():
 
     @st.cache_resource
     def get_pipeline():
-        pol = policy_from_json(cfg["review_policy_json"], cfg.get("always_review_labels", []))
-        return SmearReviewPipeline(Path(cfg["detector_weights"]), Path(cfg["classifier_run_dir"]),
-                                   Path(cfg["calibration_json"]), pol, device=cfg.get("device"))
+        return build_pipeline(cfg)
+
+    @st.cache_resource
+    def ref_paths():
+        return reference_paths(cfg)
 
     pipe = get_pipeline()
     with st.sidebar:
@@ -115,6 +141,13 @@ def main():
         bcol.markdown(f"**Suggestion: {c.label}** ({c.prob:.0%})  \n"
                       + "  \n".join(f"alt: {n} ({q:.0%})" for n, q in c.top3[1:]))
         bcol.markdown("**Why review:**  \n" + "  \n".join(f"- {r_}" for r_ in c.review))
+        if c.neighbours:
+            paths = ref_paths()
+            bcol.caption("Most similar reference (training) cells: "
+                         + ", ".join(f"{lab} ({sim:.2f})" for _, lab, sim in c.neighbours))
+            thumbs = [Image.open(paths[rid]) for rid, _, _ in c.neighbours if rid in paths]
+            if thumbs:
+                bcol.image(thumbs, width=64, caption=[lab for rid, lab, _ in c.neighbours if rid in paths])
         opts = ["— choose —"] + pipe.names + ["not a WBC / artefact", "cannot classify"]
         cur = dec.get(idx)
         choice = ccol.selectbox("Your call", opts, index=opts.index(cur) if cur in opts else 0, key=f"sel{idx}")

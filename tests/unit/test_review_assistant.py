@@ -98,3 +98,28 @@ def test_weak_detection_is_flagged():
 def test_always_review_label_is_flagged_even_when_confident():
     pol = ReviewPolicy(always_review_labels=frozenset({"myeloblast"}))
     assert review_reasons(np.array([0.01, 0.01, 0.97, 0.01]), NAMES, 0.9, pol)
+
+
+def test_reference_index_returns_most_similar_first():
+    from mem.app.review_assistant import ReferenceIndex
+    e = np.array([[1, 0], [0, 1], [0.9, 0.1]], dtype=float)
+    idx = ReferenceIndex(e, [0, 1, 0], ["a", "b", "c"], NAMES)
+    nn = idx.query(np.array([1.0, 0.0]), k=2)
+    assert [n[0] for n in nn] == ["a", "c"] and nn[0][1] == "lymphocyte"
+
+
+def test_reference_index_rejects_misaligned():
+    from mem.app.review_assistant import ReferenceIndex
+    with pytest.raises(ReviewAssistantError):
+        ReferenceIndex(np.zeros((3, 2)), [0, 1], ["a", "b", "c"], NAMES)
+
+
+@needs_rule
+def test_neighbour_disagreement_sends_confident_cell_to_review():
+    from mem.app.review_assistant import make_call
+    pol = ReviewPolicy(min_neighbour_agreement=0.6)
+    nb = [("r1", "monocyte", 0.9), ("r2", "monocyte", 0.9), ("r3", "lymphocyte", 0.8)]
+    c = make_call(0, (0, 0, 5, 5), 0.9, np.array([0.97, 0.01, 0.01, 0.01]), NAMES, pol, nb)
+    assert c.needs_review and "neighbours_disagree" in c.review[-1]
+    c2 = make_call(0, (0, 0, 5, 5), 0.9, np.array([0.97, 0.01, 0.01, 0.01]), NAMES, ReviewPolicy(), nb)
+    assert not c2.needs_review

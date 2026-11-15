@@ -54,10 +54,11 @@ class ReviewPolicy:
     min_margin: float = 0.20
     min_det_conf: float = 0.50
     always_review_labels: frozenset = field(default_factory=frozenset)
+    min_neighbour_agreement: float = 0.0
     source: str = "UNSET: choose thresholds on val and record the evidence here"
 
     def __post_init__(self) -> None:
-        for name in ("min_top1_prob", "min_margin", "min_det_conf"):
+        for name in ("min_top1_prob", "min_margin", "min_det_conf", "min_neighbour_agreement"):
             v = getattr(self, name)
             if not 0.0 <= v <= 1.0:
                 raise ValueError(f"{name} must be in [0, 1], got {v}")
@@ -84,6 +85,34 @@ def review_reasons(probs: np.ndarray, names: Sequence[str], det_conf: float,
     return tuple(reasons)
 
 
+class ReferenceIndex:
+    """Nearest labelled reference cells in the classifier's embedding space (cosine similarity).
+
+    Built only from training-partition embeddings, so the explanation never shows a val/test cell.
+    The neighbours are an example-based explanation ("looks most like these confirmed cells");
+    they are model features, not a statement about biology.
+    """
+
+    def __init__(self, embeddings: np.ndarray, labels: Sequence[int], ids: Sequence[str],
+                 names: Sequence[str]) -> None:
+        e = np.asarray(embeddings, dtype=np.float32)
+        if e.ndim != 2 or len(e) != len(labels) or len(e) != len(ids):
+            raise ReviewAssistantError("reference embeddings, labels and ids must align")
+        self.e = e / np.clip(np.linalg.norm(e, axis=1, keepdims=True), 1e-12, None)
+        self.labels, self.ids, self.names = np.asarray(labels, dtype=int), list(ids), list(names)
+
+    def query(self, emb: np.ndarray, k: int = 5) -> List[Tuple[str, str, float]]:
+        q = np.asarray(emb, dtype=np.float32)
+        q = q / max(float(np.linalg.norm(q)), 1e-12)
+        sim = self.e @ q
+        top = np.argsort(-sim)[:k]
+        return [(self.ids[j], self.names[self.labels[j]], float(sim[j])) for j in top]
+
+
+def neighbour_agreement(neighbours: Sequence[Tuple[str, str, float]], label: str) -> float:
+    return sum(n[1] == label for n in neighbours) / len(neighbours) if neighbours else 0.0
+
+
 @dataclass(frozen=True)
 class CellCall:
     cell_index: int
@@ -93,6 +122,7 @@ class CellCall:
     prob: float
     top3: Tuple[Tuple[str, float], ...]
     review: Tuple[str, ...]
+    neighbours: Tuple[Tuple[str, str, float], ...] = ()
 
     @property
     def needs_review(self) -> bool:
@@ -100,7 +130,8 @@ class CellCall:
 
 
 def make_call(i: int, bbox: Sequence[float], det_conf: float, probs: np.ndarray,
-              names: Sequence[str], policy: ReviewPolicy) -> CellCall:
+              names: Sequence[str], policy: ReviewPolicy,
+              neighbours: Sequence[Tuple[str, str, float]] = ()) -> CellCall:
     probs = np.asarray(probs, dtype=np.float64)
     if probs.ndim != 1 or len(probs) != len(names):
         raise ReviewAssistantError(f"probs shape {probs.shape} does not match {len(names)} classes")
@@ -108,8 +139,16 @@ def make_call(i: int, bbox: Sequence[float], det_conf: float, probs: np.ndarray,
         raise ReviewAssistantError("probabilities are not a finite distribution")
     order = np.argsort(-probs)
     top3 = tuple((names[j], float(probs[j])) for j in order[:3])
-    return CellCall(i, tuple(float(v) for v in bbox), float(det_conf), names[order[0]],
-                    float(probs[order[0]]), top3, review_reasons(probs, names, det_conf, policy))
+    reasons = review_reasons(probs, names, det_conf, policy)
+    label = names[order[0]]
+    if neighbours and policy.min_neighbour_agreement > 0:
+        agree = neighbour_agreement(neighbours, label)
+        if agree < policy.min_neighbour_agreement:
+            maj = max({n[1] for n in neighbours}, key=lambda l: sum(n[1] == l for n in neighbours))
+            reasons += (f"neighbours_disagree: only {agree:.0%} of the {len(neighbours)} most similar reference "
+                        f"cells are {label}; most are {maj}",)
+    return CellCall(i, tuple(float(v) for v in bbox), float(det_conf), label,
+                    float(probs[order[0]]), top3, reasons, tuple(neighbours))
 
 
 def differential(calls: Sequence[CellCall]) -> Dict[str, Any]:
@@ -175,7 +214,8 @@ class SmearReviewPipeline:
 
     def __init__(self, detector_weights: Path, classifier_run_dir: Path, calibration_json: Path,
                  policy: ReviewPolicy, device: Optional[str] = None, det_conf: float = 0.25,
-                 crop_margin: float = 0.15) -> None:
+                 crop_margin: float = 0.15, reference_outputs: Optional[Path] = None,
+                 n_neighbours: int = 5) -> None:
         import torch
 
         from mem.models.wrapper import MEMRepresentationModel
@@ -225,8 +265,20 @@ class SmearReviewPipeline:
             "classes": list(self.names),
             "crop_margin": crop_margin,
         }
+        self.reference, self.n_neighbours = None, n_neighbours
+        if reference_outputs is not None:
+            ref_npz = Path(reference_outputs)
+            ref_meta = json.loads(ref_npz.with_suffix(".json").read_text())
+            if ref_meta.get("split") != "train":
+                raise ReviewAssistantError("reference cells must come from the training partition only")
+            if ref_meta.get("checkpoint_sha256") != self.provenance["classifier_checkpoint_sha256"]:
+                raise ReviewAssistantError("reference embeddings were made by a different checkpoint")
+            z = np.load(ref_npz, allow_pickle=False)
+            self.reference = ReferenceIndex(z["embeddings"], z["labels"], [str(i) for i in z["ids"]], self.names)
+            self.provenance["reference_outputs_sha256"] = hashlib.sha256(ref_npz.read_bytes()).hexdigest()
+            self.provenance["reference_n_cells"] = len(self.reference.ids)
 
-    def classify(self, images) -> np.ndarray:
+    def classify(self, images, return_embeddings: bool = False):
         """Calibrated class probabilities for a list of PIL images, preprocessed exactly like the
         training cache (PIL bilinear resize to a square, ImageNet normalisation)."""
         import torch
@@ -237,8 +289,11 @@ class SmearReviewPipeline:
         m = torch.tensor([0.485, 0.456, 0.406])[None, :, None, None]
         s = torch.tensor([0.229, 0.224, 0.225])[None, :, None, None]
         with torch.no_grad():
-            logits = self.model(((x - m) / s).to(self.device)).logits["cell_type"].float().cpu().numpy()
-        return softmax_t(logits, self.temperature)
+            out = self.model(((x - m) / s).to(self.device))
+        probs = softmax_t(out.logits["cell_type"].float().cpu().numpy(), self.temperature)
+        if return_embeddings:
+            return probs, out.embeddings.float().cpu().numpy()
+        return probs
 
     def detect(self, img):
         res = self.detector.predict(img, conf=self.det_conf, verbose=False)[0]
@@ -257,8 +312,10 @@ class SmearReviewPipeline:
         calls: List[CellCall] = []
         if dets:
             crops = [img.crop(square_crop_box(bbox, img.width, img.height, self.crop_margin)) for bbox, _ in dets]
-            probs = self.classify(crops)
-            calls = [make_call(i, bbox, dc, probs[i], self.names, self.policy) for i, (bbox, dc) in enumerate(dets)]
+            probs, embs = self.classify(crops, return_embeddings=True)
+            calls = [make_call(i, bbox, dc, probs[i], self.names, self.policy,
+                               self.reference.query(embs[i], self.n_neighbours) if self.reference else ())
+                     for i, (bbox, dc) in enumerate(dets)]
         report = build_report(calls, image_sha256=sha256_bytes(image_bytes), provenance=self.provenance,
                               policy=self.policy)
         return report, calls
