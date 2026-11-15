@@ -1,3 +1,25 @@
+# HANDOFF (updated 2026-11-15 15:00 UTC)
+
+Research Use Only.
+
+## State
+- Branch `phase1-2-rebuild`. Layers 00–10 done with real numbers (see `docs/RESULTS_SUMMARY.md`). Layer 12 review assistant built and smoke-tested (`docs/stages/LAYER_12_REVIEW_ASSISTANT.md`, user guide `docs/REVIEW_ASSISTANT_USER_GUIDE.md`).
+- Ladder CIs complete (`MyDrive/MEM/runs/layer07/bootstrap_ci_ladder.json`); all 5 ladder runs calibrated.
+- Seeds: EfficientNet-B0 s43 done. ResNet-50 s43 (partial run renamed `zz_quota_…`), EfficientNet-B0 s44 and ResNet-50 s44 not run: Colab GPU quota exhausted 2026-11-15 08:32 UTC.
+- Not started (needs GPU): target-excluded EfficientNet + Layer 09 v2; Layer 11 selection and the one-time locked test.
+- Running on a CPU runtime at hand-off: Layer 08 on extra embeddings (`/content/cpu_post.log`); anything unfinished is redone by the GPU queue (all steps skip finished outputs).
+
+## Next steps (in order)
+1. Fresh GPU runtime → Nikhil mounts Drive → `git clone -q -b phase1-2-rebuild https://github.com/AeonNC/Morphological-Evolutionary-Manifold.git /content/mem_resume && bash /content/mem_resume/scripts/colab_resume.sh` (seeds → Layer 09 v2 → Layer 08 more → finalize: selection on val, then locked test once per seed-42 ladder run).
+2. Record seed table (mean ± sd), selection, test metrics in the reports.
+3. Point `configs/app/review_assistant.yaml` at the selected model; rerun `scripts/review_policy_from_val.py` and `scripts/reference_similarity_threshold.py` for it.
+4. Open: smear-level evaluation of the assistant (needs smears with WBC-subtype labels); second dataset for external validation.
+
+## Rules in force
+Test partition read once, logged, after val-only selection. One GPU job at a time. Never interrupt job-launching cells. Drive OAuth only by a person.
+
+---
+## Previous handoff (historical)
 # HANDOFF — 2026-11-15 07:45 UTC
 Resumed on a fresh T4 (VM up since 06:57 UTC). A cache race (see DECISIONS 2026-11-15) cost the first seed attempts. They are preserved as `zz_*` folders in layer05 and excluded from all results.
 **Running now:** `scripts/rebuild_cache_and_requeue.sh` (setsid; log `/content/requeue.log`). It rebuilds the caches in a single process, then gates on a reproduction check (EffNet-B0 s42 must reproduce its val accuracy exactly), then runs sequentially: seeds 43/44 → target-excluded run + Layer 09 v2 → Layer 08 more → finalize (calibration, CIs, val-only selection, one-time locked test).
