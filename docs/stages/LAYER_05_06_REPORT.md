@@ -71,6 +71,16 @@ Paired differences on the same resampled images:
 
 Image-level intervals ignore patient/slide clustering (no ids in MLL23), so they are optimistic. Single training seed: seed-to-seed variance is not included and could be comparable to these gaps.
 
+### 2.5b Seed variance (in progress; frozen code 39199d4, same config, same T4 software stack)
+| Run | Val acc | Bal-acc | Macro-F1 | Best epoch (of completed) |
+|---|---|---|---|---|
+| EfficientNet-B0 s42 | 0.943 | 0.856 | 0.866 | — (see §2.1) |
+| EfficientNet-B0 s43 | 0.943 | 0.855 | 0.850 | 4 (9, early stop) |
+| ResNet-50 s43 | incomplete: runtime lost at 08:32 UTC after epoch 9 of 15, no val_metrics written | | | |
+| EfficientNet-B0 s44, ResNet-50 s44 | not yet run | | | |
+
+EfficientNet-B0 s43 (checkpoint sha 950bcd91…) reproduces s42 on accuracy and balanced accuracy (difference ≤ 0.001); macro-F1 is 0.016 lower. One extra seed is not enough for mean ± sd; that waits for s44. The ResNet-50 s43 partial run is not used and will be rerun from scratch, not resumed, so all seed runs follow the same protocol.
+
 ### 2.6 Qualitative error review (EfficientNet-B0, val; `scripts/error_montage.py`, figure `MyDrive/MEM/runs/figures/errors_mll23_efficientnet_b0_s42.png`)
 Most frequent confusions:
 
