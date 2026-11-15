@@ -1,0 +1,55 @@
+# Layer 12 — Smear review assistant (Research Use Only)
+
+## Intended use
+An assistant for a qualified reviewer (haematopathologist / trained technologist) looking at peripheral-blood-smear field images. It **proposes**; the reviewer **decides**. For every white cell it shows:
+- the suggested class and its calibrated probability, plus the two runner-up classes;
+- whether the cell is in the review queue, and the plain-language reason(s);
+- the most similar labelled reference cells from the training partition (example-based explanation);
+- a provisional differential that separates confident suggestions from cells still waiting for the reviewer.
+
+The reviewer accepts or changes every queued label, and may change any confident one. Export is blocked until every queued cell has a decision, and the exported record keeps the assistant's suggestion and the reviewer's decision side by side (`reviewer_changed` lists disagreements) for audit.
+
+Not intended for: unsupervised reporting, diagnosis, treatment decisions, MRD, or any use without a reviewer.
+
+## Components (code)
+| Piece | File |
+|---|---|
+| Routing rule, differential, report, reference index (torch-free, unit-tested) | `src/mem/app/review_assistant.py` |
+| Real-model pipeline (YOLO11s WBC detection → crop → classifier → temperature) | `SmearReviewPipeline` in the same file |
+| Reviewer UI (Streamlit) | `src/mem/app/review_app.py`, config `configs/app/review_assistant.yaml` |
+| Threshold choice on val | `scripts/review_policy_from_val.py` |
+| Crop framing study on val | `scripts/crop_framing_study.py` |
+| Wiring smoke test | `scripts/smoke_review_assistant.py` |
+
+Tests: `tests/unit/test_review_assistant.py` (15 pass).
+
+Fail-closed behaviour: missing file, checkpoint hash mismatch, non-`COMPLETED_VAL` run, detector without a unique `WBC` class, reference embeddings from another checkpoint or from a non-training partition, or a non-finite probability vector → error, never a partial result.
+
+## Review rule (why a cell goes to the queue)
+A cell is queued if any of: top-class probability below `min_top1_prob`; gap to the runner-up below `min_margin`; detector confidence below `min_det_conf`; top class in the reviewer-chosen `always_review_labels`; optionally, fewer than `min_neighbour_agreement` of the nearest reference cells share the suggested label.
+
+### Thresholds chosen on validation (EfficientNet-B0 s42, `docs/evidence/review_policy_mll23_efficientnet_b0_s42_val.json`)
+Protocol fixed before results: calibrated with the Layer 07 temperature (T = 1.230, fitted on the calib_fit half of val); thresholds chosen on the calib_fit half with target "error among confident cells ≤ 1%, and ≤ 5% for every class with ≥ 20 confident cells", fewest reviews wins; reported on the calib_eval half (n = 3,120), which was held out from both the temperature fit and the threshold choice.
+
+Chosen: `min_top1_prob` 0.97, `min_margin` 0.0. On the held-out half:
+
+| Measure | Value |
+|---|---|
+| Cells sent to review | 22.8% |
+| Error among confident (auto-suggested) cells | 0.66% |
+| Classifier errors that land in the review queue | 91.2% |
+| Overall accuracy before review | 0.942 |
+
+Per class, maturation stages almost all go to review (metamyelocyte 36/36, myelocyte 55/56, band 49/52, promyelocyte 43/56), which matches the known confusions (myelocyte↔promyelocyte, band↔segmented). Rare lymphocyte subtypes (neoplastic 12/13, reactive 1/2) also mostly go to review.
+
+Limits of these numbers: these are single-cell MLL23 images, not detector crops from smears; val also chose the checkpoint; image-level split (no patient ids); the reviewer's own accuracy is not modelled. They describe the classifier's routing, not the whole assistant on real smears.
+
+## Wiring smoke test (2026-11-15, CPU, 5 MLL23 val images)
+All five images: detector found exactly one WBC; classifier, temperature and routing ran; reports written. All five went to review, and two were misclassified on the detector crop (true lymphocyte → promyelocyte 0.79; true atypical promyelocyte → promyelocyte 0.42), whereas the same model classifies native val images at 0.943 accuracy. Most likely cause: the crop (box + 15% margin) frames the cell much tighter than the training images do. The crop framing study (`scripts/crop_framing_study.py`) measures this on a class-balanced val sample and chooses the margin on one half; result: **PENDING**.
+
+## What is still needed before anyone relies on it
+1. Joint detector→classifier evaluation on smear fields with expert WBC labels (TXL-PBC has WBC boxes but no WBC subtypes, so this needs a dataset with both, or local expert annotation).
+2. Re-run threshold selection for the Layer 11 val-selected model, once selection exists.
+3. Choose `min_neighbour_agreement` on val (currently 0 = off).
+4. A reader study: reviewer time and accuracy with vs without the assistant, on held-out data.
+5. Local validation on the target lab's scanner/stain, and regulatory review before any clinical use (e.g. CDSCO medical-device software rules in India). None of this is done.
