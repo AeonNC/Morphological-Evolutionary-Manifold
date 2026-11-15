@@ -1,3 +1,9 @@
+# HANDOFF — 2026-11-15 07:45 UTC
+Resumed on a fresh T4 (VM up since 06:57 UTC). A cache race (see DECISIONS 2026-11-15) cost the first seed attempts. They are preserved as `zz_*` folders in layer05 and excluded from all results.
+**Running now:** `scripts/rebuild_cache_and_requeue.sh` (setsid; log `/content/requeue.log`). It rebuilds the caches in a single process, then gates on a reproduction check (EffNet-B0 s42 must reproduce its val accuracy exactly), then runs sequentially: seeds 43/44 → target-excluded run + Layer 09 v2 → Layer 08 more → finalize (calibration, CIs, val-only selection, one-time locked test).
+
+---
+
 # HANDOFF — STOP POINT (2026-11-14 ~11:00 UTC / 16:30 IST)
 
 **Colab free GPU quota exhausted at ~10:59 UTC; the VM was recycled.** Decision (Nikhil, in chat): wait for the quota reset, then resume.
