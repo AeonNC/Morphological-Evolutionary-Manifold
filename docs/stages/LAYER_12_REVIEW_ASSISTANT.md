@@ -62,6 +62,21 @@ All five images: detector found exactly one WBC; classifier, temperature and rou
 
 The initial tight crop cost about 0.2 balanced accuracy. Caveat: on these single-cell images, margins ≥ 1.0 mostly hit the image edge and become "the whole image", so the chosen 1.5 is not a framing that can be transferred to smears. v2 measures clipping per margin and the margin matched to the training framing (≈ 1/0.60 − 1 ≈ 0.67).
 
+### Crop framing study v2 (same 345 images; `crop_framing_study_effb0_s42_v2.json`)
+| Margin | Half-A balanced accuracy | Crops cut by the image edge |
+|---|---|---|
+| 0.15 | 0.629 | 13 % |
+| 0.40 | 0.791 | 34 % |
+| 0.50 | 0.818 | 46 % |
+| 0.60 | 0.840 | 60 % |
+| **0.67 (training-framing match)** | **0.853** | 68 % |
+| 0.80 | 0.881 | 81 % |
+| 1.00 | 0.886 | 92 % |
+| 1.50 | 0.892 | 100 % |
+| native image | 0.892 | — |
+
+Accuracy rises with margin, but so does clipping, so on single-cell images the two cannot be separated: larger margins look better partly because they turn into the native image. **Decision:** the app uses margin **0.67**, the value that reproduces the training framing (measured, not tuned to accuracy). It is not validated on smear fields; that needs smears with WBC-subtype labels (open item 1 below).
+
 ## What is still needed before anyone relies on it
 1. Joint detector→classifier evaluation on smear fields with expert WBC labels (TXL-PBC has WBC boxes but no WBC subtypes, so this needs a dataset with both, or local expert annotation).
 2. Re-run threshold selection for the Layer 11 val-selected model, once selection exists.
