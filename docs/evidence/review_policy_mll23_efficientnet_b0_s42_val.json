@@ -1,0 +1,665 @@
+{
+ "run_id": "mll23_efficientnet_b0_s42",
+ "temperature": 1.2303868701771388,
+ "protocol": "(fixed before looking at results):\n- Calibrated probabilities = softmax(logits / T) with T from the run's Layer 07 calibration\n  (fitted on the calib_fit half of val).\n- Thresholds are chosen on the calib_fit half; the chosen policy is then reported on the\n  calib_eval half (held out from both the temperature fit and the threshold choice).\n- Selection target: among cells the assistant would show as \"confident\", overall error\n  <= --max-confident-error (default 1%), and per-class error <= --max-class-error (default 5%)\n  for every class with >= 20 confident cells; among policies meeting both, the one sending the\n  fewest cells to review wins. Detection confidence is not involved (single-cell images).\n- Val was also used for checkpoint selection, so these are optimistic; the locked test or a\n  new dataset is needed for an unbiased number.",
+ "target": {
+  "max_confident_error": 0.01,
+  "max_class_error": 0.05
+ },
+ "chosen": {
+  "min_top1_prob": 0.97,
+  "min_margin": 0.0
+ },
+ "calib_fit": {
+  "n": 3131,
+  "review_fraction": 0.22612583839029063,
+  "confident_error": 0.004127115146512587,
+  "errors_caught_by_review": 0.9431818181818182,
+  "accuracy_all": 0.9437879271798147,
+  "per_class": {
+   "basophil": {
+    "confident": 44,
+    "confident_errors": 0,
+    "review": 3
+   },
+   "eosinophil": {
+    "confident": 179,
+    "confident_errors": 0,
+    "review": 5
+   },
+   "hairy_cell": {
+    "confident": 243,
+    "confident_errors": 0,
+    "review": 2
+   },
+   "lymphocyte": {
+    "confident": 261,
+    "confident_errors": 2,
+    "review": 154
+   },
+   "lymphocyte_large_granular": {
+    "confident": 83,
+    "confident_errors": 0,
+    "review": 56
+   },
+   "lymphocyte_neoplastic": {
+    "confident": 0,
+    "confident_errors": 0,
+    "review": 14
+   },
+   "lymphocyte_reactive": {
+    "confident": 0,
+    "confident_errors": 0,
+    "review": 3
+   },
+   "metamyelocyte": {
+    "confident": 0,
+    "confident_errors": 0,
+    "review": 37
+   },
+   "monocyte": {
+    "confident": 146,
+    "confident_errors": 1,
+    "review": 43
+   },
+   "myeloblast": {
+    "confident": 573,
+    "confident_errors": 1,
+    "review": 73
+   },
+   "myelocyte": {
+    "confident": 0,
+    "confident_errors": 0,
+    "review": 57
+   },
+   "neutrophil_band": {
+    "confident": 1,
+    "confident_errors": 0,
+    "review": 51
+   },
+   "neutrophil_segmented": {
+    "confident": 436,
+    "confident_errors": 0,
+    "review": 102
+   },
+   "normoblast": {
+    "confident": 149,
+    "confident_errors": 2,
+    "review": 7
+   },
+   "plasma_cell": {
+    "confident": 122,
+    "confident_errors": 0,
+    "review": 3
+   },
+   "promyelocyte": {
+    "confident": 14,
+    "confident_errors": 1,
+    "review": 42
+   },
+   "promyelocyte_atypical": {
+    "confident": 122,
+    "confident_errors": 1,
+    "review": 31
+   },
+   "smudge_cell": {
+    "confident": 50,
+    "confident_errors": 2,
+    "review": 25
+   }
+  }
+ },
+ "calib_eval_heldout": {
+  "n": 3120,
+  "review_fraction": 0.22788461538461538,
+  "confident_error": 0.006641760066417601,
+  "errors_caught_by_review": 0.9120879120879121,
+  "accuracy_all": 0.9416666666666667,
+  "per_class": {
+   "basophil": {
+    "confident": 41,
+    "confident_errors": 0,
+    "review": 5
+   },
+   "eosinophil": {
+    "confident": 177,
+    "confident_errors": 0,
+    "review": 7
+   },
+   "hairy_cell": {
+    "confident": 239,
+    "confident_errors": 0,
+    "review": 6
+   },
+   "lymphocyte": {
+    "confident": 246,
+    "confident_errors": 3,
+    "review": 169
+   },
+   "lymphocyte_large_granular": {
+    "confident": 85,
+    "confident_errors": 2,
+    "review": 54
+   },
+   "lymphocyte_neoplastic": {
+    "confident": 1,
+    "confident_errors": 1,
+    "review": 12
+   },
+   "lymphocyte_reactive": {
+    "confident": 1,
+    "confident_errors": 1,
+    "review": 1
+   },
+   "metamyelocyte": {
+    "confident": 0,
+    "confident_errors": 0,
+    "review": 36
+   },
+   "monocyte": {
+    "confident": 143,
+    "confident_errors": 2,
+    "review": 45
+   },
+   "myeloblast": {
+    "confident": 570,
+    "confident_errors": 0,
+    "review": 75
+   },
+   "myelocyte": {
+    "confident": 1,
+    "confident_errors": 1,
+    "review": 55
+   },
+   "neutrophil_band": {
+    "confident": 3,
+    "confident_errors": 2,
+    "review": 49
+   },
+   "neutrophil_segmented": {
+    "confident": 450,
+    "confident_errors": 0,
+    "review": 88
+   },
+   "normoblast": {
+    "confident": 140,
+    "confident_errors": 0,
+    "review": 15
+   },
+   "plasma_cell": {
+    "confident": 118,
+    "confident_errors": 0,
+    "review": 6
+   },
+   "promyelocyte": {
+    "confident": 13,
+    "confident_errors": 1,
+    "review": 43
+   },
+   "promyelocyte_atypical": {
+    "confident": 127,
+    "confident_errors": 0,
+    "review": 25
+   },
+   "smudge_cell": {
+    "confident": 54,
+    "confident_errors": 3,
+    "review": 20
+   }
+  }
+ },
+ "grid_on_calib_fit": [
+  {
+   "min_top1_prob": 0.5,
+   "min_margin": 0.0,
+   "fit": {
+    "review_fraction": 0.01916320664324497,
+    "confident_error": 0.046890263757733634,
+    "errors_caught_by_review": 0.18181818181818182
+   },
+   "meets_target": false
+  },
+  {
+   "min_top1_prob": 0.5,
+   "min_margin": 0.1,
+   "fit": {
+    "review_fraction": 0.02427339508144363,
+    "confident_error": 0.04517184942716858,
+    "errors_caught_by_review": 0.2159090909090909
+   },
+   "meets_target": false
+  },
+  {
+   "min_top1_prob": 0.5,
+   "min_margin": 0.2,
+   "fit": {
+    "review_fraction": 0.033535611625678696,
+    "confident_error": 0.03998678122934567,
+    "errors_caught_by_review": 0.3125
+   },
+   "meets_target": false
+  },
+  {
+   "min_top1_prob": 0.5,
+   "min_margin": 0.3,
+   "fit": {
+    "review_fraction": 0.044714148834238264,
+    "confident_error": 0.035439652290203946,
+    "errors_caught_by_review": 0.3977272727272727
+   },
+   "meets_target": false
+  },
+  {
+   "min_top1_prob": 0.5,
+   "min_margin": 0.5,
+   "fit": {
+    "review_fraction": 0.07377834557649314,
+    "confident_error": 0.02413793103448276,
+    "errors_caught_by_review": 0.6022727272727273
+   },
+   "meets_target": false
+  },
+  {
+   "min_top1_prob": 0.6,
+   "min_margin": 0.0,
+   "fit": {
+    "review_fraction": 0.04567230916640051,
+    "confident_error": 0.035809906291834004,
+    "errors_caught_by_review": 0.39204545454545453
+   },
+   "meets_target": false
+  },
+  {
+   "min_top1_prob": 0.6,
+   "min_margin": 0.1,
+   "fit": {
+    "review_fraction": 0.04567230916640051,
+    "confident_error": 0.035809906291834004,
+    "errors_caught_by_review": 0.39204545454545453
+   },
+   "meets_target": false
+  },
+  {
+   "min_top1_prob": 0.6,
+   "min_margin": 0.2,
+   "fit": {
+    "review_fraction": 0.04567230916640051,
+    "confident_error": 0.035809906291834004,
+    "errors_caught_by_review": 0.39204545454545453
+   },
+   "meets_target": false
+  },
+  {
+   "min_top1_prob": 0.6,
+   "min_margin": 0.3,
+   "fit": {
+    "review_fraction": 0.050463110827211756,
+    "confident_error": 0.0339724184325597,
+    "errors_caught_by_review": 0.42613636363636365
+   },
+   "meets_target": false
+  },
+  {
+   "min_top1_prob": 0.6,
+   "min_margin": 0.5,
+   "fit": {
+    "review_fraction": 0.07377834557649314,
+    "confident_error": 0.02413793103448276,
+    "errors_caught_by_review": 0.6022727272727273
+   },
+   "meets_target": false
+  },
+  {
+   "min_top1_prob": 0.7,
+   "min_margin": 0.0,
+   "fit": {
+    "review_fraction": 0.07122325135739381,
+    "confident_error": 0.024759284731774415,
+    "errors_caught_by_review": 0.5909090909090909
+   },
+   "meets_target": false
+  },
+  {
+   "min_top1_prob": 0.7,
+   "min_margin": 0.1,
+   "fit": {
+    "review_fraction": 0.07122325135739381,
+    "confident_error": 0.024759284731774415,
+    "errors_caught_by_review": 0.5909090909090909
+   },
+   "meets_target": false
+  },
+  {
+   "min_top1_prob": 0.7,
+   "min_margin": 0.2,
+   "fit": {
+    "review_fraction": 0.07122325135739381,
+    "confident_error": 0.024759284731774415,
+    "errors_caught_by_review": 0.5909090909090909
+   },
+   "meets_target": false
+  },
+  {
+   "min_top1_prob": 0.7,
+   "min_margin": 0.3,
+   "fit": {
+    "review_fraction": 0.07122325135739381,
+    "confident_error": 0.024759284731774415,
+    "errors_caught_by_review": 0.5909090909090909
+   },
+   "meets_target": false
+  },
+  {
+   "min_top1_prob": 0.7,
+   "min_margin": 0.5,
+   "fit": {
+    "review_fraction": 0.07729160012775471,
+    "confident_error": 0.02284527518172378,
+    "errors_caught_by_review": 0.625
+   },
+   "meets_target": false
+  },
+  {
+   "min_top1_prob": 0.8,
+   "min_margin": 0.0,
+   "fit": {
+    "review_fraction": 0.1047588629830725,
+    "confident_error": 0.01855155190866928,
+    "errors_caught_by_review": 0.7045454545454546
+   },
+   "meets_target": false
+  },
+  {
+   "min_top1_prob": 0.8,
+   "min_margin": 0.1,
+   "fit": {
+    "review_fraction": 0.1047588629830725,
+    "confident_error": 0.01855155190866928,
+    "errors_caught_by_review": 0.7045454545454546
+   },
+   "meets_target": false
+  },
+  {
+   "min_top1_prob": 0.8,
+   "min_margin": 0.2,
+   "fit": {
+    "review_fraction": 0.1047588629830725,
+    "confident_error": 0.01855155190866928,
+    "errors_caught_by_review": 0.7045454545454546
+   },
+   "meets_target": false
+  },
+  {
+   "min_top1_prob": 0.8,
+   "min_margin": 0.3,
+   "fit": {
+    "review_fraction": 0.1047588629830725,
+    "confident_error": 0.01855155190866928,
+    "errors_caught_by_review": 0.7045454545454546
+   },
+   "meets_target": false
+  },
+  {
+   "min_top1_prob": 0.8,
+   "min_margin": 0.5,
+   "fit": {
+    "review_fraction": 0.1047588629830725,
+    "confident_error": 0.01855155190866928,
+    "errors_caught_by_review": 0.7045454545454546
+   },
+   "meets_target": false
+  },
+  {
+   "min_top1_prob": 0.85,
+   "min_margin": 0.0,
+   "fit": {
+    "review_fraction": 0.12488022995847972,
+    "confident_error": 0.015328467153284672,
+    "errors_caught_by_review": 0.7613636363636364
+   },
+   "meets_target": false
+  },
+  {
+   "min_top1_prob": 0.85,
+   "min_margin": 0.1,
+   "fit": {
+    "review_fraction": 0.12488022995847972,
+    "confident_error": 0.015328467153284672,
+    "errors_caught_by_review": 0.7613636363636364
+   },
+   "meets_target": false
+  },
+  {
+   "min_top1_prob": 0.85,
+   "min_margin": 0.2,
+   "fit": {
+    "review_fraction": 0.12488022995847972,
+    "confident_error": 0.015328467153284672,
+    "errors_caught_by_review": 0.7613636363636364
+   },
+   "meets_target": false
+  },
+  {
+   "min_top1_prob": 0.85,
+   "min_margin": 0.3,
+   "fit": {
+    "review_fraction": 0.12488022995847972,
+    "confident_error": 0.015328467153284672,
+    "errors_caught_by_review": 0.7613636363636364
+   },
+   "meets_target": false
+  },
+  {
+   "min_top1_prob": 0.85,
+   "min_margin": 0.5,
+   "fit": {
+    "review_fraction": 0.12488022995847972,
+    "confident_error": 0.015328467153284672,
+    "errors_caught_by_review": 0.7613636363636364
+   },
+   "meets_target": false
+  },
+  {
+   "min_top1_prob": 0.9,
+   "min_margin": 0.0,
+   "fit": {
+    "review_fraction": 0.15075055892686043,
+    "confident_error": 0.010530274539300489,
+    "errors_caught_by_review": 0.8409090909090909
+   },
+   "meets_target": false
+  },
+  {
+   "min_top1_prob": 0.9,
+   "min_margin": 0.1,
+   "fit": {
+    "review_fraction": 0.15075055892686043,
+    "confident_error": 0.010530274539300489,
+    "errors_caught_by_review": 0.8409090909090909
+   },
+   "meets_target": false
+  },
+  {
+   "min_top1_prob": 0.9,
+   "min_margin": 0.2,
+   "fit": {
+    "review_fraction": 0.15075055892686043,
+    "confident_error": 0.010530274539300489,
+    "errors_caught_by_review": 0.8409090909090909
+   },
+   "meets_target": false
+  },
+  {
+   "min_top1_prob": 0.9,
+   "min_margin": 0.3,
+   "fit": {
+    "review_fraction": 0.15075055892686043,
+    "confident_error": 0.010530274539300489,
+    "errors_caught_by_review": 0.8409090909090909
+   },
+   "meets_target": false
+  },
+  {
+   "min_top1_prob": 0.9,
+   "min_margin": 0.5,
+   "fit": {
+    "review_fraction": 0.15075055892686043,
+    "confident_error": 0.010530274539300489,
+    "errors_caught_by_review": 0.8409090909090909
+   },
+   "meets_target": false
+  },
+  {
+   "min_top1_prob": 0.95,
+   "min_margin": 0.0,
+   "fit": {
+    "review_fraction": 0.19290961354199937,
+    "confident_error": 0.006331618519984171,
+    "errors_caught_by_review": 0.9090909090909091
+   },
+   "meets_target": false
+  },
+  {
+   "min_top1_prob": 0.95,
+   "min_margin": 0.1,
+   "fit": {
+    "review_fraction": 0.19290961354199937,
+    "confident_error": 0.006331618519984171,
+    "errors_caught_by_review": 0.9090909090909091
+   },
+   "meets_target": false
+  },
+  {
+   "min_top1_prob": 0.95,
+   "min_margin": 0.2,
+   "fit": {
+    "review_fraction": 0.19290961354199937,
+    "confident_error": 0.006331618519984171,
+    "errors_caught_by_review": 0.9090909090909091
+   },
+   "meets_target": false
+  },
+  {
+   "min_top1_prob": 0.95,
+   "min_margin": 0.3,
+   "fit": {
+    "review_fraction": 0.19290961354199937,
+    "confident_error": 0.006331618519984171,
+    "errors_caught_by_review": 0.9090909090909091
+   },
+   "meets_target": false
+  },
+  {
+   "min_top1_prob": 0.95,
+   "min_margin": 0.5,
+   "fit": {
+    "review_fraction": 0.19290961354199937,
+    "confident_error": 0.006331618519984171,
+    "errors_caught_by_review": 0.9090909090909091
+   },
+   "meets_target": false
+  },
+  {
+   "min_top1_prob": 0.97,
+   "min_margin": 0.0,
+   "fit": {
+    "review_fraction": 0.22612583839029063,
+    "confident_error": 0.004127115146512587,
+    "errors_caught_by_review": 0.9431818181818182
+   },
+   "meets_target": true
+  },
+  {
+   "min_top1_prob": 0.97,
+   "min_margin": 0.1,
+   "fit": {
+    "review_fraction": 0.22612583839029063,
+    "confident_error": 0.004127115146512587,
+    "errors_caught_by_review": 0.9431818181818182
+   },
+   "meets_target": true
+  },
+  {
+   "min_top1_prob": 0.97,
+   "min_margin": 0.2,
+   "fit": {
+    "review_fraction": 0.22612583839029063,
+    "confident_error": 0.004127115146512587,
+    "errors_caught_by_review": 0.9431818181818182
+   },
+   "meets_target": true
+  },
+  {
+   "min_top1_prob": 0.97,
+   "min_margin": 0.3,
+   "fit": {
+    "review_fraction": 0.22612583839029063,
+    "confident_error": 0.004127115146512587,
+    "errors_caught_by_review": 0.9431818181818182
+   },
+   "meets_target": true
+  },
+  {
+   "min_top1_prob": 0.97,
+   "min_margin": 0.5,
+   "fit": {
+    "review_fraction": 0.22612583839029063,
+    "confident_error": 0.004127115146512587,
+    "errors_caught_by_review": 0.9431818181818182
+   },
+   "meets_target": true
+  },
+  {
+   "min_top1_prob": 0.99,
+   "min_margin": 0.0,
+   "fit": {
+    "review_fraction": 0.3027786649632705,
+    "confident_error": 0.0018323408153916628,
+    "errors_caught_by_review": 0.9772727272727273
+   },
+   "meets_target": true
+  },
+  {
+   "min_top1_prob": 0.99,
+   "min_margin": 0.1,
+   "fit": {
+    "review_fraction": 0.3027786649632705,
+    "confident_error": 0.0018323408153916628,
+    "errors_caught_by_review": 0.9772727272727273
+   },
+   "meets_target": true
+  },
+  {
+   "min_top1_prob": 0.99,
+   "min_margin": 0.2,
+   "fit": {
+    "review_fraction": 0.3027786649632705,
+    "confident_error": 0.0018323408153916628,
+    "errors_caught_by_review": 0.9772727272727273
+   },
+   "meets_target": true
+  },
+  {
+   "min_top1_prob": 0.99,
+   "min_margin": 0.3,
+   "fit": {
+    "review_fraction": 0.3027786649632705,
+    "confident_error": 0.0018323408153916628,
+    "errors_caught_by_review": 0.9772727272727273
+   },
+   "meets_target": true
+  },
+  {
+   "min_top1_prob": 0.99,
+   "min_margin": 0.5,
+   "fit": {
+    "review_fraction": 0.3027786649632705,
+    "confident_error": 0.0018323408153916628,
+    "errors_caught_by_review": 0.9772727272727273
+   },
+   "meets_target": true
+  }
+ ],
+ "caveat": "val also chose the checkpoint; detector confidence not modelled; image-level split",
+ "disclaimer": "Research Use Only."
+}

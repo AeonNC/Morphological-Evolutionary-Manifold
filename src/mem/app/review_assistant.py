@@ -69,8 +69,19 @@ def review_reasons(probs: np.ndarray, names: Sequence[str], det_conf: float,
 
     ``probs`` are the calibrated class probabilities of a single cell (sum to 1).
     """
-    # TODO(Nikhil): implement the routing rule (5-10 lines). See the request in the chat.
-    raise NotImplementedError
+    p = np.asarray(probs, dtype=np.float64)
+    order = np.argsort(-p)
+    top, second = order[0], order[1] if len(order) > 1 else order[0]
+    reasons = []
+    if p[top] < policy.min_top1_prob:
+        reasons.append(f"low_confidence: top class {names[top]} at {p[top]:.2f} < {policy.min_top1_prob:.2f}")
+    if len(order) > 1 and p[top] - p[second] < policy.min_margin:
+        reasons.append(f"close_alternative: {names[second]} at {p[second]:.2f} vs {names[top]} at {p[top]:.2f}")
+    if det_conf < policy.min_det_conf:
+        reasons.append(f"weak_detection: detector confidence {det_conf:.2f} < {policy.min_det_conf:.2f}")
+    if names[top] in policy.always_review_labels:
+        reasons.append(f"always_review_class: {names[top]} is always shown to the reviewer")
+    return tuple(reasons)
 
 
 @dataclass(frozen=True)
