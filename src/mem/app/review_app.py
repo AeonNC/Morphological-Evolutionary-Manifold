@@ -30,7 +30,7 @@ from mem.app.review_assistant import (  # noqa: E402
 )
 
 
-def _args():
+def _args():  # noqa: D103
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", required=True)
     return ap.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
