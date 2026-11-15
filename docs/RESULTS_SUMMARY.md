@@ -38,6 +38,9 @@ All models are mildly over-confident. Temperature scaling, fitted on half of val
 ## Layer 10 — Biology-prior knowledge graph → `LAYER_10_REPORT.md`
 15 nodes, 11 edges, strict-validated: WHO-HAEM5 Table 7 entities and their defining alterations; HCL–BRAF V600E (Tiacci 2011); MLL23 labels. Two label→entity hypotheses are marked UNKNOWN/inferred. No image or label points to a mutation.
 
+## Layer 12 — Smear review assistant (RUO) → `LAYER_12_REVIEW_ASSISTANT.md`
+An assistant that proposes a label for each detected WBC, explains it (calibrated probability, runner-ups, nearest labelled training cells, plain-language review reasons), and routes uncertain cells to the reviewer, who makes every final call. Review rule chosen on one half of val for EfficientNet-B0 s42, reported on the other half (n = 3,120): 22.8 % of cells sent to review, 0.66 % error among auto-suggested cells, 91.2 % of classifier errors caught by the queue. These are single-cell images, not smear crops; the end-to-end detector→classifier path is less accurate in a smoke test (framing mismatch under study), and no joint smear-level evaluation exists yet.
+
 ## Not claimed
 Clinical diagnosis, MRD detection, genomic clonality, patient-level generalisation (no patient ids), external validation (no second partition-isolated dataset yet: C-NMC pending upload, MLL-Helmholtz blocked).
 
