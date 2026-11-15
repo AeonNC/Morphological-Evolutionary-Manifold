@@ -17,7 +17,7 @@ Only de-identified images. Do not upload patient images to personal Colab/Drive;
 2. **Review queue,** lowest confidence first. For each cell:
    - the crop, the suggested class and its calibrated probability;
    - the two runner-up classes ("alt: …");
-   - **Why review:** plain reasons, for example `close_alternative: promyelocyte at 0.41 vs myelocyte at 0.52` or `always_review_class: myeloblast is always shown to the reviewer`;
+   - **Why review:** plain reasons, for example `close_alternative: promyelocyte at 0.41 vs myelocyte at 0.52`, `always_review_class: myeloblast is always shown to the reviewer`, or `unfamiliar_appearance: closest reference cell similarity 0.88 < 0.91` (the cell looks unlike the training cells; on val such cells were wrong about 40 % of the time);
    - **Most similar reference cells:** the closest labelled cells from the training set, with thumbnails ("looks most like these confirmed cells");
    - **Your call:** pick the class, "not a WBC / artefact" or "cannot classify".
 3. **Confident suggestions:** collapsed by default; you can open and change any of them.
