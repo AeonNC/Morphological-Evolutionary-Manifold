@@ -77,6 +77,17 @@ The initial tight crop cost about 0.2 balanced accuracy. Caveat: on these single
 
 Accuracy rises with margin, but so does clipping, so on single-cell images the two cannot be separated: larger margins look better partly because they turn into the native image. **Decision:** the app uses margin **0.67**, the value that reproduces the training framing (measured, not tuned to accuracy). It is not validated on smear fields; that needs smears with WBC-subtype labels (open item 1 below).
 
+### Smoke test after the framing fix (same 5 images; margin 0.67; 5 nearest training reference cells)
+| True class | Suggestion | Routed | Nearest reference labels |
+|---|---|---|---|
+| basophil | basophil 1.00 | confident | 5/5 basophil |
+| lymphocyte | monocyte 0.40 | review (low confidence, close alternative) | 4/5 lymphocyte |
+| myeloblast | myeloblast 0.74 | review (low confidence; always-review class) | 2/5 myeloblast, 3/5 smudge cell |
+| neutrophil_segmented | neutrophil_segmented 1.00 | confident | 5/5 segmented |
+| promyelocyte_atypical | promyelocyte_atypical 1.00 | review (always-review class) | 5/5 atypical promyelocyte |
+
+Five images show the pieces work together; they are not an accuracy estimate. The lymphocyte case shows the intended behaviour: a wrong low-confidence suggestion is queued, and the reference cells point the reviewer to the likely answer.
+
 ## What is still needed before anyone relies on it
 1. Joint detector→classifier evaluation on smear fields with expert WBC labels (TXL-PBC has WBC boxes but no WBC subtypes, so this needs a dataset with both, or local expert annotation).
 2. Re-run threshold selection for the Layer 11 val-selected model, once selection exists.
