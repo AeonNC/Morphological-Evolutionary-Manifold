@@ -174,13 +174,14 @@ class SmearReviewPipeline:
     every report; loading fails closed if a hash or file is missing."""
 
     def __init__(self, detector_weights: Path, classifier_run_dir: Path, calibration_json: Path,
-                 policy: ReviewPolicy, device: Optional[str] = None, det_conf: float = 0.25) -> None:
+                 policy: ReviewPolicy, device: Optional[str] = None, det_conf: float = 0.25,
+                 crop_margin: float = 0.15) -> None:
         import torch
 
         from mem.models.wrapper import MEMRepresentationModel
         from mem.training.checkpointing import CheckpointManager
 
-        self.policy, self.det_conf = policy, det_conf
+        self.policy, self.det_conf, self.crop_margin = policy, det_conf, crop_margin
         self.device = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
         detector_weights, run_dir = Path(detector_weights), Path(classifier_run_dir)
         for p in (detector_weights, run_dir / "run_manifest.json", run_dir / "label_mapping.json",
@@ -222,33 +223,41 @@ class SmearReviewPipeline:
             "classifier_commit": man.get("git", {}).get("commit"),
             "temperature_from_val": self.temperature,
             "classes": list(self.names),
+            "crop_margin": crop_margin,
         }
+
+    def classify(self, images) -> np.ndarray:
+        """Calibrated class probabilities for a list of PIL images, preprocessed exactly like the
+        training cache (PIL bilinear resize to a square, ImageNet normalisation)."""
+        import torch
+        from PIL import Image
+
+        arr = np.stack([np.asarray(im.convert("RGB").resize((self.size, self.size), Image.BILINEAR)) for im in images])
+        x = torch.from_numpy(arr).permute(0, 3, 1, 2).float().div(255.0)
+        m = torch.tensor([0.485, 0.456, 0.406])[None, :, None, None]
+        s = torch.tensor([0.229, 0.224, 0.225])[None, :, None, None]
+        with torch.no_grad():
+            logits = self.model(((x - m) / s).to(self.device)).logits["cell_type"].float().cpu().numpy()
+        return softmax_t(logits, self.temperature)
+
+    def detect(self, img):
+        res = self.detector.predict(img, conf=self.det_conf, verbose=False)[0]
+        return [(b.xyxy[0].tolist(), float(b.conf[0])) for b in res.boxes if int(b.cls[0]) == self.wbc_class]
 
     def analyse(self, image_bytes: bytes) -> Tuple[Dict[str, Any], List[CellCall]]:
         import io
 
-        import torch
         from PIL import Image
 
         try:
             img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
         except Exception as e:  # noqa: BLE001 - surfaced to the user, never swallowed
             raise ReviewAssistantError(f"cannot decode image: {e}") from e
-        res = self.detector.predict(img, conf=self.det_conf, verbose=False)[0]
-        boxes = res.boxes
-        dets = [(b.xyxy[0].tolist(), float(b.conf[0])) for b in boxes if int(b.cls[0]) == self.wbc_class]
+        dets = self.detect(img)
         calls: List[CellCall] = []
         if dets:
-            crops = []
-            for bbox, _ in dets:
-                l, t, r, b = square_crop_box(bbox, img.width, img.height)
-                crops.append(np.asarray(img.crop((l, t, r, b)).resize((self.size, self.size), Image.BILINEAR)))
-            x = torch.from_numpy(np.stack(crops)).permute(0, 3, 1, 2).float().div(255.0)
-            m = torch.tensor([0.485, 0.456, 0.406])[None, :, None, None]
-            s = torch.tensor([0.229, 0.224, 0.225])[None, :, None, None]
-            with torch.no_grad():
-                logits = self.model(((x - m) / s).to(self.device)).logits["cell_type"].float().cpu().numpy()
-            probs = softmax_t(logits, self.temperature)
+            crops = [img.crop(square_crop_box(bbox, img.width, img.height, self.crop_margin)) for bbox, _ in dets]
+            probs = self.classify(crops)
             calls = [make_call(i, bbox, dc, probs[i], self.names, self.policy) for i, (bbox, dc) in enumerate(dets)]
         report = build_report(calls, image_sha256=sha256_bytes(image_bytes), provenance=self.provenance,
                               policy=self.policy)
