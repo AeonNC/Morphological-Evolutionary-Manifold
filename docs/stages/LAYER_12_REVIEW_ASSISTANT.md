@@ -45,7 +45,22 @@ Per class, maturation stages almost all go to review (metamyelocyte 36/36, myelo
 Limits of these numbers: these are single-cell MLL23 images, not detector crops from smears; val also chose the checkpoint; image-level split (no patient ids); the reviewer's own accuracy is not modelled. They describe the classifier's routing, not the whole assistant on real smears.
 
 ## Wiring smoke test (2026-11-15, CPU, 5 MLL23 val images)
-All five images: detector found exactly one WBC; classifier, temperature and routing ran; reports written. All five went to review, and two were misclassified on the detector crop (true lymphocyte → promyelocyte 0.79; true atypical promyelocyte → promyelocyte 0.42), whereas the same model classifies native val images at 0.943 accuracy. Most likely cause: the crop (box + 15% margin) frames the cell much tighter than the training images do. The crop framing study (`scripts/crop_framing_study.py`) measures this on a class-balanced val sample and chooses the margin on one half; result: **PENDING**.
+All five images: detector found exactly one WBC; classifier, temperature and routing ran; reports written. All five went to review, and two were misclassified on the detector crop (true lymphocyte → promyelocyte 0.79; true atypical promyelocyte → promyelocyte 0.42), whereas the same model classifies native val images at 0.943 accuracy. Most likely cause: the crop (box + 15% margin) frames the cell much tighter than the training images do. The crop framing study (`scripts/crop_framing_study.py`) measured this on a class-balanced val sample.
+
+### Crop framing study v1 (345 MLL23 val images, 20 per class where available; output `MyDrive/MEM/runs/layer12/crop_framing_study_effb0_s42.json`)
+- Detector found exactly one WBC in 85.8 % of images, none in 0.3 % (the rest: extra partial cells at the edge; the most confident box is used).
+- The WBC box spans a median **0.60** of the MLL23 image side, which is how training images frame a cell.
+- Balanced accuracy by crop margin (half A, used to choose) and held-out half B:
+
+| Crop | Half A | Half B |
+|---|---|---|
+| box + 15 % (initial setting) | 0.629 | **0.594** |
+| box + 50 % | 0.818 | — |
+| box + 100 % | 0.886 | — |
+| box + 150 % (chosen on A) | 0.892 | 0.811 |
+| native image (training framing) | 0.892 | 0.800 |
+
+The initial tight crop cost about 0.2 balanced accuracy. Caveat: on these single-cell images, margins ≥ 1.0 mostly hit the image edge and become "the whole image", so the chosen 1.5 is not a framing that can be transferred to smears. v2 measures clipping per margin and the margin matched to the training framing (≈ 1/0.60 − 1 ≈ 0.67).
 
 ## What is still needed before anyone relies on it
 1. Joint detector→classifier evaluation on smear fields with expert WBC labels (TXL-PBC has WBC boxes but no WBC subtypes, so this needs a dataset with both, or local expert annotation).
