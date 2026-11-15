@@ -20,3 +20,6 @@ crop_margin: 0.67
 min_det_conf: 0.5
 # 0 disables the neighbour check; a value must be chosen on val before use.
 min_neighbour_agreement: 0.0
+# 1st percentile of val nearest-reference cosine similarity (runs/layer12/reference_similarity_effb0_s42.json):
+# the 63/6,251 val cells below it had 39.7 % classifier error vs 5.4 % above. Same checkpoint only.
+min_reference_similarity: 0.912

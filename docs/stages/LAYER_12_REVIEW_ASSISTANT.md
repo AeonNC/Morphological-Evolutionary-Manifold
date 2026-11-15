@@ -44,6 +44,9 @@ Per class, maturation stages almost all go to review (metamyelocyte 36/36, myelo
 
 Limits of these numbers: these are single-cell MLL23 images, not detector crops from smears; val also chose the checkpoint; image-level split (no patient ids); the reviewer's own accuracy is not modelled. They describe the classifier's routing, not the whole assistant on real smears.
 
+### "Unfamiliar appearance" check (EfficientNet-B0 s42; `runs/layer12/reference_similarity_effb0_s42.json`)
+For every val cell, cosine similarity (classifier embedding) to its nearest training-partition reference cell. Cut-off = 1st percentile of val similarities = **0.912**. The 63 of 6,251 val cells below it had **39.7 %** classifier error, against **5.4 %** for the rest, so low similarity does concentrate errors. In the app such cells go to review with the reason `unfamiliar_appearance`. Untested on genuinely new appearances (other stain, scanner or magnification), which is where it would matter most.
+
 ## Wiring smoke test (2026-11-15, CPU, 5 MLL23 val images)
 All five images: detector found exactly one WBC; classifier, temperature and routing ran; reports written. All five went to review, and two were misclassified on the detector crop (true lymphocyte → promyelocyte 0.79; true atypical promyelocyte → promyelocyte 0.42), whereas the same model classifies native val images at 0.943 accuracy. Most likely cause: the crop (box + 15% margin) frames the cell much tighter than the training images do. The crop framing study (`scripts/crop_framing_study.py`) measured this on a class-balanced val sample.
 
