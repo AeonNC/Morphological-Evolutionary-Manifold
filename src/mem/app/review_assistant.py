@@ -55,10 +55,12 @@ class ReviewPolicy:
     min_det_conf: float = 0.50
     always_review_labels: frozenset = field(default_factory=frozenset)
     min_neighbour_agreement: float = 0.0
+    min_reference_similarity: float = 0.0
     source: str = "UNSET: choose thresholds on val and record the evidence here"
 
     def __post_init__(self) -> None:
-        for name in ("min_top1_prob", "min_margin", "min_det_conf", "min_neighbour_agreement"):
+        for name in ("min_top1_prob", "min_margin", "min_det_conf", "min_neighbour_agreement",
+                     "min_reference_similarity"):
             v = getattr(self, name)
             if not 0.0 <= v <= 1.0:
                 raise ValueError(f"{name} must be in [0, 1], got {v}")
@@ -147,6 +149,11 @@ def make_call(i: int, bbox: Sequence[float], det_conf: float, probs: np.ndarray,
             maj = max({n[1] for n in neighbours}, key=lambda l: sum(n[1] == l for n in neighbours))
             reasons += (f"neighbours_disagree: only {agree:.0%} of the {len(neighbours)} most similar reference "
                         f"cells are {label}; most are {maj}",)
+    if neighbours and policy.min_reference_similarity > 0:
+        best = max(n[2] for n in neighbours)
+        if best < policy.min_reference_similarity:
+            reasons += (f"unfamiliar_appearance: closest reference cell similarity {best:.2f} < "
+                        f"{policy.min_reference_similarity:.2f} (unlike the training cells)",)
     return CellCall(i, tuple(float(v) for v in bbox), float(det_conf), label,
                     float(probs[order[0]]), top3, reasons, tuple(neighbours))
 

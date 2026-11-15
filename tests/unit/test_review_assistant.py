@@ -123,3 +123,12 @@ def test_neighbour_disagreement_sends_confident_cell_to_review():
     assert c.needs_review and "neighbours_disagree" in c.review[-1]
     c2 = make_call(0, (0, 0, 5, 5), 0.9, np.array([0.97, 0.01, 0.01, 0.01]), NAMES, ReviewPolicy(), nb)
     assert not c2.needs_review
+
+
+@needs_rule
+def test_unfamiliar_cell_is_flagged():
+    from mem.app.review_assistant import make_call
+    pol = ReviewPolicy(min_reference_similarity=0.8)
+    nb = [("r1", "lymphocyte", 0.55), ("r2", "lymphocyte", 0.50)]
+    c = make_call(0, (0, 0, 5, 5), 0.9, np.array([0.97, 0.01, 0.01, 0.01]), NAMES, pol, nb)
+    assert c.needs_review and c.review[-1].startswith("unfamiliar_appearance")

@@ -46,17 +46,19 @@ def load_config(path: str) -> dict:
 
 
 def policy_from_json(path: str, always_review: list, min_neighbour_agreement: float = 0.0,
-                     min_det_conf: float = 0.5) -> ReviewPolicy:
+                     min_det_conf: float = 0.5, min_reference_similarity: float = 0.0) -> ReviewPolicy:
     d = json.loads(Path(path).read_text())
     return ReviewPolicy(min_top1_prob=d["chosen"]["min_top1_prob"], min_margin=d["chosen"]["min_margin"],
                         min_det_conf=min_det_conf, always_review_labels=frozenset(always_review),
                         min_neighbour_agreement=min_neighbour_agreement,
+                        min_reference_similarity=min_reference_similarity,
                         source=f"{path} (chosen on val calib_fit half; run {d['run_id']})")
 
 
 def build_pipeline(cfg: dict) -> SmearReviewPipeline:
     pol = policy_from_json(cfg["review_policy_json"], cfg.get("always_review_labels", []),
-                           float(cfg.get("min_neighbour_agreement", 0.0)), float(cfg.get("min_det_conf", 0.5)))
+                           float(cfg.get("min_neighbour_agreement", 0.0)), float(cfg.get("min_det_conf", 0.5)),
+                           float(cfg.get("min_reference_similarity", 0.0)))
     ref = cfg.get("reference_outputs")
     return SmearReviewPipeline(Path(cfg["detector_weights"]), Path(cfg["classifier_run_dir"]),
                                Path(cfg["calibration_json"]), pol, device=cfg.get("device"),
