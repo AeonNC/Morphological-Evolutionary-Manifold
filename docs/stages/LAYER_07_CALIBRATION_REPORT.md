@@ -16,6 +16,7 @@
 | `mll23_efficientnet_b0_s42` | 1.230 | 0.0187 → 0.0080 | 0.1813 → 0.1745 |
 | `mll23_vit_small_s42` | 1.245 | 0.0253 → 0.0086 | 0.2313 → 0.2215 |
 | `mll23_vit_small_gla_s42` | 1.302 | 0.0286 → 0.0136 | 0.2116 → 0.1935 |
+| `mll23_vit_small_gla_supcon_s42` | 1.262 | 0.023 → 0.0082 | 0.1841 → 0.1734 |
 
 ## Reading
 - All three models are mildly **over-confident** (T > 1 softens the probabilities). Temperature scaling more than halves ECE on held-out val images for each.
@@ -23,4 +24,6 @@
 - Global ECE is dominated by the frequent classes; the rare and maturation-stage classes, where errors concentrate, are not separately calibrated here. No CIs yet.
 
 ## Not done yet
-Per-class/classwise ECE, bootstrap CIs over images, GLA/SupCon runs, cross-dataset calibration (needs a second partition-isolated dataset).
+Per-class/classwise ECE, bootstrap CIs over images, cross-dataset calibration (needs a second partition-isolated dataset).
+
+Note: the SupCon row comes from a CPU (fp32) dump made 2026-11-15; the CPU dump route was checked first by reproducing EfficientNet-B0 s42 val accuracy exactly (0 differing predictions). Values printed by `run_calibration.py` at 2–4 significant digits.
