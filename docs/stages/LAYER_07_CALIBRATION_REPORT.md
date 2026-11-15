@@ -17,6 +17,7 @@
 | `mll23_vit_small_s42` | 1.245 | 0.0253 → 0.0086 | 0.2313 → 0.2215 |
 | `mll23_vit_small_gla_s42` | 1.302 | 0.0286 → 0.0136 | 0.2116 → 0.1935 |
 | `mll23_vit_small_gla_supcon_s42` | 1.262 | 0.023 → 0.0082 | 0.1841 → 0.1734 |
+| `mll23_efficientnet_b0_s43` (seed) | 1.320 | 0.026 → 0.0151 | 0.2028 → 0.1854 |
 
 ## Reading
 - All three models are mildly **over-confident** (T > 1 softens the probabilities). Temperature scaling more than halves ECE on held-out val images for each.

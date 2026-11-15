@@ -60,6 +60,8 @@ Reading: fine-tuning adds +0.13 (ResNet-50) to +0.21 (EfficientNet-B0) balanced 
 | ResNet-50 | 0.927 [0.921, 0.933] | 0.795 [0.778, 0.811] | 0.813 [0.796, 0.826] |
 | EfficientNet-B0 | 0.943 [0.938, 0.948] | 0.856 [0.830, 0.886] | 0.866 [0.831, 0.890] |
 | ViT-S/16 | 0.928 [0.922, 0.933] | 0.789 [0.773, 0.804] | 0.802 [0.787, 0.816] |
+| ViT-S+GLA | 0.946 [0.940, 0.951] | 0.845 [0.823, 0.872] | 0.859 [0.831, 0.886] |
+| ViT-S+GLA+SupCon | 0.949 [0.944, 0.954] | 0.844 [0.821, 0.869] | 0.861 [0.834, 0.887] |
 
 Paired differences on the same resampled images:
 - EfficientNet-B0 − ResNet-50: bal-acc **+0.061 [0.035, 0.090]**, macro-F1 +0.053 [0.018, 0.078]; 0 of 2,000 draws ≤ 0.
@@ -68,6 +70,7 @@ Paired differences on the same resampled images:
 
 - ViT-S+GLA − ViT-S: bal-acc **+0.056 [0.036, 0.082]**, macro-F1 +0.057 [0.029, 0.084]; 0 of 2,000 draws ≤ 0. ViT-S+GLA: bal-acc 0.845 [0.823, 0.872].
 - EfficientNet-B0 − ViT-S+GLA: bal-acc +0.011 [−0.008, 0.036]; accuracy −0.003 [−0.009, 0.003]. **Not distinguishable.**
+- ViT-S+GLA+SupCon − ViT-S+GLA: bal-acc **−0.001 [−0.034, 0.030]** (53 % of draws ≤ 0), macro-F1 +0.002 [−0.035, 0.042], accuracy +0.003 [−0.002, 0.008]. **No measurable benefit from SupCon** at this budget (λ 0.5, τ 0.07, ≤15 epochs, one seed). (`MyDrive/MEM/runs/layer07/bootstrap_ci_ladder.json`, 2,000 class-stratified paired resamples; SupCon outputs from a CPU fp32 dump checked against GPU reproduction.)
 
 Image-level intervals ignore patient/slide clustering (no ids in MLL23), so they are optimistic. Single training seed: seed-to-seed variance is not included and could be comparable to these gaps.
 

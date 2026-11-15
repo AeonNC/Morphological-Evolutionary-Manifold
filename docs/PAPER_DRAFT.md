@@ -59,13 +59,14 @@ Val mAP@0.5:0.95 0.869; **locked test 0.878** (mAP@0.5 0.989; WBC recall 1.000).
 | EfficientNet-B0 | 0.856 [0.830, 0.886] | 0.866 [0.831, 0.890] | 0.943 |
 | ViT-S/16 | 0.789 [0.773, 0.804] | 0.802 [0.787, 0.816] | 0.928 |
 | ViT-S/16 + GLA | 0.845 [0.823, 0.872] | 0.859 [0.831, 0.886] | 0.946 |
-| ViT-S/16 + GLA + SupCon | 0.844 (CI pending) | 0.861 | 0.949 |
+| ViT-S/16 + GLA + SupCon | 0.844 [0.821, 0.869] | 0.861 [0.834, 0.887] | 0.949 |
 
 Paired differences in balanced accuracy:
 - GLA − ViT-S +0.056 [0.036, 0.082].
 - EfficientNet-B0 − ResNet-50 +0.061 [0.035, 0.090].
 - EfficientNet-B0 − ViT-S+GLA +0.011 [−0.008, 0.036] (not distinguishable).
 - ResNet-50 − ViT-S +0.007 [−0.007, 0.020] (not distinguishable).
+- SupCon − (ViT-S+GLA) −0.001 [−0.034, 0.030] (no measurable benefit).
 
 Errors concentrate on the granulocyte maturation continuum and on classes with < 30 val images.
 

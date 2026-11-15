@@ -17,7 +17,7 @@ YOLO11s WBC/RBC/platelet localisation on a leakage-audited, near-duplicate-adjud
 | ViT-S + GLA | 0.845 [0.823, 0.872] | 0.859 [0.831, 0.886] | 0.946 |
 | ViT-S + GLA + SupCon | 0.844 | 0.861 | 0.949 |
 
-- EfficientNet-B0 beats ResNet-50 by +0.061 [0.035, 0.090] and ViT-S by +0.068 [0.042, 0.096] balanced accuracy (paired bootstrap). ResNet-50 and ViT-S are not distinguishable. GLA adds +0.056 [0.036, 0.082] to ViT-S; EfficientNet-B0 vs ViT-S+GLA is a tie (+0.011 [−0.008, 0.036]).
+- EfficientNet-B0 beats ResNet-50 by +0.061 [0.035, 0.090] and ViT-S by +0.068 [0.042, 0.096] balanced accuracy (paired bootstrap). ResNet-50 and ViT-S are not distinguishable. GLA adds +0.056 [0.036, 0.082] to ViT-S; EfficientNet-B0 vs ViT-S+GLA is a tie (+0.011 [−0.008, 0.036]). Adding SupCon to ViT-S+GLA changes nothing measurable: −0.001 [−0.034, 0.030].
 - Errors concentrate on the granulocyte maturation continuum (top confusions: myelocyte → promyelocyte, LGL → lymphocyte, segmented ↔ band; some made with confidence ≥ 0.9) (myelocyte, metamyelocyte, band) and rare classes (reactive lymphocyte n = 5, neoplastic n = 27).
 - CIs are image-level and single-seed. Seed 43 for EfficientNet-B0 matches seed 42 (val bal-acc 0.855 vs 0.856, acc 0.943 vs 0.943, macro-F1 0.850 vs 0.866); ResNet-50 s43 and both s44 runs are still to run (GPU quota).
 
@@ -45,4 +45,4 @@ An assistant that proposes a label for each detected WBC, explains it (calibrate
 Clinical diagnosis, MRD detection, genomic clonality, patient-level generalisation (no patient ids), external validation (no second partition-isolated dataset yet: C-NMC pending upload, MLL-Helmholtz blocked).
 
 ## Remaining before Layer 11 (locked test evaluation)
-GLA/SupCon results; seed variance; choosing the reported model on val only; then one logged test evaluation per reported model; a second dataset for any external-validation claim.
+Seed variance (ResNet-50 s43, both s44); choosing the reported model on val only; then one logged test evaluation per reported model; a second dataset for any external-validation claim.
