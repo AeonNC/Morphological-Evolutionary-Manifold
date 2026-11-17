@@ -43,6 +43,21 @@ pred-entropy 0.970, dispersion 0.963, H0 entropy 0.964, H1 entropy 0.933, total 
 - Q4: H0/H1 entropy and total persistence again ρ = 0.866 with bag size (perfect separation).
 - Reading: with these weaker embeddings (ResNet-50 val balanced accuracy 0.795 vs 0.856), classify-then-count is less accurate and topology adds **+0.018 R²**, against +0.002 for EfficientNet-B0. Topology may carry information the classifier's labels miss when the classifier is weaker. Paired per-fold gain (same 5 folds): ResNet-50 **+0.005, +0.035, +0.024, +0.008, +0.018 (5/5 positive)**; EfficientNet-B0 +0.005, −0.002, +0.004, +0.005, −0.001 (mixed). Topology therefore adds a small but consistent amount of diversity information when the classifier embedding is weaker, and essentially none when it is stronger. One seed, one dataset, raw (size-confounded) descriptors; five folds give limited evidence (5/5 same sign, one-sided sign-test p = 0.03).
 
+**Update 2026-11-17 (9 embeddings, `scripts/summarize_layer08.py`):** the earlier reading, that topology helps mainly when the classifier is weaker, is **not supported**. ViT-S+GLA (val 0.845, about as accurate as EfficientNet-B0) gains +0.021 with 5/5 positive folds; EfficientNet-B0 gains only +0.001 to +0.002 on all three seeds; ResNet-50 seeds 43/44 (val ~0.85) still gain +0.006 to +0.007 with 5/5 folds. The gain depends on the embedding architecture (EfficientNet ≈ none; ResNet small; ViT larger), not on classification accuracy, and it survives fixing bag size. It stays small in absolute terms (≤ 0.026 R² on top of ≥ 0.93).
+
+| Embedding (run) | Val bal. acc | CV R² classify-then-count + dispersion | + topology | Gain (folds positive) | Gain, fixed n = 100 |
+|---|---|---|---|---|---|
+| EfficientNet-B0 s42 | 0.856 | 0.976 | 0.978 | +0.002 (3/5) | +0.003 |
+| EfficientNet-B0 s43 | 0.855 | 0.955 | 0.956 | +0.001 (3/5) | +0.005 |
+| EfficientNet-B0 s44 | 0.828 | 0.973 | 0.975 | +0.002 (4/5) | +0.004 |
+| ResNet-50 s42 | 0.795 | 0.956 | 0.974 | +0.018 (5/5) | +0.019 |
+| ResNet-50 s43 | 0.852 | 0.969 | 0.975 | +0.007 (5/5) | +0.007 |
+| ResNet-50 s44 | 0.849 | 0.978 | 0.984 | +0.006 (5/5) | +0.008 |
+| ViT-S s42 | 0.789 | 0.932 | 0.955 | +0.022 (5/5) | +0.022 |
+| ViT-S + GLA s42 | 0.845 | 0.959 | 0.981 | +0.021 (5/5) | +0.026 |
+| ViT-S + GLA + SupCon s42 | 0.844 | 0.973 | 0.985 | +0.012 (5/5) | +0.014 |
+
+
 ## 6. EXPLORATORY POST-HOC: fixed bag size (n = 100), EfficientNet-B0 (`c92916b`, not pre-registered)
 Every bag subsampled to 100 cells before any descriptor is computed.
 - Residual ρ with original bag size: all |ρ| ≤ 0.05, so the size confound is removed.

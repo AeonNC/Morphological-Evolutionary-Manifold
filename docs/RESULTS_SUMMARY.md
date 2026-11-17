@@ -27,7 +27,8 @@ All models are mildly over-confident. Temperature scaling, fitted on half of val
 
 ## Layer 08 — Population topology (synthetic bags) → `LAYER_08_PLAN.md`, `LAYER_08_REPORT.md`
 - Pre-registered: on EfficientNet-B0 embeddings, persistent-homology descriptors add +0.002 CV R² over classify-then-count (0.976 → 0.978). H0/H1/total persistence perfectly separate bag sizes (ρ = 0.866, the maximum attainable), so their raw values mainly measure cell count. **Negative result.**
-- On ResNet-50 embeddings topology adds +0.018 (0.956 → 0.974), positive in 5/5 paired folds, and +0.019 with bag size fixed. Topology adds information when the classifier embedding is weaker.
+- On ResNet-50 embeddings topology adds +0.018 (0.956 → 0.974), positive in 5/5 paired folds, and +0.019 with bag size fixed.
+- **Across 9 embeddings (all seeds and ViT variants):** the topology gain depends on the embedding architecture, not on classification accuracy: EfficientNet-B0 +0.001 to +0.002 (3 seeds), ResNet-50 +0.006 to +0.018 (5/5 folds on every seed), ViT variants +0.012 to +0.022 (5/5 folds), including ViT-S+GLA at val 0.845. The earlier "weaker classifier" reading is withdrawn. Gains stay small (≤ 0.026 R²). Table: `LAYER_08_REPORT.md`.
 - Exploratory, with bag size fixed at 100: the size confound is removed and topology tracks diversity (H1 entropy ρ = −0.89), but it stays redundant with classify-then-count (+0.003).
 
 ## Layer 09 — Simulated rare-cell screening → `LAYER_09_PLAN.md`, `LAYER_09_REPORT.md`
