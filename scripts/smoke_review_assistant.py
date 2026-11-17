@@ -20,9 +20,21 @@ from mem.app.review_assistant import square_crop_box  # noqa: E402
 ap = argparse.ArgumentParser()
 ap.add_argument("--config", required=True)
 ap.add_argument("--out", default="/content/review_smoke")
-ap.add_argument("images", nargs="+")
+ap.add_argument("images", nargs="*")
+ap.add_argument("--val-sample", type=int, default=0, help="add N val images, one per class (never test)")
 a = ap.parse_args()
 cfg = load_config(a.config)
+if a.val_sample:
+    from mem.detection.membership_lock import MembershipLock
+    lock = MembershipLock.load(Path(cfg["lock_path"]))
+    lock.verify(require_approval=True)
+    seen = {}
+    for rid in lock.ids("val"):
+        m = lock.members[rid]
+        if m["label"] not in seen:
+            seen[m["label"]] = str(Path(cfg["data_root"]) / m["member"].split("::", 1)[-1])
+    a.images += [seen[k] for k in sorted(seen)][:a.val_sample]
+    print("val sample:", [Path(x).parent.name + "/" + Path(x).name for x in a.images])
 pipe = build_pipeline(cfg)
 track = load_track_record(cfg, pipe)
 print('track record:', 'loaded' if track else 'NOT CONFIGURED')
