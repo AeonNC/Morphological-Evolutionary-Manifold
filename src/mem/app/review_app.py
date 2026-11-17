@@ -21,6 +21,15 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from mem.app.explain import (  # noqa: E402
+    CHECKLIST_STATUS,
+    MORPHOLOGY_CHECKLIST,
+    TEST_SUMMARY,
+    TrackRecord,
+    explain_call,
+    render_html_report,
+    summarize_image,
+)
 from mem.app.review_assistant import (  # noqa: E402
     DISCLAIMER,
     ReviewPolicy,
@@ -78,6 +87,20 @@ def reference_paths(cfg: dict) -> dict:
     return {str(i): p for i, p in zip(ds.ids, ds.paths)}
 
 
+def load_track_record(cfg: dict, pipe: SmearReviewPipeline):
+    """Validation track record for the classifier in use; refuses one built from another checkpoint."""
+    p = cfg.get("track_record_json")
+    if not p:
+        return None
+    return TrackRecord.load(Path(p), expect_checkpoint_sha256=pipe.provenance["classifier_checkpoint_sha256"])
+
+
+def png_bytes(im) -> bytes:
+    buf = io.BytesIO()
+    im.save(buf, format="PNG")
+    return buf.getvalue()
+
+
 def annotate(img, calls):
     from PIL import ImageDraw
     out = img.copy()
@@ -106,6 +129,12 @@ def main():
         return reference_paths(cfg)
 
     pipe = get_pipeline()
+
+    @st.cache_resource
+    def get_track():
+        return load_track_record(cfg, pipe)
+
+    track = get_track()
     with st.sidebar:
         st.header("Models in use")
         st.json(pipe.provenance, expanded=False)
@@ -116,6 +145,10 @@ def main():
                     f"- detector confidence < **{p.min_det_conf}** → review\n"
                     f"- always reviewed: {', '.join(sorted(p.always_review_labels)) or 'none'}")
         st.caption(p.source)
+        st.header("How this model performed")
+        st.markdown("\n".join(f"- {k.replace('_', ' ')}: **{v}**" for k, v in TEST_SUMMARY.items()))
+        st.caption("Locked internal test, evaluated once. Track records shown per cell come from validation cells."
+                   if track else "No track record configured: per-cell validation evidence is unavailable.")
 
     up = st.file_uploader("Blood-smear field image (no patient identifiers in file name or image)",
                           type=["png", "jpg", "jpeg", "tif", "tiff", "bmp"])
@@ -125,7 +158,12 @@ def main():
     raw = up.getvalue()
     report, calls = pipe.analyse(raw)
     img = Image.open(io.BytesIO(raw)).convert("RGB")
+    expl = [explain_call(c, track) for c in calls]
+    summary = summarize_image(calls)
+    margin = pipe.crop_margin  # show the reviewer exactly the crop the model classified
+    crops = [img.crop(square_crop_box(c.bbox_xyxy, img.width, img.height, margin)) for c in calls]
     st.subheader(f"{len(calls)} WBCs detected · {report['differential_provisional']['n_needs_review']} need your review")
+    st.info(summary)
     c1, c2 = st.columns([3, 2])
     c1.image(annotate(img, calls), caption="green = confident suggestion, amber = needs review", use_container_width=True)
 
@@ -137,12 +175,26 @@ def main():
     st.markdown("### Review queue (lowest confidence first)")
     for idx in report["review_queue_order"]:
         c = calls[idx]
-        l, t, r, b = square_crop_box(c.bbox_xyxy, img.width, img.height)
+        x = expl[idx]
         a, bcol, ccol = st.columns([1, 2, 2])
-        a.image(img.crop((l, t, r, b)), width=160, caption=f"cell {idx}")
+        a.image(crops[idx], width=160, caption=f"cell {idx} (model's crop)")
         bcol.markdown(f"**Suggestion: {c.label}** ({c.prob:.0%})  \n"
                       + "  \n".join(f"alt: {n} ({q:.0%})" for n, q in c.top3[1:]))
-        bcol.markdown("**Why review:**  \n" + "  \n".join(f"- {r_}" for r_ in c.review))
+        bcol.markdown(x["plain_language"])
+        with bcol.expander("What to check under the microscope"):
+            st.markdown(f"**If {c.label}:**\n" + "\n".join(f"- {f}" for f in x["check_for_suggestion"]))
+            alt = x["check_for_main_alternative"]
+            if alt and alt["features"]:
+                st.markdown(f"**If {alt['label']} (main alternative):**\n" + "\n".join(f"- {f}" for f in alt["features"]))
+            st.caption(CHECKLIST_STATUS)
+        if "track_record" in x:
+            with bcol.expander(f"Track record of '{c.label}' suggestions on validation"):
+                tr = track.by_pred[c.label]
+                st.dataframe([{"confidence": b["band"], "cells": b["n"],
+                               "correct": ("n/a" if b["accuracy"] is None else f"{b['accuracy']:.0%}")}
+                              for b in tr["by_confidence"]], use_container_width=True, hide_index=True)
+                if tr["when_wrong_actually"]:
+                    st.caption("When wrong, actually: " + ", ".join(f"{w['label']} ({w['n']})" for w in tr["when_wrong_actually"]))
         if c.neighbours:
             paths = ref_paths()
             bcol.caption("Most similar reference (training) cells: "
@@ -160,9 +212,12 @@ def main():
             if c.needs_review:
                 continue
             opts = pipe.names + ["not a WBC / artefact", "cannot classify"]
-            dec[c.cell_index] = st.selectbox(f"cell {c.cell_index}: suggested {c.label} ({c.prob:.0%})", opts,
+            k1, k2 = st.columns([1, 4])
+            k1.image(crops[c.cell_index], width=96)
+            dec[c.cell_index] = k2.selectbox(f"cell {c.cell_index}: suggested {c.label} ({c.prob:.0%})", opts,
                                              index=opts.index(dec[c.cell_index]) if dec[c.cell_index] in opts else 0,
                                              key=f"ok{c.cell_index}")
+            k2.caption(expl[c.cell_index]["plain_language"])
 
     pending = [i for i, v in dec.items() if v is None]
     c2.markdown("### Provisional differential")
@@ -176,11 +231,17 @@ def main():
     c2.markdown("### Reviewer-confirmed differential")
     c2.dataframe([{"label": k, "count": n} for k, n in sorted(final.items(), key=lambda kv: -kv[1])],
                  use_container_width=True)
-    export = {**report, "reviewer_decisions": {str(k): v for k, v in dec.items()},
+    export = {**report, "explanations": expl, "image_summary": summary,
+              "reviewer_decisions": {str(k): v for k, v in dec.items()},
               "reviewer_changed": [c.cell_index for c in calls if dec[c.cell_index] != c.label],
               "exported_at": datetime.now(timezone.utc).isoformat()}
     c2.download_button("Download review record (JSON)", json.dumps(export, indent=1),
                        file_name=f"review_{report['image_sha256'][:12]}.json", mime="application/json")
+    html_doc = render_html_report(report, expl, summary=summary, annotated_png=png_bytes(annotate(img, calls)),
+                                  crops_png=[png_bytes(c) for c in crops],
+                                  reviewer_decisions={str(k): v for k, v in dec.items()})
+    c2.download_button("Download printable report (HTML)", html_doc,
+                       file_name=f"review_{report['image_sha256'][:12]}.html", mime="text/html")
 
 
 if __name__ == "__main__":

@@ -11,7 +11,11 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from mem.app.review_app import build_pipeline, load_config  # noqa: E402
+from PIL import Image  # noqa: E402
+
+from mem.app.explain import explain_call, render_html_report, summarize_image  # noqa: E402
+from mem.app.review_app import annotate, build_pipeline, load_config, load_track_record, png_bytes  # noqa: E402
+from mem.app.review_assistant import square_crop_box  # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--config", required=True)
@@ -20,11 +24,21 @@ ap.add_argument("images", nargs="+")
 a = ap.parse_args()
 cfg = load_config(a.config)
 pipe = build_pipeline(cfg)
+track = load_track_record(cfg, pipe)
+print('track record:', 'loaded' if track else 'NOT CONFIGURED')
 out = Path(a.out)
 out.mkdir(parents=True, exist_ok=True)
 for p in a.images:
     rep, calls = pipe.analyse(Path(p).read_bytes())
-    (out / f"{Path(p).stem}.json").write_text(json.dumps(rep, indent=1))
+    expl = [explain_call(c, track) for c in calls]
+    summary = summarize_image(calls)
+    img = Image.open(p).convert("RGB")
+    crops = [img.crop(square_crop_box(c.bbox_xyxy, img.width, img.height, pipe.crop_margin)) for c in calls]
+    (out / f"{Path(p).stem}.json").write_text(json.dumps({**rep, "explanations": expl, "image_summary": summary}, indent=1))
+    (out / f"{Path(p).stem}.html").write_text(render_html_report(
+        rep, expl, summary=summary, annotated_png=png_bytes(annotate(img, calls)), crops_png=[png_bytes(c) for c in crops]))
+    for x in expl[:2]:
+        print("   ", x["plain_language"])
     print(Path(p).name, "| cells", len(calls), "|",
           [(c.label, round(c.prob, 2), "REVIEW" if c.needs_review else "ok",
            [n[1] for n in c.neighbours]) for c in calls][:5])
