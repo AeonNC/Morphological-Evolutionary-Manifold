@@ -102,3 +102,9 @@ def test_embedding_map_png_and_build_case():
     assert case["findings"]["flag"] == "suspicious_findings"
     import json
     json.dumps(case)
+
+
+def test_single_cell_text_and_no_negative_zero():
+    calls = [_call(0, [0.9, 0.05, 0.03, 0.02])]
+    assert "among the 1 detected cell." in abnormal_findings(calls)["statement"]
+    assert str(diversity(calls)["shannon_entropy"]) == "0.0"

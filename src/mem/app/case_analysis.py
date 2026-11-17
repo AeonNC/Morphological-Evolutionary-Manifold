@@ -90,8 +90,8 @@ def abnormal_findings(calls: Sequence[Any], min_prob: float = 0.5) -> Dict[str, 
             + ". Recommend haematologist review of the smear; confirm each flagged cell first.")
     else:
         flag = "none_seen"
-        text = (f"No leukaemia-suspicious cell types among the {n} detected cells. This does not exclude "
-                f"leukaemia: with {n} cells, a population making up 5 % of white cells would be missed "
+        text = (f"No leukaemia-suspicious cell types among the {n} detected {'cell' if n == 1 else 'cells'}. This does not exclude "
+                f"leukaemia: with {n} {'cell' if n == 1 else 'cells'}, a population making up 5 % of white cells would be missed "
                 f"{100 * miss_probability(n, 0.05):.0f} % of the time, and one making up 1 % would be missed "
                 f"{100 * miss_probability(n, 0.01):.0f} % of the time.")
     blast = next((r for r in rows if r["label"] == "myeloblast"), None)
@@ -106,7 +106,7 @@ def shannon_entropy(counts: Sequence[int]) -> float:
     if c.sum() == 0:
         return 0.0
     p = c / c.sum()
-    return float(-(p * np.log(p)).sum())
+    return abs(float(-(p * np.log(p)).sum()))
 
 
 def persistence_entropy_h0_h1(emb: np.ndarray) -> Optional[Dict[str, float]]:
@@ -158,7 +158,7 @@ def diversity(calls: Sequence[Any], embeddings: Optional[np.ndarray] = None, min
     elif embeddings is not None:
         out["topology_note"] += f" Not computed: fewer than {min_cells_topology} cells."
     if len(calls) < 50:
-        out["caution"] = f"Diversity from {len(calls)} cells is unstable; pool several fields."
+        out["caution"] = f"Diversity from {len(calls)} {'cell' if len(calls) == 1 else 'cells'} is unstable; pool several fields."
     return out
 
 
