@@ -19,6 +19,7 @@ from __future__ import annotations
 import base64
 import html
 import json
+import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -178,6 +179,27 @@ def fmt_prob(p: float) -> str:
     return f"{p:.2f}"
 
 
+def humanize_reason(reason: str) -> str:
+    """Turn a machine review reason ('code: detail') into a sentence for the reviewer."""
+    code, _, detail = reason.partition(":")
+    detail = detail.strip()
+    nums = re.findall(r"\d+\.\d+", detail)
+    if code == "low_confidence" and len(nums) >= 2:
+        return f"confidence {nums[0]} is below the {nums[1]} required for a confident suggestion"
+    if code == "close_alternative":
+        return f"a second class is nearly as likely ({detail.replace('_', ' ')})"
+    if code == "weak_detection" and len(nums) >= 2:
+        return f"the detector was unsure this is a white cell (confidence {nums[0]}, needs {nums[1]})"
+    if code == "always_review_class":
+        return "this class is always checked by a person, whatever the model's confidence"
+    if code == "neighbours_disagree":
+        return "the most similar training cells mostly carry a different label (" + detail.replace('_', ' ') + ")"
+    if code == "unfamiliar_appearance" and nums:
+        return (f"the cell looks unlike the training cells (closest similarity {nums[0]}), "
+                "so the suggestion is less trustworthy than its confidence suggests")
+    return reason.replace("_", " ")
+
+
 def _pct(x: Optional[float]) -> str:
     return "n/a" if x is None else f"{100 * x:.0f} %"
 
@@ -217,7 +239,7 @@ def explain_call(call: Any, track: Optional[TrackRecord], min_band_n: int = 20) 
         lines.append(f"{agree} of the {len(labs)} most similar training cells {'is' if agree == 1 else 'are'} labelled {call.label.replace('_', ' ')} "
                      f"(highest similarity {max(s for *_, s in call.neighbours):.2f}).")
     if call.needs_review:
-        lines.append("Needs your review: " + "; ".join(r.split(":", 1)[1].strip() if ":" in r else r for r in call.review) + ".")
+        lines.append("Needs your review because " + "; and ".join(humanize_reason(r) for r in call.review) + ".")
     else:
         lines.append("Confident suggestion; please still confirm or change it.")
     out["plain_language"] = " ".join(lines)
@@ -262,10 +284,14 @@ def render_html_report(report: Dict[str, Any], explanations: Sequence[Dict[str, 
         status = ("<b>pending</b>" if d is None else
                   ("confirmed" if d == x["suggestion"] else f"<b>changed to {e(d)}</b>"))
         crop = _img_tag(crops_png[i] if crops_png and i < len(crops_png) else None, 120)
-        checks = "".join(f"<li>{e(c)}</li>" for c in x["check_for_suggestion"])
+        checks = (f"<b>Check if {e(x['suggestion'])}:</b><ul>" + "".join(f"<li>{e(c)}</li>" for c in x["check_for_suggestion"]) + "</ul>")
+        alt = x.get("check_for_main_alternative")
+        if alt and alt["features"]:
+            checks += (f"<b>Check if {e(alt['label'])} (main alternative):</b><ul>"
+                       + "".join(f"<li>{e(c)}</li>" for c in alt["features"]) + "</ul>")
         rows.append(f"<tr><td>{i}</td><td>{crop}</td><td><b>{e(x['suggestion'])}</b> ({fmt_prob(x['calibrated_probability'])})"
                     f"{'<br><span class=r>needs review</span>' if x['needs_review'] else ''}</td>"
-                    f"<td>{e(x['plain_language'])}<ul>{checks}</ul></td><td>{status}</td></tr>")
+                    f"<td>{e(x['plain_language'])}<br>{checks}</td><td>{status}</td></tr>")
     diff = report.get("differential_provisional", {}).get("by_label", [])
     drows = "".join(f"<tr><td>{e(r['label'])}</td><td>{r['confident']}</td><td>{r['needs_review']}</td>"
                     f"<td>{r['percent_of_detected']}</td></tr>" for r in diff)
@@ -276,7 +302,7 @@ def render_html_report(report: Dict[str, Any], explanations: Sequence[Dict[str, 
 <style>body{{font-family:system-ui,sans-serif;margin:24px;color:#222}}table{{border-collapse:collapse;width:100%}}
 td,th{{border:1px solid #ccc;padding:6px;vertical-align:top;font-size:13px}}.ruo{{background:#fff3cd;border:1px solid #e0b000;padding:10px}}
 .r{{color:#b45309;font-weight:600}}pre{{font-size:11px;white-space:pre-wrap}}</style></head><body>
-<div class="ruo"><b>Research Use Only.</b> {e(report.get('disclaimer', ''))}</div>
+<div class="ruo"><b>{e(report.get('disclaimer', 'Research Use Only.'))}</b></div>
 <h2>Smear field review record</h2><p>Image SHA-256: <code>{e(report.get('image_sha256', ''))}</code><br>Generated: {datetime.now(timezone.utc).isoformat()}</p>
 <p>{e(summary)}</p>{_img_tag(annotated_png, 520)}
 <h3>Provisional differential (before review)</h3><table><tr><th>Suggested label</th><th>Confident</th><th>Needs review</th><th>% of detected</th></tr>{drows}</table>
