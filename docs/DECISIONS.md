@@ -291,3 +291,20 @@ Decided by the AI assistant under the standing delegation; human review pending.
 - **Order change (wall-clock only):** Colab reported the runtime may last ~3.5 h at the current usage level, less than all remaining steps. New order: seeds 43/44 → finalize (calibration, CIs, val-only selection, one-time locked test) → post-finalize → Layer 09 v2 (target-excluded run + rare-cell benchmark) → Layer 08 extras. Layers 08 and 09 have no input into model selection, calibration or the locked test, so results are unchanged; the headline numbers are protected if the runtime ends early.
 - **New post-finalize step** (`scripts/post_finalize.py`, chained by `scripts/after_finalize.sh`): seed table (mean ± SD of val balanced accuracy), locked-test table, review policy and unfamiliar-appearance cut-off re-chosen on val for the selected model, and the val-chosen review policy applied **once** to the saved test logits (`outputs_test.npz` written during the single test access). No test image is re-read; no threshold is changed after seeing the test numbers; the reuse is logged in `runs/layer11/test_output_reuse_log.jsonl`.
 - Decided by the AI assistant under the standing delegation; human review pending.
+
+## 2026-11-17 19:00 UTC — Pre-registered: patient-level leukaemia-suspicion validation (Layer 13), written before the data was opened
+Purpose: test whether MEM's case-level output separates leukaemia from non-leukaemia **at patient level**, the unit that matters clinically, and validate (or refute) the app's rule-based "leukaemia-suspicious findings" flag.
+
+**A. AML vs control on MLL-Helmholtz (TCIA 10.7937/6PPE-4020), local copy: control (60 patients) + RUNX1::RUNX1T1 (32).** PML::RARA (2 patients, interrupted files) is excluded; NPM1 and CBFB::MYH11 are absent.
+1. Governance first: source registry, per-file SHA-256, patient grouping from folder ids. **Overlap audit against MLL23** (same laboratory): exact SHA-256 and near-duplicate check; any overlapping image is excluded and reported. If more than a trivial overlap exists, the analysis is reported as non-independent.
+2. Features per patient, from the frozen Layer 11 model (EfficientNet-B0 s42, val temperature): (i) the app's rule-based flag (any cell suggested as myeloblast / atypical promyelocyte / hairy cell / neoplastic lymphocyte with p ≥ 0.5); (ii) suspicious-cell fraction; (iii) the 18-class composition (mean calibrated probabilities).
+3. Evaluation: stratified 5-fold cross-validation **by patient** (no patient in two folds), repeated with 5 seeds. Primary metric: patient-level AUROC of (ii) the suspicious-cell fraction, with a patient-level bootstrap 95 % CI. Secondary: AUROC of a logistic regression on (iii), fitted on training folds only; sensitivity/specificity of (i) at its fixed rule. No threshold is tuned on the evaluation folds.
+4. Reported limitation: one AML subtype; the classifier was trained on MLL23 (same lab), so this is not external validation.
+
+**B. ALL vs normal on C-NMC 2019 (73 patients: 47 ALL, 26 normal; 3 official folds, patient-disjoint).**
+1. Governance and duplicate audit as above (the 208 duplicate images in 104 clusters stay within one fold).
+2. Model: EfficientNet-B0, same recipe as the Layer 05 ladder (ImageNet init, 224 px, AdamW 3e-4, ≤ 15 epochs, early stopping on val loss), trained on folds 0+1 with an internal patient-disjoint val split; fold 2 is held out and evaluated once.
+3. Primary metric: patient-level AUROC on the held-out fold, using each patient's mean cell probability; cell-level balanced accuracy secondary; patient-level bootstrap CI.
+4. Reported limitation: C-NMC images are pre-segmented cells on a black background, not smear fields, so this module does not transfer to the smear app without a joint evaluation.
+
+Any change to this protocol after the data is opened is logged here with the reason.
