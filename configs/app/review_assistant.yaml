@@ -1,7 +1,9 @@
 # Smear review assistant (Research Use Only). Paths are on Colab with Drive mounted.
 # classifier_run_dir / calibration_json / review_policy_json must all refer to the SAME run.
-# The run is the Layer 11 val-selected model; until selection exists this points at the
-# EfficientNet-B0 s42 run and must be updated after docs/... layer11/selection.json is written.
+# The run is the Layer 11 val-selected model: EfficientNet-B0 s42 (runs/layer11/selection.json,
+# 2026-11-17; pre-registered rule, val only). Re-tuning on val for this run reproduced every
+# threshold below (runs/layer12/review_policy_mll23_efficientnet_b0_s42_val.json). Locked test with
+# this policy fixed beforehand: 22.7 % to review, 0.54 % error among confident, 92.5 % errors caught.
 detector_weights: /content/drive/MyDrive/MEM/runs/layer03/txl_yolo11s_seed42_e100/train/weights/best.pt
 classifier_run_dir: /content/drive/MyDrive/MEM/runs/layer05/mll23_efficientnet_b0_s42
 calibration_json: /content/drive/MyDrive/MEM/runs/layer07/mll23_efficientnet_b0_s42/calibration.json

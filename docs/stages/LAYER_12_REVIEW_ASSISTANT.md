@@ -42,6 +42,9 @@ Chosen: `min_top1_prob` 0.97, `min_margin` 0.0. On the held-out half:
 
 Per class, maturation stages almost all go to review (metamyelocyte 36/36, myelocyte 55/56, band 49/52, promyelocyte 43/56), which matches the known confusions (myelocyte↔promyelocyte, band↔segmented). Rare lymphocyte subtypes (neoplastic 12/13, reactive 1/2) also mostly go to review.
 
+### Locked test (2026-11-17; policy fixed beforehand, applied once to the saved test logits)
+EfficientNet-B0 s42 is the Layer 11 val-selected model, and re-tuning on val gave the same thresholds. On the locked test (n = 6,252): **22.7 % of cells sent to review, 0.54 % error among confident cells, 92.5 % of classifier errors routed to review, 0.945 accuracy before review.** The val estimates held. No threshold was changed after seeing these numbers (`runs/layer11/test_output_reuse_log.jsonl`).
+
 Limits of these numbers: these are single-cell MLL23 images, not detector crops from smears; val also chose the checkpoint; image-level split (no patient ids); the reviewer's own accuracy is not modelled. They describe the classifier's routing, not the whole assistant on real smears.
 
 ### "Unfamiliar appearance" check (EfficientNet-B0 s42; `runs/layer12/reference_similarity_effb0_s42.json`)
