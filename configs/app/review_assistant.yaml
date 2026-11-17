@@ -15,6 +15,8 @@ device: null
 reference_outputs: /content/drive/MyDrive/MEM/runs/layer05/mll23_efficientnet_b0_s42/outputs_train.npz
 # Validation track record of this checkpoint (scripts/build_track_record.py; val only, hash-checked).
 track_record_json: /content/drive/MyDrive/MEM/runs/layer12/track_record_mll23_efficientnet_b0_s42.json
+# Val kNN-5 similarity reference for rare-cell atypicality (scripts/build_track_record.py --rare-cell-out).
+rare_cell_reference_json: /content/drive/MyDrive/MEM/runs/layer12/rare_cell_reference_mll23_efficientnet_b0_s42.json
 lock_path: /content/drive/MyDrive/MEM/runs/layer02/mll23/mll23_membership_lock.json
 data_root: /content/mll23_data
 # Matched to how MLL23 training images frame a WBC (box spans a median 0.598 of the image side

@@ -271,10 +271,38 @@ def _img_tag(png_bytes: Optional[bytes], width: int) -> str:
     return f'<img src="data:image/png;base64,{base64.b64encode(png_bytes).decode()}" width="{width}">'
 
 
+def _case_html(case: Dict[str, Any], map_png: Optional[bytes]) -> str:
+    e = html.escape
+    f = case["findings"]
+    colour = {"suspicious_findings": "#fde2e1;border-color:#c0392b", "none_seen": "#e8f5e9;border-color:#2e7d32"}.get(
+        f["flag"], "#eee;border-color:#999")
+    frows = "".join(f"<tr><td>{e(r['description'])}</td><td>{r['n_cells']}</td><td>{r['percent']} %</td>"
+                    f"<td>{r['ci95_percent'][0]}–{r['ci95_percent'][1]} %</td><td>{'yes' if r['suspicious'] else 'supportive'}</td>"
+                    f"<td>{', '.join(map(str, r['cell_indices']))}</td></tr>" for r in f["findings"])
+    d = case["diversity"]
+    topo = d.get("topology")
+    topo_s = (", ".join(f"{k.replace('_', ' ')} {v:.3f}" for k, v in topo.items()) if topo else "not computed")
+    rrows = "".join(f"<tr><td>{r['cell_index']}</td><td>{'' if r['knn5_similarity'] is None else r['knn5_similarity']}</td>"
+                    f"<td>{'n/a' if r['atypicality_percentile'] is None else str(r['atypicality_percentile']) + ' %'}</td></tr>"
+                    for r in case["rare_cell"])
+    brows = "".join(f"<li><b>{e(b['label'])}</b>: " + " → ".join(
+        f"{e(h['to'])} <small>({e(h['edge'])}; {e(h['association_type'])}; {e(h['review_status'])})</small>" for h in b["path"])
+        + f"<br><small>{e(b['disclaimer'])}</small></li>" for b in case["biology_context"])
+    return f"""<div style="background:{colour};border:2px solid;padding:10px;margin:12px 0">
+<h3 style="margin:0 0 6px 0">Screening findings</h3><p><b>{e(f['statement'])}</b></p><p><small>{e(f['status'])} {e(f['blast_note'])}</small></p>
+{('<table><tr><th>Finding</th><th>Cells</th><th>%</th><th>95 % CI</th><th>Leukaemia-suspicious</th><th>Cells #</th></tr>' + frows + '</table>') if frows else ''}</div>
+<h3>Morphological diversity (MEM Branch A)</h3><p>{d['n_cells']} cells, {d['n_cell_types']} suggested cell types; Shannon entropy {d['shannon_entropy']} (max {d['max_entropy_for_types']} for this many types). Method: {e(d['method'])}. Topology: {e(topo_s)}. <small>{e(d['topology_note'])} {e(d.get('caution', ''))}</small></p>
+<h3>Rare-cell screening (MEM Branch C)</h3><p><small>Atypicality = share of validation cells that look more typical than this cell (kNN-5 similarity to training cells; Layer 09's best detector). High values mean unusual-looking cells worth a closer look; they are not a diagnosis.</small></p>
+<table><tr><th>Cell</th><th>kNN-5 similarity</th><th>Atypicality percentile</th></tr>{rrows}</table>
+<h3>Biology-prior context (MEM Branch B)</h3>{('<ul>' + brows + '</ul>') if brows else '<p>No suggested cell type has curated literature context in the Layer 10 graph.</p>'}
+{('<h3>Embedding map</h3>' + _img_tag(map_png, 620)) if map_png else ''}"""
+
+
 def render_html_report(report: Dict[str, Any], explanations: Sequence[Dict[str, Any]], *,
                        summary: str, annotated_png: Optional[bytes] = None,
                        crops_png: Optional[Sequence[Optional[bytes]]] = None,
-                       reviewer_decisions: Optional[Dict[str, Optional[str]]] = None) -> str:
+                       reviewer_decisions: Optional[Dict[str, Optional[str]]] = None,
+                       case: Optional[Dict[str, Any]] = None, embedding_map_png: Optional[bytes] = None) -> str:
     """Self-contained, printable HTML review record. All text is escaped."""
     e = html.escape
     dec = reviewer_decisions or {}
@@ -298,13 +326,14 @@ def render_html_report(report: Dict[str, Any], explanations: Sequence[Dict[str, 
     lims = "".join(f"<li>{e(l)}</li>" for l in report.get("known_limitations", []))
     ts = "".join(f"<li>{e(k.replace('_', ' '))}: {e(str(v))}</li>" for k, v in TEST_SUMMARY.items())
     prov = e(json.dumps(report.get("provenance", {}), indent=1))
+    case_html = _case_html(case, embedding_map_png) if case else ""
     return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><title>MEM review record {e(report.get('image_sha256', '')[:12])}</title>
 <style>body{{font-family:system-ui,sans-serif;margin:24px;color:#222}}table{{border-collapse:collapse;width:100%}}
 td,th{{border:1px solid #ccc;padding:6px;vertical-align:top;font-size:13px}}.ruo{{background:#fff3cd;border:1px solid #e0b000;padding:10px}}
 .r{{color:#b45309;font-weight:600}}pre{{font-size:11px;white-space:pre-wrap}}</style></head><body>
 <div class="ruo"><b>{e(report.get('disclaimer', 'Research Use Only.'))}</b></div>
 <h2>Smear field review record</h2><p>Image SHA-256: <code>{e(report.get('image_sha256', ''))}</code><br>Generated: {datetime.now(timezone.utc).isoformat()}</p>
-<p>{e(summary)}</p>{_img_tag(annotated_png, 520)}
+<p>{e(summary)}</p>{case_html}{_img_tag(annotated_png, 520)}
 <h3>Provisional differential (before review)</h3><table><tr><th>Suggested label</th><th>Confident</th><th>Needs review</th><th>% of detected</th></tr>{drows}</table>
 <h3>Cell-by-cell explanations</h3><table><tr><th>#</th><th>Cell</th><th>Suggestion</th><th>Evidence and what to check</th><th>Reviewer</th></tr>{''.join(rows)}</table>
 <p><i>Morphology checklists: {e(CHECKLIST_STATUS)} Track records come from validation cells of the same checkpoint.</i></p>

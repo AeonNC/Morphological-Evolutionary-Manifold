@@ -14,7 +14,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from PIL import Image  # noqa: E402
 
 from mem.app.explain import explain_call, render_html_report, summarize_image  # noqa: E402
-from mem.app.review_app import annotate, build_pipeline, load_config, load_track_record, png_bytes  # noqa: E402
+from mem.app.case_analysis import build_case_analysis, embedding_map_png  # noqa: E402
+from mem.app.review_app import annotate, build_pipeline, load_case_resources, load_config, load_track_record, png_bytes  # noqa: E402
 from mem.app.review_assistant import square_crop_box  # noqa: E402
 
 ap = argparse.ArgumentParser()
@@ -37,6 +38,8 @@ if a.val_sample:
     print("val sample:", [Path(x).parent.name + "/" + Path(x).name for x in a.images])
 pipe = build_pipeline(cfg)
 track = load_track_record(cfg, pipe)
+knn_ref, kg = load_case_resources(cfg, pipe)
+print('rare-cell reference:', 'loaded' if knn_ref else 'NOT CONFIGURED', '| knowledge graph:', 'loaded' if kg else 'missing')
 print('track record:', 'loaded' if track else 'NOT CONFIGURED')
 out = Path(a.out)
 out.mkdir(parents=True, exist_ok=True)
@@ -46,9 +49,17 @@ for p in a.images:
     summary = summarize_image(calls)
     img = Image.open(p).convert("RGB")
     crops = [img.crop(square_crop_box(c.bbox_xyxy, img.width, img.height, pipe.crop_margin)) for c in calls]
-    (out / f"{Path(p).stem}.json").write_text(json.dumps({**rep, "explanations": expl, "image_summary": summary}, indent=1))
+    case = build_case_analysis(calls, pipe.last_embeddings, knn_ref, kg)
+    mp = (embedding_map_png(pipe.reference.e, pipe.reference.labels, pipe.names, pipe.last_embeddings,
+                            [c.cell_index for c in calls]) if pipe.reference is not None and calls else None)
+    (out / f"{Path(p).stem}.json").write_text(json.dumps({**rep, "explanations": expl, "image_summary": summary,
+                                                         "case_analysis": case}, indent=1))
     (out / f"{Path(p).stem}.html").write_text(render_html_report(
-        rep, expl, summary=summary, annotated_png=png_bytes(annotate(img, calls)), crops_png=[png_bytes(c) for c in crops]))
+        rep, expl, summary=summary, annotated_png=png_bytes(annotate(img, calls)), crops_png=[png_bytes(c) for c in crops],
+        case=case, embedding_map_png=mp))
+    print("   SCREENING:", case["findings"]["statement"])
+    print("   RARE-CELL:", [(r["cell_index"], r["atypicality_percentile"]) for r in case["rare_cell"]],
+          "| BIOLOGY:", [b["label"] for b in case["biology_context"]])
     for x in expl[:2]:
         print("   ", x["plain_language"])
     print(Path(p).name, "| cells", len(calls), "|",

@@ -121,3 +121,12 @@ def test_humanized_reasons_cover_all_codes():
     assert "unlike the training cells" in humanize_reason("unfamiliar_appearance: closest reference cell similarity 0.88 < 0.91 (x)")
     assert "detector was unsure" in humanize_reason("weak_detection: detector confidence 0.30 < 0.50")
     assert "nearly as likely" in humanize_reason("close_alternative: b at 0.40 vs a at 0.45")
+
+
+def test_html_report_with_case_sections():
+    from mem.app.case_analysis import build_case_analysis
+    calls = [_call([0.02, 0.95, 0.03])]
+    rep = build_report(calls, image_sha256="a" * 64, provenance={}, policy=ReviewPolicy())
+    case = build_case_analysis(calls, None, None, None)
+    h = render_html_report(rep, [explain_call(c, None) for c in calls], summary="s", case=case)
+    assert "Screening findings" in h and "Branch A" in h and "Branch C" in h and "Branch B" in h

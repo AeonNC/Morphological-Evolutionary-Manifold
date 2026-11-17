@@ -317,9 +317,11 @@ class SmearReviewPipeline:
             raise ReviewAssistantError(f"cannot decode image: {e}") from e
         dets = self.detect(img)
         calls: List[CellCall] = []
+        self.last_embeddings = np.zeros((0, 0), dtype=np.float32)
         if dets:
             crops = [img.crop(square_crop_box(bbox, img.width, img.height, self.crop_margin)) for bbox, _ in dets]
             probs, embs = self.classify(crops, return_embeddings=True)
+            self.last_embeddings = embs  # for case-level diversity/topology and the embedding map
             calls = [make_call(i, bbox, dc, probs[i], self.names, self.policy,
                                self.reference.query(embs[i], self.n_neighbours) if self.reference else ())
                      for i, (bbox, dc) in enumerate(dets)]

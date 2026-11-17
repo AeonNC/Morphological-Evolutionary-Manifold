@@ -21,6 +21,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from mem.app.case_analysis import build_case_analysis, embedding_map_png, load_kg  # noqa: E402
 from mem.app.explain import (  # noqa: E402
     CHECKLIST_STATUS,
     MORPHOLOGY_CHECKLIST,
@@ -95,6 +96,22 @@ def load_track_record(cfg: dict, pipe: SmearReviewPipeline):
     return TrackRecord.load(Path(p), expect_checkpoint_sha256=pipe.provenance["classifier_checkpoint_sha256"])
 
 
+def load_case_resources(cfg: dict, pipe: SmearReviewPipeline):
+    """Val kNN-5 reference (hash-checked) and the Layer 10 knowledge graph, if configured."""
+    ref = None
+    p = cfg.get("rare_cell_reference_json")
+    if p:
+        d = json.loads(Path(p).read_text())
+        if d["checkpoint_sha256"] != pipe.provenance["classifier_checkpoint_sha256"]:
+            raise SystemExit("rare-cell reference was built from a different checkpoint than the one in use")
+        ref = d["val_knn5_similarity"]
+    root = Path(__file__).resolve().parents[3]
+    n, e = Path(cfg.get("kg_nodes_csv", root / "configs/knowledge_graph/nodes.csv")), \
+        Path(cfg.get("kg_edges_csv", root / "configs/knowledge_graph/edges.csv"))
+    kg = load_kg(n, e) if n.exists() and e.exists() else None
+    return ref, kg
+
+
 def png_bytes(im) -> bytes:
     buf = io.BytesIO()
     im.save(buf, format="PNG")
@@ -135,6 +152,12 @@ def main():
         return load_track_record(cfg, pipe)
 
     track = get_track()
+
+    @st.cache_resource
+    def get_case_resources():
+        return load_case_resources(cfg, pipe)
+
+    knn_ref, kg = get_case_resources()
     with st.sidebar:
         st.header("Models in use")
         st.json(pipe.provenance, expanded=False)
@@ -164,6 +187,44 @@ def main():
     crops = [img.crop(square_crop_box(c.bbox_xyxy, img.width, img.height, margin)) for c in calls]
     st.subheader(f"{len(calls)} WBCs detected · {report['differential_provisional']['n_needs_review']} need your review")
     st.info(summary)
+    embs = getattr(pipe, "last_embeddings", None)
+    case = build_case_analysis(calls, embs, knn_ref, kg)
+    f = case["findings"]
+    box = {"suspicious_findings": st.error, "none_seen": st.success}.get(f["flag"], st.warning)
+    box(f"**Screening:** {f['statement']}")
+    st.caption(f"{f['status']} {f['blast_note']}")
+    if f["findings"]:
+        st.dataframe([{"finding": r["description"], "cells": r["n_cells"], "percent": r["percent"],
+                       "95 % CI": f"{r['ci95_percent'][0]}–{r['ci95_percent'][1]} %",
+                       "leukaemia-suspicious": "yes" if r["suspicious"] else "supportive",
+                       "cell #": ", ".join(map(str, r["cell_indices"]))} for r in f["findings"]],
+                     use_container_width=True, hide_index=True)
+    map_png = None
+    if pipe.reference is not None and embs is not None and len(calls):
+        map_png = embedding_map_png(pipe.reference.e, pipe.reference.labels, pipe.names, embs,
+                                    [c.cell_index for c in calls])
+    t1, t2, t3, t4 = st.tabs(["Diversity (Branch A)", "Rare-cell screening (Branch C)",
+                              "Biology context (Branch B)", "Embedding map"])
+    d = case["diversity"]
+    t1.markdown(f"**{d['n_cell_types']} suggested cell types** among {d['n_cells']} cells · Shannon entropy "
+                f"**{d['shannon_entropy']}** (max {d['max_entropy_for_types']} for this many types)")
+    t1.caption(f"{d['method']}. {d['topology_note']} {d.get('caution', '')}")
+    if d.get("topology"):
+        t1.json(d["topology"])
+    t2.caption("Atypicality = share of validation cells that look more typical than this cell (kNN-5 similarity "
+               "to training cells; Layer 09's best detector). High = unusual-looking, worth a closer look; not a diagnosis.")
+    t2.dataframe(case["rare_cell"], use_container_width=True, hide_index=True)
+    if case["biology_context"]:
+        for b in case["biology_context"]:
+            t3.markdown(f"**{b['label']}** → " + " → ".join(f"{h['to']} *({h['association_type']}, {h['review_status']})*"
+                                                         for h in b["path"]))
+        t3.caption(case["biology_context"][0]["disclaimer"])
+    else:
+        t3.info("No suggested cell type has curated literature context in the Layer 10 knowledge graph.")
+    if map_png:
+        t4.image(map_png, use_container_width=True)
+    else:
+        t4.info("Embedding map unavailable (no reference cells configured).")
     c1, c2 = st.columns([3, 2])
     c1.image(annotate(img, calls), caption="green = confident suggestion, amber = needs review", use_container_width=True)
 
@@ -231,7 +292,7 @@ def main():
     c2.markdown("### Reviewer-confirmed differential")
     c2.dataframe([{"label": k, "count": n} for k, n in sorted(final.items(), key=lambda kv: -kv[1])],
                  use_container_width=True)
-    export = {**report, "explanations": expl, "image_summary": summary,
+    export = {**report, "explanations": expl, "image_summary": summary, "case_analysis": case,
               "reviewer_decisions": {str(k): v for k, v in dec.items()},
               "reviewer_changed": [c.cell_index for c in calls if dec[c.cell_index] != c.label],
               "exported_at": datetime.now(timezone.utc).isoformat()}
@@ -239,7 +300,8 @@ def main():
                        file_name=f"review_{report['image_sha256'][:12]}.json", mime="application/json")
     html_doc = render_html_report(report, expl, summary=summary, annotated_png=png_bytes(annotate(img, calls)),
                                   crops_png=[png_bytes(c) for c in crops],
-                                  reviewer_decisions={str(k): v for k, v in dec.items()})
+                                  reviewer_decisions={str(k): v for k, v in dec.items()},
+                                  case=case, embedding_map_png=map_png)
     c2.download_button("Download printable report (HTML)", html_doc,
                        file_name=f"review_{report['image_sha256'][:12]}.html", mime="text/html")
 

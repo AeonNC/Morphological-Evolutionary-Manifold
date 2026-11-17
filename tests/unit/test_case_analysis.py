@@ -1,0 +1,104 @@
+"""Tests for mem.app.case_analysis (torch-free)."""
+import math
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from mem.app.case_analysis import (abnormal_findings, biology_context, diversity, load_kg, miss_probability,
+                                   rare_cell_scores, shannon_entropy, wilson)
+from mem.app.review_assistant import ReviewPolicy, make_call
+
+NAMES = ["lymphocyte", "myeloblast", "neutrophil_segmented", "promyelocyte_atypical"]
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def _call(i, probs, neighbours=()):
+    pol = ReviewPolicy(min_top1_prob=0.97, min_margin=0.0)
+    return make_call(i, (0, 0, 10, 10), 0.9, np.array(probs, dtype=float), NAMES, pol, neighbours)
+
+
+def test_wilson_known_values():
+    lo, hi = wilson(0, 10)
+    assert lo == 0.0 and hi == pytest.approx(0.2775, abs=1e-3)
+    lo, hi = wilson(5, 10)
+    assert lo == pytest.approx(0.2366, abs=1e-3) and hi == pytest.approx(0.7634, abs=1e-3)
+    assert wilson(0, 0) == [0.0, 1.0]
+
+
+def test_miss_probability():
+    assert miss_probability(20, 0.05) == pytest.approx(0.95 ** 20)
+    assert miss_probability(0, 0.5) == 1.0
+
+
+def test_suspicious_flag_lists_blasts_with_ci_and_referral():
+    calls = [_call(0, [0.05, 0.9, 0.03, 0.02]), _call(1, [0.9, 0.05, 0.03, 0.02]), _call(2, [0.02, 0.03, 0.9, 0.05])]
+    f = abnormal_findings(calls)
+    assert f["flag"] == "suspicious_findings"
+    assert "1 of 3 cells suggested as blasts" in f["statement"] and "haematologist review" in f["statement"]
+    assert f["blast_percent"] == pytest.approx(33.3)
+    assert f["blast_ci95_percent"][0] < 33.3 < f["blast_ci95_percent"][1]
+    assert "not a diagnosis" in f["status"]
+
+
+def test_no_suspicious_cells_reports_what_could_be_missed():
+    calls = [_call(i, [0.9, 0.05, 0.03, 0.02]) for i in range(20)]
+    f = abnormal_findings(calls)
+    assert f["flag"] == "none_seen"
+    assert "does not exclude leukaemia" in f["statement"]
+    assert f"{100 * 0.95 ** 20:.0f} %" in f["statement"]
+
+
+def test_low_probability_blast_is_not_counted_as_finding():
+    f = abnormal_findings([_call(0, [0.3, 0.4, 0.2, 0.1])])
+    assert f["flag"] == "none_seen"
+    row = next(r for r in f["findings"] if r["label"] == "myeloblast") if f["findings"] else None
+    assert row is None or row["n_cells"] == 0
+
+
+def test_no_cells():
+    assert abnormal_findings([])["flag"] == "no_cells"
+
+
+def test_diversity_entropy():
+    assert shannon_entropy([5, 5]) == pytest.approx(math.log(2))
+    assert shannon_entropy([10]) == 0.0
+    calls = [_call(0, [0.9, 0.05, 0.03, 0.02]), _call(1, [0.02, 0.03, 0.9, 0.05])]
+    d = diversity(calls)
+    assert d["n_cell_types"] == 2 and d["shannon_entropy"] == pytest.approx(round(math.log(2), 3))
+    assert "unstable" in d["caution"]
+
+
+def test_rare_cell_percentile():
+    nb_typical = (("a", "lymphocyte", 0.99),) * 5
+    nb_odd = (("a", "lymphocyte", 0.80),) * 5
+    calls = [_call(0, [0.9, 0.05, 0.03, 0.02], nb_typical), _call(1, [0.9, 0.05, 0.03, 0.02], nb_odd), _call(2, [0.9, 0.05, 0.03, 0.02])]
+    ref = np.linspace(0.85, 1.0, 101)
+    r = rare_cell_scores(calls, ref)
+    assert r[0]["atypicality_percentile"] < 10 and r[1]["atypicality_percentile"] == 100.0
+    assert r[2]["atypicality_percentile"] is None
+
+
+def test_biology_context_from_real_layer10_graph():
+    nodes, edges = load_kg(ROOT / "configs/knowledge_graph/nodes.csv", ROOT / "configs/knowledge_graph/edges.csv")
+    ctx = biology_context(["promyelocyte_atypical", "lymphocyte"], nodes, edges)
+    assert len(ctx) == 1 and ctx[0]["label"] == "promyelocyte_atypical"
+    tos = [h["to"] for h in ctx[0]["path"]]
+    assert any("PML::RARA" in t for t in tos)
+    assert all(h["review_status"] for h in ctx[0]["path"])
+    assert "says nothing about the patient's genetics" in ctx[0]["disclaimer"]
+
+
+def test_embedding_map_png_and_build_case():
+    from mem.app.case_analysis import build_case_analysis, embedding_map_png
+    rng = np.random.default_rng(0)
+    ref = rng.normal(size=(300, 16)); lab = rng.integers(0, 4, 300)
+    png = embedding_map_png(ref, lab, NAMES, rng.normal(size=(2, 16)), [0, 1])
+    assert png is None or png[:8] == b"\x89PNG\r\n\x1a\n"
+    nodes, edges = load_kg(ROOT / "configs/knowledge_graph/nodes.csv", ROOT / "configs/knowledge_graph/edges.csv")
+    calls = [_call(0, [0.05, 0.9, 0.03, 0.02], (("a", "myeloblast", 0.95),) * 5)]
+    case = build_case_analysis(calls, rng.normal(size=(1, 16)), np.linspace(0.8, 1, 50), (nodes, edges))
+    assert set(case) == {"findings", "diversity", "rare_cell", "biology_context"}
+    assert case["findings"]["flag"] == "suspicious_findings"
+    import json
+    json.dumps(case)

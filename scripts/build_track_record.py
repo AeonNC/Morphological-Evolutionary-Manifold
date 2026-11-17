@@ -21,6 +21,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--run-dir", required=True)
 ap.add_argument("--calibration", required=True)
 ap.add_argument("--out", required=True)
+ap.add_argument("--rare-cell-out", default=None, help="also write val kNN-5 similarity reference (needs outputs_train)")
 a = ap.parse_args()
 rd = Path(a.run_dir)
 meta = json.loads((rd / "outputs_val.json").read_text())
@@ -42,3 +43,22 @@ for n in t.names:
     print(f"{n:28s} suggested {r['n_suggested']:5d}  precision {r['precision'] if r['precision'] is None else round(r['precision'], 3)}  "
           f"top confusion {w}")
 print("wrote", a.out)
+
+if a.rare_cell_out:
+    mt = json.loads((rd / "outputs_train.json").read_text())
+    if mt["checkpoint_sha256"] != meta["checkpoint_sha256"]:
+        raise SystemExit("train and val outputs come from different checkpoints")
+    zt = np.load(rd / "outputs_train.npz", allow_pickle=False)
+
+    def unit(e):
+        e = e.astype(np.float32)
+        return e / np.clip(np.linalg.norm(e, axis=1, keepdims=True), 1e-12, None)
+
+    T, V = unit(zt["embeddings"]), unit(z["embeddings"])
+    sims = np.concatenate([np.sort(V[i:i + 512] @ T.T, axis=1)[:, -5:].mean(1) for i in range(0, len(V), 512)])
+    Path(a.rare_cell_out).write_text(json.dumps({
+        "run_id": meta["run_id"], "checkpoint_sha256": meta["checkpoint_sha256"], "k": 5,
+        "metric": "mean cosine similarity of each val cell to its 5 nearest training cells",
+        "val_knn5_similarity": [round(float(s), 5) for s in sims]}))
+    print("rare-cell reference: val kNN-5 similarity percentiles 1/5/50 =",
+          [round(float(np.percentile(sims, q)), 4) for q in (1, 5, 50)], "->", a.rare_cell_out)
