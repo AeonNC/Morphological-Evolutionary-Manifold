@@ -1,3 +1,22 @@
+# HANDOFF — STOP POINT (2026-11-17 19:25 UTC / 2026-11-18 00:55 IST)
+
+Research Use Only. Stopped by Nikhil for the night; resume tomorrow.
+
+## Left running on Colab (may finish or be cut by the free GPU quota; outputs go to Drive)
+- 13A AML vs control rerun (fixed commit 1598446): `/content/mem_l13a`, log `/content/l13a.log` → `MyDrive/MEM/runs/layer13_aml/` (`cell_probs.npz` is saved before metrics; a rerun reuses it).
+- 13B C-NMC training from `scripts/queue_layer13.sh`: log `/content/l13.log` → `runs/layer05/cnmc_efficientnet_b0_s42`, lock `runs/layer13_cnmc/cnmc_patient_lock.json` (34/8/31 patients, 188 cross-patient duplicate images excluded).
+
+## Resume tomorrow (fresh runtime)
+1. Runtime → T4; Nikhil mounts Drive.
+2. `!git clone -q -b phase1-2-rebuild https://github.com/AeonNC/Morphological-Evolutionary-Manifold.git /content/mem_post && cd /content/mem_post && mkdir -p /content/l13_zips && ln -sf "/content/drive/MyDrive/PKG - AML-Cytomorphology_MLL_Helmholtz_v1.zip" /content/l13_zips/helm.zip && ln -sf "/content/drive/MyDrive/PKG - C-NMC 2019.zip" /content/l13_zips/cnmc.zip`
+3. Also needs MLL23 at `/content/mll23_data` for the 13A overlap audit and the app: run the MLL23 download part of `scripts/colab_resume.sh` (Zenodo, MD5-checked), and `pip install ultralytics==8.4.175 gudhi`.
+4. `bash scripts/queue_layer13.sh /content/mem_post /content/drive/MyDrive/MEM/runs /content/l13_zips` (skips finished outputs; 13A reuses `cell_probs.npz`; if `runs/layer05/cnmc_efficientnet_b0_s42` exists without `val_metrics.json`, rename it `zz_cut_*` first and retrain).
+5. Report 13A/13B against the pre-registered protocol (DECISIONS 2026-11-17 19:00 UTC); update the app flag status, RESULTS_SUMMARY, PAPER_DRAFT, stage report.
+
+## Then
+Contract §4 per-run artifacts and §7 CPU end-to-end interface test; full suite on Colab; stain-normalization ablation (objective 1); decide MTDI formula or drop; mock peer review. Stage report: `docs/stages/LAYER_12_13_STAGE_REPORT.md`.
+
+---
 # HANDOFF (updated 2026-11-17 19:20 UTC)
 
 Research Use Only.
