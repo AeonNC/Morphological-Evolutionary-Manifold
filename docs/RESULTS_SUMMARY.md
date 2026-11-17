@@ -1,8 +1,8 @@
-# MEM — Results summary (validation-stage evidence, 2026-11-14)
+# MEM — Results summary (updated 2026-11-17, after the locked test)
 
 > **Research Use Only.** MEM is not validated for clinical diagnosis, treatment selection, molecular profiling, clonal lineage reconstruction, or clinical minimal/measurable residual disease reporting.
 
-Every number below is a **validation** result from MLL23 (lock `461df949`: train 29,118 / val 6,251 / test 6,252; **image-level split, no patient ids**). The test partition has not been accessed; it is reserved for one locked evaluation in Layer 11. Each line points to its detailed report in `docs/stages/`.
+Numbers are **validation** results from MLL23 (lock `461df949`: train 29,118 / val 6,251 / test 6,252; **image-level split, no patient ids**) unless marked as locked test. The test partition was read once, on 2026-11-17, after the val-only model selection had been recorded (Layer 11 below). Each line points to its detailed report in `docs/stages/`.
 
 ## Layer 03 — Detection (TXL-PBC) → `LAYER_03_DETECTOR_REPORT.md`
 YOLO11s WBC/RBC/platelet localisation on a leakage-audited, near-duplicate-adjudicated split (`txl_yolo11s_seed42_e100`). Val: mAP@0.5:0.95 0.869, mAP@0.5 0.987; WBC recall 250/251. **Locked test, evaluated once and logged:** mAP@0.5:0.95 0.878, mAP@0.5 0.989; WBC P 0.995 / R 1.000. (The earlier 0.986 mAP from `PROJECT.ipynb` used a leaky split and is not reported.)
@@ -35,15 +35,31 @@ All models are mildly over-confident. Temperature scaling, fitted on half of val
 - Supervised EfficientNet embeddings: AUROC 0.990–0.9995. Optimistic, because the network was trained on these labels.
 - Deep SVDD (fixed config, no collapse): label-free AUROC 0.54–0.57, supervised 0.92–0.995, below the simple baselines on both feature sets, but with more stable held-out FPR.
 - Bag-level alerting was brittle: the FPR estimated on about 1,400 reference cells drifted from 1.0 % to 1.4 % on held-out cells, causing a 98.5 % false-alert rate at prevalence 0 for N = 10,000. No setting separated prevalence 10⁻³ from 0.
+- **v2, target-excluded features** (EfficientNet-B0 trained without the three target classes; val bal-acc 0.833 on the other 15): AUROC sits between label-free and supervised. Best detector kNN-5: myeloblast 0.850, atypical promyelocyte 0.924, hairy cell 0.691; Deep SVDD 0.55–0.67, again below the simple baselines. At 1 % FPR, kNN-5 still alerted in ~94 % of prevalence-0 bags of 10,000 cells. Supervised features help find cell types never seen in training, but bag-level screening stays limited by false alerts. `runs/layer09_v2/`
 
 ## Layer 10 — Biology-prior knowledge graph → `LAYER_10_REPORT.md`
 15 nodes, 11 edges, strict-validated: WHO-HAEM5 Table 7 entities and their defining alterations; HCL–BRAF V600E (Tiacci 2011); MLL23 labels. Two label→entity hypotheses are marked UNKNOWN/inferred. No image or label points to a mutation.
 
+## Layer 11 — Model selection and the one-time locked test → `docs/evidence/final_results_layer11.md`
+- **Selection (val only, pre-registered):** highest mean val balanced accuracy over seeds; ties within 0.005 go to the simpler model. Means: EfficientNet-B0 0.846 (3 seeds), ViT-S+GLA 0.845 (1), +SupCon 0.844 (1), ResNet-50 0.832 (3), ViT-S 0.789 (1). **Chosen: EfficientNet-B0** (simplest of the three tied).
+- **Locked test (every seed-42 ladder run, once, logged; image-level 95 % CI, n = 6,252):**
+
+| Model | Balanced acc. | Accuracy | Macro-F1 | ECE (T from val) |
+|---|---|---|---|---|
+| ResNet-50 | 0.800 [0.783, 0.816] | 0.934 | 0.814 | 0.020 → 0.008 |
+| **EfficientNet-B0 (selected)** | **0.836 [0.821, 0.850]** | **0.945** | **0.834** | 0.015 → 0.009 |
+| ViT-S/16 | 0.796 [0.779, 0.811] | 0.932 | 0.806 | 0.020 → 0.005 |
+| ViT-S + GLA | 0.817 [0.802, 0.832] | 0.945 | 0.826 | 0.028 → 0.011 |
+| ViT-S + GLA + SupCon | 0.818 [0.802, 0.834] | 0.947 | 0.830 | 0.027 → 0.013 |
+
+- Val → test balanced accuracy: EfficientNet-B0 0.856 → 0.836, ViT-S+GLA 0.845 → 0.817, +SupCon 0.844 → 0.818, ResNet-50 0.795 → 0.800, ViT-S 0.789 → 0.796. The three strongest val models dropped 0.02–0.03 (val also chose each checkpoint, so some optimism is expected); the two weakest did not. Paired test differences were not computed (no pre-registered test comparison), so overlapping CIs mean the GLA/SupCon/ResNet ordering on test is not established. Temperatures fitted on val reduce ECE on test for every model.
+- This is an internal test from the same source and split as training (no patient ids). It is **not** external validation.
+
 ## Layer 12 — Smear review assistant (RUO) → `LAYER_12_REVIEW_ASSISTANT.md`
-An assistant that proposes a label for each detected WBC, explains it (calibrated probability, runner-ups, nearest labelled training cells, plain-language review reasons), and routes uncertain cells to the reviewer, who makes every final call. Review rule chosen on one half of val for EfficientNet-B0 s42, reported on the other half (n = 3,120): 22.8 % of cells sent to review, 0.66 % error among auto-suggested cells, 91.2 % of classifier errors caught by the queue. These are single-cell images, not smear crops; the end-to-end detector→classifier path is less accurate in a smoke test (framing mismatch under study), and no joint smear-level evaluation exists yet.
+An assistant that proposes a label for each detected WBC, explains it (calibrated probability, runner-ups, nearest labelled training cells, plain-language review reasons), and routes uncertain cells to the reviewer, who makes every final call. Review rule chosen on one half of val for EfficientNet-B0 s42, reported on the other half (n = 3,120): 22.8 % of cells sent to review, 0.66 % error among auto-suggested cells, 91.2 % of classifier errors caught by the queue. **Locked test, policy fixed beforehand (n = 6,252): 22.7 % sent to review, 0.54 % error among auto-suggested cells, 92.5 % of classifier errors caught.** EfficientNet-B0 s42 is also the Layer 11 selected model, so re-tuning on val gave identical thresholds (0.97 / 0.0; unfamiliar-appearance cut-off 0.912). These are single-cell images, not smear crops; the crop margin was matched to training framing (0.67) after a framing study, but no joint smear-level evaluation exists yet.
 
 ## Not claimed
 Clinical diagnosis, MRD detection, genomic clonality, patient-level generalisation (no patient ids), external validation (no second partition-isolated dataset yet: C-NMC pending upload, MLL-Helmholtz blocked).
 
-## Remaining before Layer 11 (locked test evaluation)
-Seed variance (ResNet-50 s43, both s44); choosing the reported model on val only; then one logged test evaluation per reported model; a second dataset for any external-validation claim.
+## Still open (needs data or people, not compute)
+Whole-smear evaluation of the assistant against reviewer-labelled smears; a second, partition-isolated dataset for external validation; patient-level grouping; a reader study (reviewer time and accuracy with vs without the assistant).
