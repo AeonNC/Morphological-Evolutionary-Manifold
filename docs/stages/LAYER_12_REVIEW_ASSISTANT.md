@@ -11,6 +11,18 @@ The reviewer accepts or changes every queued label, and may change any confident
 
 Not intended for: unsupervised reporting, diagnosis, treatment decisions, MRD, or any use without a reviewer.
 
+## Explanations (added 2026-11-17; `src/mem/app/explain.py`, tests `tests/unit/test_explain.py`)
+Every cell gets a plain-language explanation built only from checkable evidence, labelled by source:
+- **Track record (validation):** "On validation cells where this model suggested X with confidence in this band, it was correct in N % of M cells; when wrong, the cell was most often Y." Built by `scripts/build_track_record.py` from the run's own val outputs and val-fitted temperature; the app refuses a track record from another checkpoint. Val also chose the checkpoint and thresholds, so the rates are mildly optimistic; the locked-test summary is shown alongside. Bands with < 20 cells fall back to the class-level rate and say so.
+- **This cell's model output:** calibrated probability (never printed as 1.00 or 0.00), runner-ups, how many of the 5 most similar training cells share the label, and the review reasons in plain sentences.
+- **What to check under the microscope:** a morphology checklist for the suggested class and for the main alternative. It is AI-drafted reference text **pending pathologist sign-off**, not the model's reasoning.
+- **Image summary:** counts, how many cells need review, cells unlike the training data, and a warning when the cell count is too small for a reliable differential.
+- **Printable HTML record:** annotated field, differential, every cell's crop (exactly the crop the model classified), explanation, checklists and reviewer decision, plus test performance, limitations and full provenance.
+
+Validation track record of the selected model (precision of each suggestion on val): basophil 0.93, eosinophil 0.99, hairy cell 0.95, lymphocyte 0.92, LGL 0.94, neoplastic lymphocyte 0.65, reactive lymphocyte 1.00 (n = 2), metamyelocyte 0.67, monocyte 0.88, myeloblast 0.97, myelocyte 0.77, band 0.69, segmented 0.98, normoblast 0.997, plasma cell 0.98, promyelocyte 0.77, atypical promyelocyte 0.997, smudge cell 0.98 (`runs/layer12/track_record_mll23_efficientnet_b0_s42.json`).
+
+End-to-end smoke test (2026-11-17, T4, one val image per class, 18 images): all ran; every wrong or near-tied suggestion was routed to review (e.g. a neoplastic lymphocyte suggested as monocyte at 0.35; myelocyte 0.48 vs metamyelocyte 0.47), and one cell was flagged as unlike the training cells. Wiring check only, not an accuracy estimate.
+
 ## Components (code)
 | Piece | File |
 |---|---|
