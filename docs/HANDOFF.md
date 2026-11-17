@@ -1,18 +1,21 @@
-# HANDOFF (updated 2026-11-17 16:20 UTC)
+# HANDOFF (updated 2026-11-17 18:20 UTC)
 
 Research Use Only.
 
-## State
-- Fresh T4 since 2026-11-17 ~16:00 UTC (Colab says it may last ~3.5 h). Drive mounted by Nikhil; execution handed to the assistant.
-- Running: `scripts/colab_resume.sh` (setsid; log `/content/resume_queue.log`). Effective order: seeds 43/44 → finalize (calibration, CIs, val-only selection, one-time locked test) → `scripts/after_finalize.sh` (log `/content/after_finalize.log`): `post_finalize.py` (seed table, test table, app re-tuning for the selected model; outputs `runs/layer11/final_results.{json,md}`, `runs/layer12/app_config_selected.yaml`) → Layer 09 v2 → Layer 08 extras. Layers 08/09 were moved after the headline results (DECISIONS 2026-11-17); in `/content/mem_cur` their queue scripts are stubbed and the real copies are `/content/l09_real.sh`, `/content/l08_real.sh`.
+## State: compute-dependent work complete
+- Seeds 42/43/44 for EfficientNet-B0 and ResNet-50 done; val-only selection recorded (`runs/layer11/selection.json`: **EfficientNet-B0**); one-time locked test done for every seed-42 ladder run (test access logged); review assistant re-tuned on val for the selected model (identical thresholds) and evaluated once on the saved test logits. Summary: `docs/evidence/final_results_layer11.md`, `docs/RESULTS_SUMMARY.md`, `docs/PAPER_DRAFT.md` (no [PENDING] left).
+- Layer 09 v2 (target-excluded features) done: `runs/layer09_v2/`.
+- Layer 08 on extra embeddings: running at hand-off (CPU, `/content/after_finalize.log`); results only extend an exploratory analysis.
+- Full test suite on Colab T4 (commit 8a73219): 713 passed, 4 skipped, 0 failed (after fixing two float32-tolerance tests; KNOWN_ISSUES 2026-11-17).
 
-## Next steps
-1. When `final_results.md` exists: copy it, `app_config_selected.yaml` and the layer12 policy JSON into the repo; update RESULTS_SUMMARY, PAPER_DRAFT [PENDING] slots, LAYER_12 report; smoke-test the app on the selected model.
-2. If the runtime ends before finalize: re-run the resume (all steps skip finished outputs; the test refuses a second access by design).
-3. Open: smear-level evaluation of the assistant; second dataset for external validation; reader study.
+## Open (needs data or people, not compute)
+1. Whole-smear evaluation of the review assistant against reviewer-labelled smears (WBC-subtype labels on smear fields).
+2. A second, partition-isolated dataset for external validation (C-NMC upload; MLL-Helmholtz incomplete).
+3. Reader study: 2–3 reviewers, with vs without the assistant (time, accuracy). Needs ethics approval.
+4. Human review of the AI-made decisions in `docs/DECISIONS.md` (standing delegation).
 
 ## Rules in force
-Test partition read once, logged, after val-only selection. One GPU job at a time. Never interrupt job-launching cells. Drive OAuth only by a person.
+The test partition has now been read once for each seed-42 ladder run and must not be read again; any new model needs a new test set. One GPU job at a time. Drive OAuth only by a person.
 
 ---
 ## Previous handoff (historical)
