@@ -144,16 +144,28 @@ def main():
     # 3. inference with the frozen Layer 11 model
     pipe = build_pipeline(cfg)
     names = pipe.names
+    cache = out / "cell_probs.npz"
+    if cache.exists():
+        zc = np.load(cache, allow_pickle=False)
+        if list(zc["source_file"]) == [str(r["path"].relative_to(data)) for r in recs]:
+            print("reusing saved cell probabilities", cache)
+            P = zc["probs"].astype(np.float64)
+            recs_probs_done = True
+        else:
+            raise SystemExit("saved cell_probs.npz does not match the current file list; move it away to recompute")
+    else:
+        recs_probs_done = False
     probs = []
-    for i in range(0, len(recs), a.batch):
+    for i in (range(0, len(recs), a.batch) if not recs_probs_done else []):
         ims = [Image.open(r["path"]).convert("RGB") for r in recs[i:i + a.batch]]
         probs.append(pipe.classify(ims))
         if (i // a.batch) % 20 == 0:
             print(f"  inference {i + len(ims)}/{len(recs)}", flush=True)
-    P = np.concatenate(probs)
-    np.savez_compressed(out / "cell_probs.npz", probs=P.astype(np.float32),
-                        patient=np.array([r["patient"] for r in recs]), entity=np.array([r["entity"] for r in recs]),
-                        file=np.array([str(r["path"].relative_to(data)) for r in recs]))
+    if not recs_probs_done:
+        P = np.concatenate(probs)
+        np.savez_compressed(out / "cell_probs.npz", probs=P.astype(np.float32),
+                            patient=np.array([r["patient"] for r in recs]), entity=np.array([r["entity"] for r in recs]),
+                            source_file=np.array([str(r["path"].relative_to(data)) for r in recs]))
 
     # 4. patient features + metrics
     from sklearn.linear_model import LogisticRegression

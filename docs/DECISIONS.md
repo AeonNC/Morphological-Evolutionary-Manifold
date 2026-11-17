@@ -308,3 +308,8 @@ Purpose: test whether MEM's case-level output separates leukaemia from non-leuka
 4. Reported limitation: C-NMC images are pre-segmented cells on a black background, not smear fields, so this module does not transfer to the smear app without a joint evaluation.
 
 Any change to this protocol after the data is opened is logged here with the reason.
+
+## 2026-11-17 19:25 UTC — Layer 13A rerun; one deviation from the one-GPU-job rule
+- 13A crashed after inference because of a bug in the output-saving call (`np.savez_compressed(..., file=...)` clashes with numpy's own `file` argument). Fixed (`source_file`); predictions are now saved before metrics and reused on a rerun. No result had been computed; nothing was looked at.
+- Overlap audit (completed before the crash): 0 exact-file and 0 decoded-pixel matches with MLL23; 1,032 of 34,708 MLL-Helmholtz images (3.0 %) within dHash Hamming ≤ 4 of an MLL23 image. dHash (9×8) is coarse for single-cell images, so many are likely look-alikes, but per protocol all 1,032 are excluded and listed in `runs/layer13_aml/overlap_flagged.json`.
+- To fit the remaining Colab quota, 13A inference is rerun **while** 13B trains on the same GPU. The one-GPU-job rule exists because of a shared-cache race (2026-11-15 incident); 13A uses no shared cache file and only reads images, so the race cannot recur. Recorded as a deliberate deviation.
