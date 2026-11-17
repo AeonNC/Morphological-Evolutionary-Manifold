@@ -163,3 +163,5 @@ None required code changes to establish the baseline. The 6 pytest collection er
 ## Not evaluated in Stage 0 (explicitly deferred)
 
 - Real-data adapters, duplicate/leakage detection, topology, anomaly detection, knowledge graph, and the Streamlit app were read at the file-structure level only; none were executed against real or even synthetic end-to-end data in this stage. Their unit tests that *did* run (196 passing, CPU-only, synthetic fixtures) are evidence of **IMPLEMENTED_UNVERIFIED / partially SYNTHETIC_VALIDATED** status only, per `IMPLEMENTATION_PLAN.md`.
+
+- 2026-11-17: two SupCon reference tests (`TestSupConReferenceEquivalence`) failed on Colab with absolute differences of 6e-8 and 1.2e-7 against the float64 reference (relative ~1e-8). Cause: commit `39199d4` intentionally made `SupConLoss` compute in float32 under AMP, while the tests still required float64-level agreement. Not a loss bug; the tolerance was changed to 1e-6 relative (float32 precision; a formula error is orders of magnitude larger). The loss code was not changed. Full suite on Colab before the fix: 711 passed, 2 failed (these two), 4 skipped.

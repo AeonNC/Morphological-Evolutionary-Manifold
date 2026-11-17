@@ -157,7 +157,9 @@ class TestSupConReferenceEquivalence:
         ref_loss = _numpy_supcon_reference(
             features.numpy(), labels.numpy(), temperature=0.1
         )
-        assert abs(loss.item() - ref_loss) < 1e-8
+        # SupConLoss computes in float32 by design (39199d4: AMP-safe), so compare at float32
+        # precision (eps 1.19e-7) against the float64 reference; a formula error is >> 1e-6.
+        assert abs(loss.item() - ref_loss) <= 1e-6 * max(1.0, abs(ref_loss))
 
     def test_random_features_never_negative(self):
         """Random (not hand-picked well-grouped) features must not yield negative loss."""
@@ -183,7 +185,7 @@ class TestSupConReferenceEquivalence:
             ref_loss = _numpy_supcon_reference(
                 features.numpy(), labels.numpy(), temperature=0.15
             )
-            assert abs(loss.item() - ref_loss) < 1e-7, f"trial {trial} mismatch"
+            assert abs(loss.item() - ref_loss) <= 1e-6 * max(1.0, abs(ref_loss)), f"trial {trial} mismatch"
 
 
 # ─── Trainer: accumulation, resume, device policy ────────────────────────
