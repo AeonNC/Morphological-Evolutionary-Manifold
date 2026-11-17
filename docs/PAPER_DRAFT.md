@@ -1,10 +1,10 @@
 # DRAFT — MEM: leakage-controlled evaluation of morphology representations, population topology and simulated rare-cell screening on single-cell blood images
 
 > **Research Use Only.** MEM is not validated for clinical diagnosis, treatment selection, molecular profiling, clonal lineage reconstruction, or clinical minimal/measurable residual disease reporting.
-> Working draft generated from the repository's reports (`docs/stages/*`, `docs/RESULTS_SUMMARY.md`). Every number is copied from a run artefact; items marked **[PENDING]** are not yet available. Authors: Nikhil S A, Shreya Maiti; guide: Dr. T. Poongodi (order and affiliations to be confirmed by the team).
+> Working draft generated from the repository's reports (`docs/stages/*`, `docs/RESULTS_SUMMARY.md`). Every number is copied from a run artefact; items marked **[PENDING]** are not yet available. Locked-test numbers were added on 2026-11-17. Authors: Nikhil S A, Shreya Maiti; guide: Dr. T. Poongodi (order and affiliations to be confirmed by the team).
 
-## Abstract (to be finalised after Layer 11)
-We present MEM, a research framework for single-cell peripheral-blood morphology that treats leakage prevention as a primary experimental control. On MLL23 (18 cell-type classes, 41,621 images; image-level split because no patient identifiers are released), fine-tuned CNN and ViT backbones reach validation balanced accuracy 0.79–0.86. Global-local attention adds +0.056 [0.036, 0.082] to a ViT-S baseline. Frozen ImageNet features reach 0.65. Persistent-homology descriptors of synthetic cell populations are dominated by cell count and add little beyond classify-then-count. Label-free anomaly detection does not find rare target cell types (AUROC ≤ 0.66), and bag-level screening is limited by the precision of false-positive-rate estimates. Locked-test results: **[PENDING]**.
+## Abstract (draft)
+We present MEM, a research framework for single-cell peripheral-blood morphology that treats leakage prevention as a primary experimental control. On MLL23 (18 cell-type classes, 41,621 images; image-level split because no patient identifiers are released), fine-tuned CNN and ViT backbones reach validation balanced accuracy 0.79–0.86. Global-local attention adds +0.056 [0.036, 0.082] to a ViT-S baseline. Frozen ImageNet features reach 0.65. Persistent-homology descriptors of synthetic cell populations are dominated by cell count and add little beyond classify-then-count. Three training seeds show that seed variation (up to 0.057 balanced accuracy) is as large as most architecture differences. Under a pre-registered, validation-only rule, EfficientNet-B0 was selected; on the locked internal test it reaches balanced accuracy 0.836 [0.821, 0.850] (accuracy 0.945). A review assistant built on it, with thresholds fixed on validation, sends 22.7 % of test cells to human review, leaves 0.54 % error among the cells it labels confidently, and routes 92.5 % of its errors to the reviewer. Label-free anomaly detection does not find rare target cell types (AUROC ≤ 0.66). Features trained without those types reach AUROC 0.69–0.92, but bag-level screening remains limited by false-alert rates. All results are on one dataset with an image-level split; external and patient-level validation are still needed.
 
 ## 1. Data and partitioning
 - **MLL23** (Shetab Boushehri et al., *Sci Data* 2025; Zenodo 10.5281/zenodo.14277609 v1, CC BY 4.0). All 18 archives were verified against the record's MD5 sums (18/18), and 41,621 images were hashed with 0 decode errors.
@@ -29,7 +29,8 @@ Single-temperature scaling. Val was split 50/50 by a hash-ordered, class-stratif
 ### 2.4 Statistics
 - 95 % CIs from 2,000 class-stratified bootstrap resamples of val images.
 - Model comparisons use **paired** resamples, with the same images for both models.
-- Intervals ignore patient/slide clustering (no identifiers). Seed variance is estimated separately from seeds 42–44 **[PENDING]**.
+- Intervals ignore patient/slide clustering (no identifiers). Seed variance was estimated from seeds 42–44 for EfficientNet-B0 and ResNet-50 (same frozen code); ViT variants have one seed.
+- Model selection (pre-registered, `docs/DECISIONS.md` 2026-11-14): highest mean val balanced accuracy over available seeds; ties within 0.005 go to the simpler model. Selection read val metrics only and was recorded before the test was read. Every seed-42 ladder run was then evaluated once on the test partition, and each access was logged.
 
 ### 2.5 Population topology (Layer 08; pre-registered)
 - Population unit: synthetic bags of val cells with known composition, because no real population unit exists.
@@ -40,7 +41,7 @@ Single-temperature scaling. Val was split 50/50 by a hash-ordered, class-stratif
 ### 2.6 Simulated rare-cell screening (Layer 09; pre-registered)
 - Reference types: segmented and band neutrophils, lymphocytes, monocytes, eosinophils, basophils. Targets, each evaluated separately: myeloblast, atypical promyelocyte, hairy cell.
 - Detectors fitted on train reference cells (PCA-50): distance to centre, Mahalanobis, kNN-5, IsolationForest, Deep SVDD.
-- Features: label-free frozen ImageNet; EfficientNet-B0 trained without target classes **[PENDING]**; EfficientNet-B0 trained with them (optimistic upper reference).
+- Features: label-free frozen ImageNet; EfficientNet-B0 trained without the three target classes (same recipe, seed 42); EfficientNet-B0 trained with them (optimistic upper reference).
 - Thresholds at FPR 1 % and 0.1 % were set on one val half and assessed on the other.
 - Bag alerts used an independent-cell binomial model (N = 10,000; prevalence 0, 10⁻⁴, 10⁻³, 10⁻²).
 
@@ -87,13 +88,36 @@ Raw persistence descriptors separate bag sizes perfectly (ρ = 0.866, the maximu
 ### 3.5 Rare-cell screening
 - Label-free features: AUROC 0.60–0.66.
 - Target-supervised features: AUROC 0.990–0.9995 (upper reference).
-- Target-excluded features and Deep SVDD: **[PENDING]**.
+- Target-excluded features (the classifier never saw the target classes): best detector kNN-5, AUROC 0.850 (myeloblast), 0.924 (atypical promyelocyte), 0.691 (hairy cell); Deep SVDD 0.548–0.666, below the simple baselines on every feature set. Trained features thus help detect unseen abnormal types, unevenly across types.
+- With target-excluded features at the 1 % FPR operating point, kNN-5 still alerted in about 94 % of prevalence-0 bags of 10,000 cells.
 - A threshold set for 1 % FPR on about 1,400–2,000 reference cells gave 1.4 % on held-out cells, which produced a 98.5 % false-alert rate in 10,000-cell bags at prevalence 0. No configuration separated prevalence 10⁻³ from 0.
 
-### 3.6 Locked test (classification) — **[PENDING]** (pre-registered rule, `docs/DECISIONS.md`)
+### 3.6 Seed variation, selection and the locked test (classification)
+Validation balanced accuracy over seeds 42/43/44: EfficientNet-B0 0.856 / 0.855 / 0.828 (mean 0.846, SD 0.016); ResNet-50 0.795 / 0.852 / 0.849 (mean 0.832, SD 0.032). Averaged over seeds, EfficientNet-B0 leads ResNet-50 by 0.014, not the 0.061 seen with seed 42 alone. Single-seed ladder gaps of this size should not be read as architecture effects.
 
-### 3.7 Review assistant — **[PENDING: selected model]**
-- Routing on single-cell images, for EfficientNet-B0 s42 (to be replaced by the val-selected model). On the held-out val half, 22.8 % of cells went to review, error among confident cells was 0.66 %, and 91.2 % of classifier errors landed in the review queue. Locked test with the policy fixed beforehand: **[PENDING]**.
+Selection: EfficientNet-B0 (mean 0.846), ViT-S+GLA (0.845) and +SupCon (0.844) were tied within 0.005; the rule chose the simplest, EfficientNet-B0.
+
+| Model (seed 42) | Test bal. acc [95 % CI] | Test macro-F1 [95 % CI] | Test acc | Test ECE, T from val |
+|---|---|---|---|---|
+| ResNet-50 | 0.800 [0.783, 0.816] | 0.814 [0.798, 0.829] | 0.934 | 0.020 → 0.008 |
+| **EfficientNet-B0 (selected)** | **0.836 [0.821, 0.850]** | **0.834 [0.821, 0.847]** | **0.945** | 0.015 → 0.009 |
+| ViT-S/16 | 0.796 [0.779, 0.811] | 0.806 [0.792, 0.820] | 0.932 | 0.020 → 0.005 |
+| ViT-S/16 + GLA | 0.817 [0.802, 0.832] | 0.826 [0.810, 0.839] | 0.945 | 0.028 → 0.011 |
+| ViT-S/16 + GLA + SupCon | 0.818 [0.802, 0.834] | 0.830 [0.815, 0.844] | 0.947 | 0.027 → 0.013 |
+
+n = 6,252 test images; image-level class-stratified bootstrap. The three strongest val models lost 0.02–0.03 balanced accuracy on test, consistent with val having also chosen each checkpoint. Val-fitted temperatures transferred: test ECE fell for every model. This is an internal held-out test from the same source, not external validation.
+
+### 3.7 Review assistant (selected model: EfficientNet-B0 s42)
+- Thresholds chosen on val (top-1 calibrated probability ≥ 0.97; margin not needed). Re-running the choice for the selected model reproduced them exactly.
+
+| Measure | Val held-out half (n = 3,120) | Locked test, policy fixed beforehand (n = 6,252) |
+|---|---|---|
+| Cells sent to review | 22.8 % | 22.7 % |
+| Error among confident (auto-suggested) cells | 0.66 % | 0.54 % |
+| Classifier errors routed to review | 91.2 % | 92.5 % |
+| Accuracy before review | 0.942 | 0.945 |
+
+- The routing behaviour carried over from val to test. Roughly 1 in 4–5 cells needs a human look, and about 1 in 185 cells labelled confidently is wrong.
 - Maturation stages (myelocyte, metamyelocyte, band, promyelocyte) almost always go to review. This matches the known confusions along the granulocyte continuum.
 - "Unfamiliar appearance": the 1 % of val cells least similar to any training reference had 39.7 % classifier error, against 5.4 % for the rest.
 - Crop framing matters. A tight detector crop (box + 15 %) lost about 0.2 balanced accuracy against the training framing; the margin matched to training framing (0.67) recovered most of it (0.853 vs 0.892 on native images, half-A val).
@@ -101,12 +125,14 @@ Raw persistence descriptors separate bag sizes perfectly (ρ = 0.866, the maximu
 
 ## 4. Discussion points (draft)
 1. Leakage control changed conclusions. The earlier detection result on the official TXL-PBC split (mAP@0.5 0.986) contained cross-partition leaks and is not reported.
-2. Architecture matters more than the CNN/ViT label: a ViT with local–global attention matches the best CNN.
-3. Topology on embeddings needs explicit size control and a strong classify-then-count baseline. Without both it can look informative while measuring cell count.
-4. Rare-cell screening claims need FPR estimates from far larger reference sets than typical public datasets provide.
+2. Architecture details matter more than the CNN/ViT label: on val, a ViT with local–global attention matched the best CNN (+0.056 over plain ViT-S). On test it trailed the selected EfficientNet-B0 (0.817 vs 0.836, overlapping CIs, one seed). We do not claim a ranking between them.
+3. Seed variation is a first-order effect. ResNet-50 moved by 0.057 balanced accuracy across seeds, more than most ladder steps; single-seed ablation tables on datasets of this size can mislead.
+4. Topology on embeddings needs explicit size control and a strong classify-then-count baseline. Without both it can look informative while measuring cell count.
+5. Rare-cell screening claims need FPR estimates from far larger reference sets than typical public datasets provide.
+6. A conservative review rule makes a modest classifier usable as an assistant: thresholds fixed on val held on the locked test (22.7 % reviewed, 0.54 % error among confident calls). Whether this saves reviewer time on whole smears is untested.
 
 ## 5. Limitations
-Image-level split (no patient ids); one dataset for classification; single seed per ladder step (seeds 43/44 pending for two models); no external validation (C-NMC pending, MLL-Helmholtz blocked); synthetic bags are not patients; independent-cell bag model.
+Image-level split (no patient ids); one dataset for classification; three seeds for the two CNNs but one seed for each ViT variant; review-assistant figures come from single-cell images, not detector crops from whole smears, and do not model reviewer accuracy; no external validation (C-NMC pending, MLL-Helmholtz blocked); synthetic bags are not patients; independent-cell bag model.
 
 ## References (verified in this project)
 1. Khoury JD et al. *Leukemia* 2022;36:1703–1719. doi:10.1038/s41375-022-01613-1
