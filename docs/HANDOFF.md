@@ -1,6 +1,22 @@
-# HANDOFF (updated 2026-11-15 15:00 UTC)
+# HANDOFF (updated 2026-11-17 16:20 UTC)
 
 Research Use Only.
+
+## State
+- Fresh T4 since 2026-11-17 ~16:00 UTC (Colab says it may last ~3.5 h). Drive mounted by Nikhil; execution handed to the assistant.
+- Running: `scripts/colab_resume.sh` (setsid; log `/content/resume_queue.log`). Effective order: seeds 43/44 → finalize (calibration, CIs, val-only selection, one-time locked test) → `scripts/after_finalize.sh` (log `/content/after_finalize.log`): `post_finalize.py` (seed table, test table, app re-tuning for the selected model; outputs `runs/layer11/final_results.{json,md}`, `runs/layer12/app_config_selected.yaml`) → Layer 09 v2 → Layer 08 extras. Layers 08/09 were moved after the headline results (DECISIONS 2026-11-17); in `/content/mem_cur` their queue scripts are stubbed and the real copies are `/content/l09_real.sh`, `/content/l08_real.sh`.
+
+## Next steps
+1. When `final_results.md` exists: copy it, `app_config_selected.yaml` and the layer12 policy JSON into the repo; update RESULTS_SUMMARY, PAPER_DRAFT [PENDING] slots, LAYER_12 report; smoke-test the app on the selected model.
+2. If the runtime ends before finalize: re-run the resume (all steps skip finished outputs; the test refuses a second access by design).
+3. Open: smear-level evaluation of the assistant; second dataset for external validation; reader study.
+
+## Rules in force
+Test partition read once, logged, after val-only selection. One GPU job at a time. Never interrupt job-launching cells. Drive OAuth only by a person.
+
+---
+## Previous handoff (historical)
+# HANDOFF (2026-11-15 15:00 UTC)
 
 ## State
 - Branch `phase1-2-rebuild`. Layers 00–10 done with real numbers (see `docs/RESULTS_SUMMARY.md`). Layer 12 review assistant built and smoke-tested (`docs/stages/LAYER_12_REVIEW_ASSISTANT.md`, user guide `docs/REVIEW_ASSISTANT_USER_GUIDE.md`).
