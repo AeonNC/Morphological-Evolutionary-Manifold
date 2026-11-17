@@ -1,4 +1,21 @@
-# HANDOFF (updated 2026-11-17 18:20 UTC)
+# HANDOFF (updated 2026-11-17 19:20 UTC)
+
+Research Use Only.
+
+## Current stage
+Layer 12 interface aligned to the "Output expectations" contract; Layer 13 patient-level validation running. Full stage report: `docs/stages/LAYER_12_13_STAGE_REPORT.md`.
+
+## Running
+`scripts/queue_layer13.sh` on Colab (log `/content/l13.log`): 13A AML vs control on MLL-Helmholtz (control + RUNX1::RUNX1T1) started 19:10 UTC; 13B C-NMC queued. Data: `MyDrive/PKG - AML-Cytomorphology_MLL_Helmholtz_v1.zip`, `MyDrive/PKG - C-NMC 2019.zip` (copies also in `MyDrive/MEM/Datasets/`). Protocol pre-registered in `docs/DECISIONS.md` (2026-11-17 19:00 UTC). Colab free quota nearly exhausted; 13B may need the next session (re-run the queue; finished steps are skipped; the test refuses a second access).
+
+## Next bounded tasks
+1. Report Layer 13 against the protocol; update the flag status, RESULTS_SUMMARY and PAPER_DRAFT.
+2. Contract §4: save per-run artifacts (config, environment, embeddings + index, inventory, integrity check). §7: CPU synthetic end-to-end interface test.
+3. Re-run the full suite on Colab (last full run: 8a73219, 713 passed).
+4. Open, needs people/data: pathologist sign-off of the checklist and KG edges; ethics approval; labelled smears; ALL-IDB provenance (zips present in Drive; not used until official access is confirmed).
+
+---
+## Previous: HANDOFF (2026-11-17 18:20 UTC)
 
 Research Use Only.
 
