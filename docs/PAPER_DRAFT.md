@@ -47,6 +47,14 @@ Single-temperature scaling. Val was split 50/50 by a hash-ordered, class-stratif
 ### 2.7 Biology-prior graph (Layer 10)
 Hand-curated, cohort-level edges with full provenance (WHO-HAEM5 Table 7; Tiacci et al. 2011), kept separate from image observations. No edge links an image or label to a mutation.
 
+### 2.8 Review assistant (Layer 12; research use only)
+- Purpose: an assistant that proposes a label for every white cell and routes uncertain cells to a qualified reviewer, who makes every decision. It is not an autonomous classifier and makes no diagnostic statement.
+- Pipeline: YOLO11s WBC detection (Layer 03) → crop with margin 0.67, matched to the MLL23 training framing (median box/image side 0.60; margin fixed on val) → the val-selected classifier → softmax with the val-fitted temperature.
+- A cell goes to review if any of these hold: top-class probability below a threshold; margin to the runner-up below a threshold; detector confidence below 0.5; its suggested class is in a reviewer-chosen always-review list (blasts, atypical promyelocytes, hairy cells, neoplastic lymphocytes); or its nearest training reference cell has low similarity (the "unfamiliar appearance" check, cut-off at the 1st percentile of val similarity).
+- Thresholds were chosen on the calib_fit half of val with a fixed target: error among confident cells ≤ 1 %, and ≤ 5 % for every class with ≥ 20 confident cells; the fewest reviews wins. They were reported on the held-out calib_eval half and then applied unchanged, once, to the saved locked-test outputs.
+- Explanations: calibrated probability with the two runner-up classes, plain-language review reasons, and the most similar labelled training cells.
+- Every queued cell needs a reviewer decision before export. The exported record keeps suggestion and decision side by side for audit.
+
 ## 3. Results (validation unless stated)
 ### 3.1 Detection
 Val mAP@0.5:0.95 0.869; **locked test 0.878** (mAP@0.5 0.989; WBC recall 1.000).
@@ -83,6 +91,13 @@ Raw persistence descriptors separate bag sizes perfectly (ρ = 0.866, the maximu
 - A threshold set for 1 % FPR on about 1,400–2,000 reference cells gave 1.4 % on held-out cells, which produced a 98.5 % false-alert rate in 10,000-cell bags at prevalence 0. No configuration separated prevalence 10⁻³ from 0.
 
 ### 3.6 Locked test (classification) — **[PENDING]** (pre-registered rule, `docs/DECISIONS.md`)
+
+### 3.7 Review assistant — **[PENDING: selected model]**
+- Routing on single-cell images, for EfficientNet-B0 s42 (to be replaced by the val-selected model). On the held-out val half, 22.8 % of cells went to review, error among confident cells was 0.66 %, and 91.2 % of classifier errors landed in the review queue. Locked test with the policy fixed beforehand: **[PENDING]**.
+- Maturation stages (myelocyte, metamyelocyte, band, promyelocyte) almost always go to review. This matches the known confusions along the granulocyte continuum.
+- "Unfamiliar appearance": the 1 % of val cells least similar to any training reference had 39.7 % classifier error, against 5.4 % for the rest.
+- Crop framing matters. A tight detector crop (box + 15 %) lost about 0.2 balanced accuracy against the training framing; the margin matched to training framing (0.67) recovered most of it (0.853 vs 0.892 on native images, half-A val).
+- Not yet measured: whole-smear performance against reviewer-labelled smears, and reviewer time or accuracy with and without the assistant.
 
 ## 4. Discussion points (draft)
 1. Leakage control changed conclusions. The earlier detection result on the official TXL-PBC split (mAP@0.5 0.986) contained cross-partition leaks and is not reported.
