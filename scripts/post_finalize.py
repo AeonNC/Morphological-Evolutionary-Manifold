@@ -154,7 +154,7 @@ def main() -> None:
     cfg = (ROOT / "configs/app/review_assistant.yaml").read_text()
     old = "mll23_efficientnet_b0_s42"
     cfg = cfg.replace(f"layer05/{old}", f"layer05/{run}").replace(f"layer07/{old}", f"layer07/{run}")
-    cfg = cfg.replace(f"docs/evidence/review_policy_{old}_val.json", f"docs/evidence/review_policy_{run}_val.json")
+    cfg = cfg.replace(f"docs/evidence/review_policy_{old}_val.json", str(pol_out))
     cfg = cfg.replace("min_reference_similarity: 0.912",
                       f"min_reference_similarity: {ref_j['min_reference_similarity']:.3f}")
     (L12 / "app_config_selected.yaml").write_text(cfg)
