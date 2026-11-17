@@ -271,13 +271,23 @@ def _img_tag(png_bytes: Optional[bytes], width: int) -> str:
     return f'<img src="data:image/png;base64,{base64.b64encode(png_bytes).decode()}" width="{width}">'
 
 
+def _rare_summary_html(rs: Optional[Dict[str, Any]]) -> str:
+    e = html.escape
+    if not rs or rs.get("threshold_knn5_similarity") is None:
+        return "<p><small>No validation-selected threshold configured.</small></p>"
+    return (f"<p><b>{rs['n_flagged']} of {rs['n_scored']} cells flagged as candidate rare / morphologically unusual</b> "
+            f"(threshold kNN-5 similarity &lt; {rs['threshold_knn5_similarity']}; {e(rs['threshold_provenance'])}). "
+            f"Most unusual first: cells {', '.join(map(str, rs['ranked_most_unusual']))}. "
+            f"<small>Aggregation: {e(rs['aggregation'])}. Wording: {e(rs['wording'])}.</small></p>")
+
+
 def _case_html(case: Dict[str, Any], map_png: Optional[bytes]) -> str:
     e = html.escape
     f = case["findings"]
-    colour = {"suspicious_findings": "#fde2e1;border-color:#c0392b", "none_seen": "#e8f5e9;border-color:#2e7d32"}.get(
+    colour = {"candidate_abnormal_cells": "#fde2e1;border-color:#c0392b", "none_seen": "#e8f5e9;border-color:#2e7d32"}.get(
         f["flag"], "#eee;border-color:#999")
     frows = "".join(f"<tr><td>{e(r['description'])}</td><td>{r['n_cells']}</td><td>{r['percent']} %</td>"
-                    f"<td>{r['ci95_percent'][0]}–{r['ci95_percent'][1]} %</td><td>{'yes' if r['suspicious'] else 'supportive'}</td>"
+                    f"<td>{r['ci95_percent'][0]}–{r['ci95_percent'][1]} %</td><td>{'candidate abnormal' if r['suspicious'] else 'supportive finding'}</td>"
                     f"<td>{', '.join(map(str, r['cell_indices']))}</td></tr>" for r in f["findings"])
     d = case["diversity"]
     topo = d.get("topology")
@@ -290,9 +300,10 @@ def _case_html(case: Dict[str, Any], map_png: Optional[bytes]) -> str:
         + f"<br><small>{e(b['disclaimer'])}</small></li>" for b in case["biology_context"])
     return f"""<div style="background:{colour};border:2px solid;padding:10px;margin:12px 0">
 <h3 style="margin:0 0 6px 0">Screening findings</h3><p><b>{e(f['statement'])}</b></p><p><small>{e(f['status'])} {e(f['blast_note'])}</small></p>
-{('<table><tr><th>Finding</th><th>Cells</th><th>%</th><th>95 % CI</th><th>Leukaemia-suspicious</th><th>Cells #</th></tr>' + frows + '</table>') if frows else ''}</div>
-<h3>Morphological diversity (MEM Branch A)</h3><p>{d['n_cells']} cell(s), {d['n_cell_types']} suggested cell type(s); Shannon entropy {d['shannon_entropy']} (max {d['max_entropy_for_types']} for this many types). Method: {e(d['method'])}. Topology: {e(topo_s)}. <small>{e(d['topology_note'])} {e(d.get('caution', ''))}</small></p>
+{('<table><tr><th>Finding</th><th>Cells</th><th>%</th><th>95 % CI</th><th>Category</th><th>Cells #</th></tr>' + frows + '</table>') if frows else ''}</div>
+<h3>Population morphology: MTDI components (MEM Branch A)</h3><p><small>{e(d.get('measure_name', ''))}</small><br>{d['n_cells']} cell(s), {d['n_cell_types']} suggested cell type(s); Shannon entropy {d['shannon_entropy']} (max {d['max_entropy_for_types']} for this many types). Method: {e(d['method'])}. Embedding dispersion: {d.get('embedding_dispersion', 'n/a')}. Topology: {e(topo_s)}. <small>{e(d['topology_note'])} {e(d.get('caution', ''))}</small></p>
 <h3>Rare-cell screening (MEM Branch C)</h3><p><small>Atypicality = share of validation cells that look more typical than this cell (kNN-5 similarity to training cells; Layer 09's best detector). High values mean unusual-looking cells worth a closer look; they are not a diagnosis.</small></p>
+{_rare_summary_html(case.get('rare_cell_summary'))}
 <table><tr><th>Cell</th><th>kNN-5 similarity</th><th>Atypicality percentile</th></tr>{rrows}</table>
 <h3>Biology-prior context (MEM Branch B)</h3>{('<ul>' + brows + '</ul>') if brows else '<p>No suggested cell type has curated literature context in the Layer 10 graph.</p>'}
 {('<h3>Embedding map</h3>' + _img_tag(map_png, 620)) if map_png else ''}"""

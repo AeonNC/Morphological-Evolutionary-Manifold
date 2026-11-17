@@ -2,7 +2,7 @@
 
 Brings MEM's branches into the reviewer-facing output, each labelled with its evidence status:
 - **Findings** (`abnormal_findings`): counts and 95 % Wilson intervals of leukaemia-relevant cell
-  types among the suggestions, a *rule-based* "leukaemia-suspicious findings" flag, and how likely
+  types among the suggestions, a *rule-based* "candidate abnormal cells" review flag, and how likely
   a population of a given size is to be missed with this many cells. The flag is a screening
   aid for referral, not a diagnosis, and has NOT yet been validated at patient level.
 - **Diversity** (`diversity`, Branch A): Shannon entropy of the provisional differential
@@ -41,8 +41,9 @@ SUPPORTIVE = {
     "metamyelocyte": "metamyelocytes (immature granulocytes)",
     "normoblast": "nucleated red cells",
 }
-FLAG_STATUS = ("Rule-based screening flag from cell-type suggestions. Not yet validated at patient level "
-               "(validation on patient-labelled data is in progress). It suggests referral, not a diagnosis.")
+FLAG_STATUS = ("Rule-based review flag from cell-type suggestions. Not validated at patient level "
+               "(Layer 13 validation in progress). It recommends expert review; it is not a leukaemia "
+               "diagnosis, an MRD result or any clinical conclusion.")
 BLAST_NOTE = ("For orientation: a blast proportion of at least 20 % in blood or marrow is a classic "
               "criterion for acute leukaemia, but thresholds differ by classification and genetic subtype, "
               "and a single field is far too few cells to apply it.")
@@ -83,15 +84,15 @@ def abnormal_findings(calls: Sequence[Any], min_prob: float = 0.5) -> Dict[str, 
     if n == 0:
         flag, text = "no_cells", "No white cells detected; no screening statement is possible."
     elif susp:
-        flag = "suspicious_findings"
-        text = ("Leukaemia-suspicious findings: " + "; ".join(
+        flag = "candidate_abnormal_cells"
+        text = ("Candidate abnormal cells (morphologically consistent with leukaemia-associated cell types): " + "; ".join(
             f"{r['n_cells']} of {n} cells suggested as {r['description']} ({r['percent']} %, 95 % CI "
             f"{r['ci95_percent'][0]}–{r['ci95_percent'][1]} %)" for r in susp)
-            + ". Recommend haematologist review of the smear; confirm each flagged cell first.")
+            + ". Expert haematology review of the smear is recommended; confirm each flagged cell first.")
     else:
         flag = "none_seen"
-        text = (f"No leukaemia-suspicious cell types among the {n} detected {'cell' if n == 1 else 'cells'}. This does not exclude "
-                f"leukaemia: with {n} {'cell' if n == 1 else 'cells'}, a population making up 5 % of white cells would be missed "
+        text = (f"No candidate abnormal cell types among the {n} detected {'cell' if n == 1 else 'cells'}. This does not exclude "
+                f"disease: with {n} {'cell' if n == 1 else 'cells'}, a population making up 5 % of white cells would be missed "
                 f"{100 * miss_probability(n, 0.05):.0f} % of the time, and one making up 1 % would be missed "
                 f"{100 * miss_probability(n, 0.01):.0f} % of the time.")
     blast = next((r for r in rows if r["label"] == "myeloblast"), None)
@@ -149,10 +150,19 @@ def diversity(calls: Sequence[Any], embeddings: Optional[np.ndarray] = None, min
         "n_cells": len(calls), "n_cell_types": len(counts), "shannon_entropy": round(h, 3),
         "max_entropy_for_types": round(math.log(len(counts)), 3) if counts else 0.0,
         "method": "classify-then-count (Shannon entropy of the provisional differential); strongest Layer 08 descriptor",
+        "measure_name": "Morphological Topological Diversity Index (MTDI) components; formerly MCDS. Exploratory: "
+                        "not genomic clonality and not a clinical biomarker.",
         "topology": None,
         "topology_note": ("Exploratory. Layer 08: persistence descriptors mostly track cell count and add "
                           "+0.001 to +0.002 R² over classify-then-count on EfficientNet-B0 embeddings."),
     }
+    if embeddings is not None and len(calls) >= 2:
+        e = np.asarray(embeddings, dtype=np.float64)
+        e = e / np.clip(np.linalg.norm(e, axis=1, keepdims=True), 1e-12, None)
+        sim = e @ e.T
+        iu = np.triu_indices(len(e), 1)
+        out["embedding_dispersion"] = round(float((1.0 - sim[iu]).mean()), 4)
+        out["dispersion_note"] = "mean pairwise cosine distance of cell embeddings (Layer 08 dispersion baseline)"
     if embeddings is not None and len(calls) >= min_cells_topology:
         out["topology"] = persistence_entropy_h0_h1(embeddings)
     elif embeddings is not None:
@@ -160,6 +170,27 @@ def diversity(calls: Sequence[Any], embeddings: Optional[np.ndarray] = None, min
     if len(calls) < 50:
         out["caution"] = f"Diversity from {len(calls)} {'cell' if len(calls) == 1 else 'cells'} is unstable; pool several fields."
     return out
+
+
+RARE_FPR = 0.01  # validation-selected operating point: 1 % of validation cells flagged
+
+
+def rare_cell_summary(scores: Sequence[Dict[str, Any]], val_knn5_similarity: Optional[Sequence[float]]) -> Dict[str, Any]:
+    """Validation-selected threshold (1st percentile of val kNN-5 similarity), flagged count and a
+    ranked list of the most unusual cells. Candidate rare cells, not a diagnosis or MRD result."""
+    if val_knn5_similarity is None or len(val_knn5_similarity) == 0:
+        return {"threshold": None, "note": "no validation reference configured; no threshold applied"}
+    thr = float(np.quantile(np.asarray(val_knn5_similarity, dtype=float), RARE_FPR))
+    scored = [s for s in scores if s["knn5_similarity"] is not None]
+    flagged = [s for s in scored if s["knn5_similarity"] < thr]
+    return {"threshold_knn5_similarity": round(thr, 4),
+            "threshold_provenance": f"{RARE_FPR:.0%} quantile of validation kNN-5 similarity (n = {len(val_knn5_similarity)}), "
+                                    "same checkpoint; expected to flag about 1 % of ordinary validation cells",
+            "n_scored": len(scored), "n_flagged": len(flagged),
+            "fraction_flagged": round(len(flagged) / len(scored), 4) if scored else None,
+            "aggregation": "per field: count of cells below the threshold (no bag-level alert rule is applied)",
+            "ranked_most_unusual": [s["cell_index"] for s in sorted(scored, key=lambda s: s["knn5_similarity"])][:10],
+            "wording": "candidate rare / morphologically unusual cells; not leukaemia, not MRD"}
 
 
 def rare_cell_scores(calls: Sequence[Any], val_knn5_similarity: Optional[Sequence[float]]) -> List[Dict[str, Any]]:
@@ -260,5 +291,6 @@ def build_case_analysis(calls: Sequence[Any], embeddings: Optional[np.ndarray] =
         "findings": abnormal_findings(calls),
         "diversity": diversity(calls, emb),
         "rare_cell": rare_cell_scores(calls, val_knn5_similarity),
+        "rare_cell_summary": rare_cell_summary(rare_cell_scores(calls, val_knn5_similarity), val_knn5_similarity),
         "biology_context": biology_context([c.label for c in calls], *kg) if kg else [],
     }

@@ -34,18 +34,18 @@ def test_miss_probability():
 def test_suspicious_flag_lists_blasts_with_ci_and_referral():
     calls = [_call(0, [0.05, 0.9, 0.03, 0.02]), _call(1, [0.9, 0.05, 0.03, 0.02]), _call(2, [0.02, 0.03, 0.9, 0.05])]
     f = abnormal_findings(calls)
-    assert f["flag"] == "suspicious_findings"
-    assert "1 of 3 cells suggested as blasts" in f["statement"] and "haematologist review" in f["statement"]
+    assert f["flag"] == "candidate_abnormal_cells"
+    assert "1 of 3 cells suggested as blasts" in f["statement"] and "Expert haematology review" in f["statement"]
     assert f["blast_percent"] == pytest.approx(33.3)
     assert f["blast_ci95_percent"][0] < 33.3 < f["blast_ci95_percent"][1]
-    assert "not a diagnosis" in f["status"]
+    assert "not a leukaemia diagnosis" in f["status"]
 
 
 def test_no_suspicious_cells_reports_what_could_be_missed():
     calls = [_call(i, [0.9, 0.05, 0.03, 0.02]) for i in range(20)]
     f = abnormal_findings(calls)
     assert f["flag"] == "none_seen"
-    assert "does not exclude leukaemia" in f["statement"]
+    assert "does not exclude disease" in f["statement"]
     assert f"{100 * 0.95 ** 20:.0f} %" in f["statement"]
 
 
@@ -98,8 +98,8 @@ def test_embedding_map_png_and_build_case():
     nodes, edges = load_kg(ROOT / "configs/knowledge_graph/nodes.csv", ROOT / "configs/knowledge_graph/edges.csv")
     calls = [_call(0, [0.05, 0.9, 0.03, 0.02], (("a", "myeloblast", 0.95),) * 5)]
     case = build_case_analysis(calls, rng.normal(size=(1, 16)), np.linspace(0.8, 1, 50), (nodes, edges))
-    assert set(case) == {"findings", "diversity", "rare_cell", "biology_context"}
-    assert case["findings"]["flag"] == "suspicious_findings"
+    assert set(case) == {"findings", "diversity", "rare_cell", "rare_cell_summary", "biology_context"}
+    assert case["findings"]["flag"] == "candidate_abnormal_cells"
     import json
     json.dumps(case)
 
@@ -108,3 +108,17 @@ def test_single_cell_text_and_no_negative_zero():
     calls = [_call(0, [0.9, 0.05, 0.03, 0.02])]
     assert "among the 1 detected cell." in abnormal_findings(calls)["statement"]
     assert str(diversity(calls)["shannon_entropy"]) == "0.0"
+
+
+def test_contract_wording_and_rare_cell_threshold():
+    from mem.app.case_analysis import build_case_analysis
+    calls = [_call(0, [0.05, 0.9, 0.03, 0.02], (("a", "myeloblast", 0.80),) * 5),
+             _call(1, [0.9, 0.05, 0.03, 0.02], (("a", "lymphocyte", 0.99),) * 5)]
+    case = build_case_analysis(calls, np.random.default_rng(0).normal(size=(2, 8)), np.linspace(0.85, 1.0, 1001), None)
+    s = case["findings"]["statement"].lower()
+    for banned in ("leukaemia-suspicious", "leukemia-suspicious", "mrd-positive", "mrd-negative", "confirmed"):
+        assert banned not in s
+    r = case["rare_cell_summary"]
+    assert r["n_flagged"] == 1 and r["ranked_most_unusual"][0] == 0
+    assert "quantile of validation kNN-5" in r["threshold_provenance"] and "not MRD" in r["wording"]
+    assert "MTDI" in case["diversity"]["measure_name"] and "embedding_dispersion" in case["diversity"]

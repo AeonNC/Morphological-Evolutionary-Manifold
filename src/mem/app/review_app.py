@@ -190,29 +190,38 @@ def main():
     embs = getattr(pipe, "last_embeddings", None)
     case = build_case_analysis(calls, embs, knn_ref, kg)
     f = case["findings"]
-    box = {"suspicious_findings": st.error, "none_seen": st.success}.get(f["flag"], st.warning)
+    box = {"candidate_abnormal_cells": st.error, "none_seen": st.success}.get(f["flag"], st.warning)
     box(f"**Screening:** {f['statement']}")
     st.caption(f"{f['status']} {f['blast_note']}")
     if f["findings"]:
         st.dataframe([{"finding": r["description"], "cells": r["n_cells"], "percent": r["percent"],
                        "95 % CI": f"{r['ci95_percent'][0]}–{r['ci95_percent'][1]} %",
-                       "leukaemia-suspicious": "yes" if r["suspicious"] else "supportive",
+                       "category": "candidate abnormal" if r["suspicious"] else "supportive finding",
                        "cell #": ", ".join(map(str, r["cell_indices"]))} for r in f["findings"]],
                      use_container_width=True, hide_index=True)
     map_png = None
     if pipe.reference is not None and embs is not None and len(calls):
         map_png = embedding_map_png(pipe.reference.e, pipe.reference.labels, pipe.names, embs,
                                     [c.cell_index for c in calls])
-    t1, t2, t3, t4 = st.tabs(["Diversity (Branch A)", "Rare-cell screening (Branch C)",
+    t1, t2, t3, t4 = st.tabs(["Population morphology / MTDI (Branch A)", "Rare-cell screening (Branch C)",
                               "Biology context (Branch B)", "Embedding map"])
     d = case["diversity"]
     t1.markdown(f"**{d['n_cell_types']} suggested cell types** among {d['n_cells']} cells · Shannon entropy "
                 f"**{d['shannon_entropy']}** (max {d['max_entropy_for_types']} for this many types)")
-    t1.caption(f"{d['method']}. {d['topology_note']} {d.get('caution', '')}")
+    t1.markdown(f"Embedding dispersion: **{d.get('embedding_dispersion', 'n/a')}** ({d.get('dispersion_note', 'needs ≥ 2 cells')})")
+    t1.caption(f"{d['measure_name']} {d['method']}. {d['topology_note']} {d.get('caution', '')}")
     if d.get("topology"):
         t1.json(d["topology"])
     t2.caption("Atypicality = share of validation cells that look more typical than this cell (kNN-5 similarity "
                "to training cells; Layer 09's best detector). High = unusual-looking, worth a closer look; not a diagnosis.")
+    rs = case["rare_cell_summary"]
+    if rs.get("threshold_knn5_similarity") is not None:
+        t2.markdown(f"**{rs['n_flagged']} of {rs['n_scored']} cells flagged as candidate rare / morphologically unusual** "
+                    f"(kNN-5 similarity < {rs['threshold_knn5_similarity']}). {rs['threshold_provenance']}.")
+        gal = [cid for cid in rs["ranked_most_unusual"]][:6]
+        if gal:
+            t2.caption("Most unusual cells first (the model's crops):")
+            t2.image([crops[i] for i in gal], width=96, caption=[f"cell {i}" for i in gal])
     t2.dataframe(case["rare_cell"], use_container_width=True, hide_index=True)
     if case["biology_context"]:
         for b in case["biology_context"]:
