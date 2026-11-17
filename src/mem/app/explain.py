@@ -169,6 +169,15 @@ class TrackRecord:
                 "when_wrong_actually": row["when_wrong_actually"]}
 
 
+def fmt_prob(p: float) -> str:
+    """Never print a probability as 1.00 or 0.00: a model output is not certainty."""
+    if p >= 0.995:
+        return "above 0.99"
+    if p < 0.005:
+        return "below 0.01"
+    return f"{p:.2f}"
+
+
 def _pct(x: Optional[float]) -> str:
     return "n/a" if x is None else f"{100 * x:.0f} %"
 
@@ -186,9 +195,9 @@ def explain_call(call: Any, track: Optional[TrackRecord], min_band_n: int = 20) 
                                        if alts else None),
         "checklist_status": CHECKLIST_STATUS,
     }
-    lines = [f"Suggested: {call.label.replace('_', ' ')} (calibrated probability {call.prob:.2f})."]
+    lines = [f"Suggested: {call.label.replace('_', ' ')} (calibrated probability {fmt_prob(call.prob)})."]
     if alts:
-        lines.append("Next most likely: " + ", ".join(f"{a['label'].replace('_', ' ')} ({a['prob']:.2f})" for a in alts) + ".")
+        lines.append("Next most likely: " + ", ".join(f"{a['label'].replace('_', ' ')} ({fmt_prob(a['prob'])})" for a in alts) + ".")
     if track is not None:
         t = track.lookup(call.label, call.prob)
         out["track_record"] = t
@@ -205,7 +214,7 @@ def explain_call(call: Any, track: Optional[TrackRecord], min_band_n: int = 20) 
     if call.neighbours:
         labs = [l for _, l, _ in call.neighbours]
         agree = sum(l == call.label for l in labs)
-        lines.append(f"{agree} of the {len(labs)} most similar training cells are labelled {call.label.replace('_', ' ')} "
+        lines.append(f"{agree} of the {len(labs)} most similar training cells {'is' if agree == 1 else 'are'} labelled {call.label.replace('_', ' ')} "
                      f"(highest similarity {max(s for *_, s in call.neighbours):.2f}).")
     if call.needs_review:
         lines.append("Needs your review: " + "; ".join(r.split(":", 1)[1].strip() if ":" in r else r for r in call.review) + ".")
@@ -254,7 +263,7 @@ def render_html_report(report: Dict[str, Any], explanations: Sequence[Dict[str, 
                   ("confirmed" if d == x["suggestion"] else f"<b>changed to {e(d)}</b>"))
         crop = _img_tag(crops_png[i] if crops_png and i < len(crops_png) else None, 120)
         checks = "".join(f"<li>{e(c)}</li>" for c in x["check_for_suggestion"])
-        rows.append(f"<tr><td>{i}</td><td>{crop}</td><td><b>{e(x['suggestion'])}</b> ({x['calibrated_probability']:.2f})"
+        rows.append(f"<tr><td>{i}</td><td>{crop}</td><td><b>{e(x['suggestion'])}</b> ({fmt_prob(x['calibrated_probability'])})"
                     f"{'<br><span class=r>needs review</span>' if x['needs_review'] else ''}</td>"
                     f"<td>{e(x['plain_language'])}<ul>{checks}</ul></td><td>{status}</td></tr>")
     diff = report.get("differential_provisional", {}).get("by_label", [])

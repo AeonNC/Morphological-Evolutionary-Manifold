@@ -5,7 +5,7 @@ import re
 import numpy as np
 import pytest
 
-from mem.app.explain import (MORPHOLOGY_CHECKLIST, ExplainError, TrackRecord, band_of, explain_call,
+from mem.app.explain import (MORPHOLOGY_CHECKLIST, ExplainError, TrackRecord, band_of, explain_call, fmt_prob,
                              render_html_report, summarize_image)
 from mem.app.review_assistant import ReviewPolicy, build_report, make_call
 
@@ -57,7 +57,7 @@ def test_explain_uses_track_record_and_never_claims_certainty():
     s = x["plain_language"]
     assert "correct in 80 % of 10 cells" in s
     assert "most often a promyelocyte" in s
-    assert "1 of the 2 most similar training cells" in s
+    assert "1 of the 2 most similar training cells is labelled" in s
     assert "Needs your review" in s and c.needs_review
     assert not re.search(r"\b(diagnos|definitely|certain(ly)?|confirms?)\b", s, re.I)
     assert x["check_for_suggestion"] == list(MORPHOLOGY_CHECKLIST["myelocyte"])
@@ -106,3 +106,10 @@ def test_html_report_escapes_and_marks_decisions():
     assert "<script>" not in h and "&lt;script&gt;" in h and "s &lt;b&gt;" in h
     assert "changed to promyelocyte" in h and "<b>pending</b>" in h
     assert "Research Use Only" in h
+
+
+def test_probabilities_never_printed_as_certainty():
+    assert fmt_prob(0.9999) == "above 0.99" and fmt_prob(0.001) == "below 0.01" and fmt_prob(0.5) == "0.50"
+    x = explain_call(_call([0.999, 0.0005, 0.0005]), None)
+    assert "1.00" not in x["plain_language"] and "0.00" not in x["plain_language"]
+    assert "above 0.99" in x["plain_language"]
