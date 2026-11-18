@@ -1,3 +1,10 @@
+# HANDOFF — 2026-11-18 17:20 UTC (22:50 IST)
+
+- Done tonight on Colab T4: full suite 757 passed / 4 skipped; stain ablation Reinhard s42 (val 0.850 vs raw 0.856: no detectable effect), `docs/evidence/stain_ablation_results.md`.
+- Next GPU session: fresh T4 → mount Drive → `git clone -q -b phase1-2-rebuild https://github.com/AeonNC/Morphological-Evolutionary-Manifold.git /content/mem_cur && touch /content/suite_done && setsid nohup bash /content/mem_cur/scripts/queue_stain_ablation.sh > /content/stain.log 2>&1 &` (downloads MLL23 ~25 min, builds caches, skips finished arms on Drive; Macenko s42 next, then seeds 43/44).
+- Needs a person: MLL-Helmholtz licence (TCIA), pathologist sign-off, ethics approval.
+
+---
 # HANDOFF — 2026-11-18 16:30 UTC (22:00 IST)
 
 Research Use Only. Branch `phase1-2-rebuild`.
