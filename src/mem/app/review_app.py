@@ -22,6 +22,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from mem.app.case_analysis import build_case_analysis, embedding_map_png, load_kg  # noqa: E402
+from mem.app.run_artifacts import build_bundle, zip_bundle  # noqa: E402
 from mem.app.explain import (  # noqa: E402
     CHECKLIST_STATUS,
     MORPHOLOGY_CHECKLIST,
@@ -292,8 +293,13 @@ def main():
     pending = [i for i, v in dec.items() if v is None]
     c2.markdown("### Provisional differential")
     c2.dataframe(differential(calls)["by_label"], use_container_width=True)
+    run_cfg = {"app_config": cfg, "review_policy": report["review_policy"], "crop_margin": pipe.crop_margin}
     if pending:
         c2.warning(f"{len(pending)} cell(s) still need your decision before export.")
+        c2.download_button("Download run bundle without review (ZIP: config, environment, outputs, embeddings, "
+                           "inventory)", zip_bundle(build_bundle(report=report, case=case, embeddings=embs,
+                                                                 config=run_cfg, explanations=expl)),
+                           file_name=f"run_{report['image_sha256'][:12]}_unreviewed.zip", mime="application/zip")
         return
     final = {}
     for v in dec.values():
@@ -313,6 +319,12 @@ def main():
                                   case=case, embedding_map_png=map_png)
     c2.download_button("Download printable report (HTML)", html_doc,
                        file_name=f"review_{report['image_sha256'][:12]}.html", mime="text/html")
+    reviewer = {"decisions": export["reviewer_decisions"], "changed": export["reviewer_changed"],
+                "exported_at": export["exported_at"]}
+    c2.download_button("Download run bundle (ZIP, with integrity inventory)",
+                       zip_bundle(build_bundle(report=report, case=case, embeddings=embs, config=run_cfg,
+                                               explanations=expl, reviewer=reviewer)),
+                       file_name=f"run_{report['image_sha256'][:12]}.zip", mime="application/zip")
 
 
 if __name__ == "__main__":
