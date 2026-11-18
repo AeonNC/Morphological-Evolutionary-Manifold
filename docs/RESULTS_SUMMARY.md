@@ -64,6 +64,9 @@ An assistant that proposes a label for each detected WBC, explains it (calibrate
 - **13B, ALL vs normal, C-NMC 2019, patient-disjoint held-out fold (17 ALL, 14 normal):** patient-level AUROC 0.954 [0.866, 1.00]; cell balanced accuracy 0.751. The model is biased towards ALL (normal-cell recall 0.53; at the default 0.5 cut, specificity 6/14). Temperature from 8 val patients made test calibration worse (ECE 0.049 → 0.067).
 - **App consequence:** the case flag now uses the suspicious-cell fraction (≥ 10.4 % of ≥ 25 cells), with `insufficient_cells` and `isolated_findings` states. Threshold and minimum come from 13A and are not validated elsewhere.
 
+## Stain-normalisation ablation (objective 1; pre-registered, val only) → `docs/evidence/stain_ablation_results.md`
+EfficientNet-B0 seed 42, frozen recipe: Reinhard 0.850 vs raw 0.856 val balanced accuracy (−0.006, inside the 0.028 seed range): no detectable effect. Macenko not yet run (runtime limit). Single seed; same-source validation.
+
 ## Not claimed
 Clinical diagnosis, MRD detection, genomic clonality, external validation. Patient-level results exist only for one AML subtype in one laboratory (13A) and for pre-segmented ALL cells (13B). MLL23 classification itself remains image-level (no patient ids).
 

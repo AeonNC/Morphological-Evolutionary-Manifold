@@ -131,6 +131,9 @@ n = 6,252 test images; image-level class-stratified bootstrap. The three stronge
 - Exploratory: a fraction threshold chosen on training folds only gave sensitivity 0.91 ± 0.03 and specificity 1.00. With 10, 25 and 50 cells per patient, median AUROC was 0.94, 0.99 and 1.00. The signal came mostly from the "atypical promyelocyte" class (AUROC 0.999 alone, 0.921 without it), although the tested subtype is not APL.
 - **13B (31 held-out patients):** patient-level AUROC 0.954 [0.866, 1.00]; cell balanced accuracy 0.751 [0.736, 0.766] with normal-cell recall 0.53. At the default 0.5 cut, all 17 ALL patients but only 6 of 14 normal patients were classified correctly. Temperature fitted on val worsened test ECE (0.049 → 0.067).
 
+### 3.9 Stain normalisation (pre-registered ablation, validation only)
+With everything else fixed (EfficientNet-B0, seed 42), Reinhard normalisation fitted on 500 training images gave val balanced accuracy 0.850 against 0.856 without normalisation (macro-F1 0.858 vs 0.866). The difference is smaller than the seed range (0.028), so we detect no effect. Macenko normalisation is pending.
+
 ## 4. Discussion points (draft)
 1. Leakage control changed conclusions. The earlier detection result on the official TXL-PBC split (mAP@0.5 0.986) contained cross-partition leaks and is not reported.
 2. Architecture details matter more than the CNN/ViT label: on val, a ViT with local–global attention matched the best CNN (+0.056 over plain ViT-S). On test it trailed the selected EfficientNet-B0 (0.817 vs 0.836, overlapping CIs, one seed). We do not claim a ranking between them.
