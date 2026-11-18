@@ -31,6 +31,7 @@ fi
 echo "files: $(find $DATA -type f | wc -l)"
 
 echo "=== 2. raw uint8 cache (frozen code, hash-verified) $(date -u +%FT%TZ)"
+mkdir -p $RAW
 H=$(cd /content/mem && PYTHONPATH=src python -c "from pathlib import Path;from mem.detection.membership_lock import MembershipLock as M;print(M.load(Path('$LOCK')).membership_hash[:12])")
 cd /content/mem && PYTHONPATH=src python - <<PY
 from pathlib import Path
@@ -45,6 +46,7 @@ for sp in ("train", "val"):
         build_uint8_cache(LockedImageDataset(lock, sp, Path("$DATA"), mapping), cp, 224)
     print(sp, cp)
 PY
+[ -f $RAW/${H}_val_224.npy ] || { echo "RAW CACHE FAILED: stopping"; exit 1; }
 
 echo "=== 4. ablation arms $(date -u +%FT%TZ)"
 for s in 42 43 44; do
@@ -62,7 +64,10 @@ for s in 42 43 44; do
       || echo "FAILED $id"
   done
 done
+if [ ! -f /content/suite_done ]; then
 echo "=== 5. full test suite, current code $(date -u +%FT%TZ)"
 cd /content/mem_cur && python -m pip -q install -e . >/dev/null 2>&1; python -m pytest -q -p no:cacheprovider 2>&1 | tail -3 | tee $R/stain_ablation_test_suite.txt
 
+touch /content/suite_done
+fi
 echo "STAIN_DONE $(date -u +%FT%TZ)"
