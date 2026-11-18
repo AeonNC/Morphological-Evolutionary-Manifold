@@ -46,12 +46,10 @@ for sp in ("train", "val"):
     print(sp, cp)
 PY
 
-echo "=== 3. full test suite, current code $(date -u +%FT%TZ)"
-cd /content/mem_cur && python -m pip -q install -e . >/dev/null 2>&1; python -m pytest -q -p no:cacheprovider 2>&1 | tail -3 | tee $R/stain_ablation_test_suite.txt
-
 echo "=== 4. ablation arms $(date -u +%FT%TZ)"
 for s in 42 43 44; do
   for m in reinhard macenko; do
+    [ $s = 43 ] && [ ! -f /content/suite_done ] && { cd /content/mem_cur && python -m pip -q install -e . >/dev/null 2>&1; python -m pytest -q -p no:cacheprovider 2>&1 | tail -3 | tee $R/stain_ablation_test_suite.txt; touch /content/suite_done; }
     C=/content/cache_$m
     [ -f "$C/${H}_val_224.npy" ] || (cd /content/mem_cur && PYTHONPATH=src python scripts/stain_ablation_cache.py --method $m \
         --raw-cache $RAW --out-cache $C --lock-hash $H --workers 2) || { echo "CACHE FAILED $m"; continue; }
@@ -64,4 +62,7 @@ for s in 42 43 44; do
       || echo "FAILED $id"
   done
 done
+echo "=== 5. full test suite, current code $(date -u +%FT%TZ)"
+cd /content/mem_cur && python -m pip -q install -e . >/dev/null 2>&1; python -m pytest -q -p no:cacheprovider 2>&1 | tail -3 | tee $R/stain_ablation_test_suite.txt
+
 echo "STAIN_DONE $(date -u +%FT%TZ)"
