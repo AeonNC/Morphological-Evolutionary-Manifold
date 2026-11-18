@@ -299,7 +299,7 @@ def _case_html(case: Dict[str, Any], map_png: Optional[bytes]) -> str:
         f"{e(h['to'])} <small>({e(h['edge'])}; {e(h['association_type'])}; {e(h['review_status'])})</small>" for h in b["path"])
         + f"<br><small>{e(b['disclaimer'])}</small></li>" for b in case["biology_context"])
     return f"""<div style="background:{colour};border:2px solid;padding:10px;margin:12px 0">
-<h3 style="margin:0 0 6px 0">Screening findings</h3><p><b>{e(f['statement'])}</b></p><p><small>{e(f['status'])} {e(f['blast_note'])}</small></p>
+<h3 style="margin:0 0 6px 0">Screening findings</h3><p><b>{e(f['statement'])}</b></p><p><small>{e(f['status'])} {e(f.get('label_note', ''))} {e(f['blast_note'])}</small></p>
 {('<table><tr><th>Finding</th><th>Cells</th><th>%</th><th>95 % CI</th><th>Category</th><th>Cells #</th></tr>' + frows + '</table>') if frows else ''}</div>
 <h3>Population morphology: MTDI components (MEM Branch A)</h3><p><small>{e(d.get('measure_name', ''))}</small><br>{d['n_cells']} cell(s), {d['n_cell_types']} suggested cell type(s); Shannon entropy {d['shannon_entropy']} (max {d['max_entropy_for_types']} for this many types). Method: {e(d['method'])}. Embedding dispersion: {d.get('embedding_dispersion', 'n/a')}. Topology: {e(topo_s)}. <small>{e(d['topology_note'])} {e(d.get('caution', ''))}</small></p>
 <h3>Rare-cell screening (MEM Branch C)</h3><p><small>Atypicality = share of validation cells that look more typical than this cell (kNN-5 similarity to training cells; Layer 09's best detector). High values mean unusual-looking cells worth a closer look; they are not a diagnosis.</small></p>

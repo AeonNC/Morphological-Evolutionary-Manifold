@@ -1,0 +1,239 @@
+{
+ "split": "test",
+ "run_id": "cnmc_efficientnet_b0_s42",
+ "checkpoint_sha256": "87a5bc452bf38b2309e30940281ff2610ad2c7a9b90a029dc92d0798cfac56eb",
+ "accuracy": 0.8326105810928014,
+ "balanced_accuracy": 0.7510945731280751,
+ "macro_f1": 0.7774560895580005,
+ "n": 3459,
+ "per_class": {
+  "all": {
+   "precision": 0.8171164772727273,
+   "recall": 0.972938689217759,
+   "f1": 0.8882455124493341,
+   "support": 2365
+  },
+  "hem": {
+   "precision": 0.9004665629860031,
+   "recall": 0.5292504570383912,
+   "f1": 0.6666666666666667,
+   "support": 1094
+  }
+ },
+ "confusion_matrix": [
+  [
+   2301,
+   64
+  ],
+  [
+   515,
+   579
+  ]
+ ],
+ "class_order": [
+  "all",
+  "hem"
+ ],
+ "bootstrap_ci95_image_level": {
+  "accuracy": {
+   "point": 0.8326105810928014,
+   "ci95": [
+    0.822195721306736,
+    0.8430182133564614
+   ]
+  },
+  "balanced_accuracy": {
+   "point": 0.7510945731280751,
+   "ci95": [
+    0.7361133667786233,
+    0.7662555559635297
+   ]
+  },
+  "macro_f1": {
+   "point": 0.7774560895580005,
+   "ci95": [
+    0.7616754401670163,
+    0.7930338181611947
+   ]
+  }
+ },
+ "access": {
+  "at": "2026-11-17T19:24:35.760398+00:00",
+  "requested_by": "AI assistant (Claude) under standing delegation from Nikhil S A",
+  "reason": "Pre-registered Layer 13B (docs/DECISIONS.md 2026-11-17 19:00 UTC): official fold_2, evaluated once",
+  "checkpoint_sha256": "87a5bc452bf38b2309e30940281ff2610ad2c7a9b90a029dc92d0798cfac56eb",
+  "code": {
+   "commit": "9695c026b11e9e8209aad8da25b75e363d47308d",
+   "branch": "phase1-2-rebuild",
+   "dirty": false
+  }
+ },
+ "note": "Research Use Only. Image-level test split of MLL23 (no patient ids); internal held-out test, not external validation.",
+ "calibration": {
+  "temperature_from_val": 0.8013154566895925,
+  "uncalibrated": {
+   "n": 3459,
+   "temperature": 1.0,
+   "accuracy": 0.8326105810928014,
+   "nll": 0.4461514117467443,
+   "brier": 0.2623549515328581,
+   "ece_top_label_15bin": 0.048592792252322284,
+   "reliability": [
+    {
+     "bin": [
+      0.4667,
+      0.5333
+     ],
+     "n": 65,
+     "confidence": 0.515202004726623,
+     "accuracy": 0.47692307692307695
+    },
+    {
+     "bin": [
+      0.5333,
+      0.6
+     ],
+     "n": 149,
+     "confidence": 0.5677049962053391,
+     "accuracy": 0.5637583892617449
+    },
+    {
+     "bin": [
+      0.6,
+      0.6667
+     ],
+     "n": 185,
+     "confidence": 0.6345511567012246,
+     "accuracy": 0.6648648648648648
+    },
+    {
+     "bin": [
+      0.6667,
+      0.7333
+     ],
+     "n": 202,
+     "confidence": 0.703993333910817,
+     "accuracy": 0.7425742574257426
+    },
+    {
+     "bin": [
+      0.7333,
+      0.8
+     ],
+     "n": 257,
+     "confidence": 0.7666807988817543,
+     "accuracy": 0.7898832684824902
+    },
+    {
+     "bin": [
+      0.8,
+      0.8667
+     ],
+     "n": 414,
+     "confidence": 0.8338783632840447,
+     "accuracy": 0.8091787439613527
+    },
+    {
+     "bin": [
+      0.8667,
+      0.9333
+     ],
+     "n": 601,
+     "confidence": 0.9019096958028076,
+     "accuracy": 0.8419301164725458
+    },
+    {
+     "bin": [
+      0.9333,
+      1.0
+     ],
+     "n": 1586,
+     "confidence": 0.9756421858979807,
+     "accuracy": 0.9129886506935687
+    }
+   ]
+  },
+  "calibrated": {
+   "n": 3459,
+   "temperature": 0.8013154566895925,
+   "accuracy": 0.8326105810928014,
+   "nll": 0.4867435892043232,
+   "brier": 0.2672761578366464,
+   "ece_top_label_15bin": 0.06687175621664443,
+   "reliability": [
+    {
+     "bin": [
+      0.4667,
+      0.5333
+     ],
+     "n": 53,
+     "confidence": 0.514717284845538,
+     "accuracy": 0.5283018867924528
+    },
+    {
+     "bin": [
+      0.5333,
+      0.6
+     ],
+     "n": 106,
+     "confidence": 0.5652941465780028,
+     "accuracy": 0.5094339622641509
+    },
+    {
+     "bin": [
+      0.6,
+      0.6667
+     ],
+     "n": 148,
+     "confidence": 0.6326610876225227,
+     "accuracy": 0.6216216216216216
+    },
+    {
+     "bin": [
+      0.6667,
+      0.7333
+     ],
+     "n": 155,
+     "confidence": 0.7000065832095741,
+     "accuracy": 0.6967741935483871
+    },
+    {
+     "bin": [
+      0.7333,
+      0.8
+     ],
+     "n": 214,
+     "confidence": 0.7692849207795,
+     "accuracy": 0.7850467289719626
+    },
+    {
+     "bin": [
+      0.8,
+      0.8667
+     ],
+     "n": 282,
+     "confidence": 0.836798045577058,
+     "accuracy": 0.7872340425531915
+    },
+    {
+     "bin": [
+      0.8667,
+      0.9333
+     ],
+     "n": 509,
+     "confidence": 0.9025869357656652,
+     "accuracy": 0.8094302554027505
+    },
+    {
+     "bin": [
+      0.9333,
+      1.0
+     ],
+     "n": 1992,
+     "confidence": 0.9808065029300502,
+     "accuracy": 0.9016064257028112
+    }
+   ]
+  }
+ }
+}

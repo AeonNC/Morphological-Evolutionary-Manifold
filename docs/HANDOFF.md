@@ -1,3 +1,26 @@
+# HANDOFF — 2026-11-18 16:30 UTC (22:00 IST)
+
+Research Use Only. Branch `phase1-2-rebuild`.
+
+## Done this session (CPU only; no GPU needed)
+- Layer 13 results collected from Drive and reported against the pre-registered protocol: `docs/evidence/layer13_results.md` (raw JSONs + SHA256SUMS in `docs/evidence/layer13/`).
+  - 13A: suspicious-cell fraction AUROC 1.00 (92 patients, narrow margin); the any-single-cell app rule is **refuted** (specificity 0.12).
+  - 13B: C-NMC patient AUROC 0.954 [0.866, 1.00]; model biased towards ALL (specificity 6/14 at 0.5); val temperature worsened test calibration.
+- Exploratory follow-ups P1–P4 (specified before computing): `scripts/layer13_posthoc.py`.
+- App: case flag replaced by the fraction rule (≥ 10.4 % of ≥ 25 cells; new states `insufficient_cells`, `isolated_findings`), plus a note that cell-type names are categories, not findings. Tests updated/added.
+- Erratum fixed in code: locked-test note no longer says "MLL23" for other datasets.
+- Governance gap recorded and corrected: registry entries for MLL-Helmholtz (licence UNKNOWN) and C-NMC (CC BY 3.0, archived page).
+- RESULTS_SUMMARY, PAPER_DRAFT (2.9, 3.8, discussion 7–8, limitations, abstract), stage report updated.
+- Tests in this workspace (no torch/gudhi/typer): 574 passed; the 17 failures and 2 collection errors are the same before and after the change (missing packages). **Full suite still needs a Colab run.**
+
+## Needs a person
+1. Read the MLL-Helmholtz licence on the TCIA page (DOI 10.7937/6PPE-4020) and record it in `configs/data/source_registry/mll_helmholtz.json`.
+2. Pathologist sign-off (checklist, KG edges, and now the case-flag wording); ethics approval; an independent cohort with hard negatives (MDS, reactive) to validate the case flag.
+
+## Next (Colab, when available)
+`git clone -q -b phase1-2-rebuild https://github.com/AeonNC/Morphological-Evolutionary-Manifold.git /content/mem_t && cd /content/mem_t && pip -q install -e . gudhi typer && python -m pytest -q` (last full run 8a73219: 713 passed). Then contract §4 per-run artifacts and §7 CPU end-to-end interface test; stain-normalization ablation; MTDI formula decision; mock peer review.
+
+---
 # HANDOFF — STOP POINT (2026-11-17 19:25 UTC / 2026-11-18 00:55 IST)
 
 Research Use Only. Stopped by Nikhil for the night; resume tomorrow.

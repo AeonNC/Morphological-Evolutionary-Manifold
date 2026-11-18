@@ -192,7 +192,7 @@ def main():
     f = case["findings"]
     box = {"candidate_abnormal_cells": st.error, "none_seen": st.success}.get(f["flag"], st.warning)
     box(f"**Screening:** {f['statement']}")
-    st.caption(f"{f['status']} {f['blast_note']}")
+    st.caption(f"{f['status']} {f['label_note']} {f['blast_note']}")
     if f["findings"]:
         st.dataframe([{"finding": r["description"], "cells": r["n_cells"], "percent": r["percent"],
                        "95 % CI": f"{r['ci95_percent'][0]}–{r['ci95_percent'][1]} %",

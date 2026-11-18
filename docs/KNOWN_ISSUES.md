@@ -165,3 +165,8 @@ None required code changes to establish the baseline. The 6 pytest collection er
 - Real-data adapters, duplicate/leakage detection, topology, anomaly detection, knowledge graph, and the Streamlit app were read at the file-structure level only; none were executed against real or even synthetic end-to-end data in this stage. Their unit tests that *did* run (196 passing, CPU-only, synthetic fixtures) are evidence of **IMPLEMENTED_UNVERIFIED / partially SYNTHETIC_VALIDATED** status only, per `IMPLEMENTATION_PLAN.md`.
 
 - 2026-11-17: two SupCon reference tests (`TestSupConReferenceEquivalence`) failed on Colab with absolute differences of 6e-8 and 1.2e-7 against the float64 reference (relative ~1e-8). Cause: commit `39199d4` intentionally made `SupConLoss` compute in float32 under AMP, while the tests still required float64-level agreement. Not a loss bug; the tolerance was changed to 1e-6 relative (float32 precision; a formula error is orders of magnitude larger). The loss code was not changed. Full suite on Colab before the fix: 711 passed, 2 failed (these two), 4 skipped.
+
+## 2026-11-18
+- **C-NMC calibration does not transfer:** the temperature fitted on 8 val patients (T = 0.80) worsened test ECE (0.049 → 0.067) and NLL. Any C-NMC probability shown to a user would need patient-level calibration data.
+- **Case-flag threshold is not independently validated:** 0.104 and the 25-cell minimum were derived on the 13A cohort (one subtype, one laboratory, no MDS or reactive controls).
+- **This workspace cannot run the full suite** (no torch, gudhi, typer; package installs blocked). Torch-free tests pass; the full suite must be rerun on Colab.

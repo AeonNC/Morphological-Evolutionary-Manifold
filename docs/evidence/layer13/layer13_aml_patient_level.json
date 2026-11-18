@@ -1,0 +1,838 @@
+{
+ "started": "2026-11-17T19:22:23.119460+00:00",
+ "data_root": "/content/l13_data/helm/PKG - AML-Cytomorphology_MLL_Helmholtz_v1/data",
+ "entities": [
+  "control",
+  "RUNX1_RUNX1T1"
+ ],
+ "excluded_files": [],
+ "protocol": "docs/DECISIONS.md 2026-11-17 19:00 UTC",
+ "n_images": 34708,
+ "n_patients": 92,
+ "patients_per_entity": {
+  "control": 60,
+  "RUNX1_RUNX1T1": 32
+ },
+ "overlap_audit_vs_mll23": {
+  "exact_file": 0,
+  "decoded_pixel": 0,
+  "dhash_hamming_le4": 1032,
+  "n_helmholtz_images": 34708,
+  "n_mll23_images": 41621
+ },
+ "n_images_after_overlap_exclusion": 33676,
+ "results": {
+  "n_patients": 92,
+  "n_aml": 32,
+  "n_control": 60,
+  "primary_auc_suspicious_fraction": 1.0,
+  "primary_auc_ci95_patient_bootstrap": [
+   0.9999999999999999,
+   1.0
+  ],
+  "auc_blast_fraction": 0.9489583333333333,
+  "auc_blast_fraction_ci95": [
+   0.88931640625,
+   0.9901171874999999
+  ],
+  "rule_flag": {
+   "sensitivity": 1.0,
+   "specificity": 0.1166666666666667,
+   "flagged_aml": 32,
+   "flagged_control": 53
+  },
+  "secondary_composition_logreg_cv_auc": {
+   "per_seed": [
+    1.0,
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "mean": 1.0,
+   "sd": 0.0,
+   "ci95_patient_bootstrap_seed0": [
+    0.9999999999999999,
+    1.0
+   ]
+  },
+  "composition_logreg_coefficients_all_patients": [
+   {
+    "class": "neutrophil_segmented",
+    "coef": -1.4037976094564224
+   },
+   {
+    "class": "promyelocyte_atypical",
+    "coef": 1.177325815886464
+   },
+   {
+    "class": "myeloblast",
+    "coef": 1.0127954554036802
+   },
+   {
+    "class": "metamyelocyte",
+    "coef": 0.9259103577550892
+   },
+   {
+    "class": "hairy_cell",
+    "coef": -0.443419730787443
+   },
+   {
+    "class": "basophil",
+    "coef": -0.38966392893307544
+   },
+   {
+    "class": "neutrophil_band",
+    "coef": -0.34707823262563525
+   },
+   {
+    "class": "promyelocyte",
+    "coef": 0.34685275580986
+   }
+  ],
+  "per_patient": [
+   {
+    "patient": "RUNX1_RUNX1T1/ABF",
+    "y": 1,
+    "n_cells": 463,
+    "flag": 1,
+    "susp_fraction": 0.6479481641468683,
+    "blast_fraction": 0.058315334773218146
+   },
+   {
+    "patient": "RUNX1_RUNX1T1/BHG",
+    "y": 1,
+    "n_cells": 476,
+    "flag": 1,
+    "susp_fraction": 0.4852941176470588,
+    "blast_fraction": 0.012605042016806723
+   },
+   {
+    "patient": "RUNX1_RUNX1T1/BKR",
+    "y": 1,
+    "n_cells": 464,
+    "flag": 1,
+    "susp_fraction": 0.23922413793103448,
+    "blast_fraction": 0.021551724137931036
+   },
+   {
+    "patient": "RUNX1_RUNX1T1/BOE",
+    "y": 1,
+    "n_cells": 287,
+    "flag": 1,
+    "susp_fraction": 0.14285714285714285,
+    "blast_fraction": 0.07665505226480836
+   },
+   {
+    "patient": "RUNX1_RUNX1T1/DHA",
+    "y": 1,
+    "n_cells": 485,
+    "flag": 1,
+    "susp_fraction": 0.23505154639175257,
+    "blast_fraction": 0.06597938144329897
+   },
+   {
+    "patient": "RUNX1_RUNX1T1/FED",
+    "y": 1,
+    "n_cells": 471,
+    "flag": 1,
+    "susp_fraction": 0.1040339702760085,
+    "blast_fraction": 0.029723991507430998
+   },
+   {
+    "patient": "RUNX1_RUNX1T1/FQY",
+    "y": 1,
+    "n_cells": 472,
+    "flag": 1,
+    "susp_fraction": 0.1461864406779661,
+    "blast_fraction": 0.00423728813559322
+   },
+   {
+    "patient": "RUNX1_RUNX1T1/GUE",
+    "y": 1,
+    "n_cells": 384,
+    "flag": 1,
+    "susp_fraction": 0.16927083333333334,
+    "blast_fraction": 0.015625
+   },
+   {
+    "patient": "RUNX1_RUNX1T1/HEJ",
+    "y": 1,
+    "n_cells": 463,
+    "flag": 1,
+    "susp_fraction": 0.4816414686825054,
+    "blast_fraction": 0.06911447084233262
+   },
+   {
+    "patient": "RUNX1_RUNX1T1/HMC",
+    "y": 1,
+    "n_cells": 469,
+    "flag": 1,
+    "susp_fraction": 0.3368869936034115,
+    "blast_fraction": 0.017057569296375266
+   },
+   {
+    "patient": "RUNX1_RUNX1T1/HVE",
+    "y": 1,
+    "n_cells": 279,
+    "flag": 1,
+    "susp_fraction": 0.5770609318996416,
+    "blast_fraction": 0.010752688172043012
+   },
+   {
+    "patient": "RUNX1_RUNX1T1/IIG",
+    "y": 1,
+    "n_cells": 480,
+    "flag": 1,
+    "susp_fraction": 0.2604166666666667,
+    "blast_fraction": 0.008333333333333333
+   },
+   {
+    "patient": "RUNX1_RUNX1T1/ILZ",
+    "y": 1,
+    "n_cells": 475,
+    "flag": 1,
+    "susp_fraction": 0.6463157894736842,
+    "blast_fraction": 0.021052631578947368
+   },
+   {
+    "patient": "RUNX1_RUNX1T1/ISW",
+    "y": 1,
+    "n_cells": 462,
+    "flag": 1,
+    "susp_fraction": 0.24458874458874458,
+    "blast_fraction": 0.023809523809523808
+   },
+   {
+    "patient": "RUNX1_RUNX1T1/KRG",
+    "y": 1,
+    "n_cells": 452,
+    "flag": 1,
+    "susp_fraction": 0.3407079646017699,
+    "blast_fraction": 0.07079646017699115
+   },
+   {
+    "patient": "RUNX1_RUNX1T1/LPA",
+    "y": 1,
+    "n_cells": 275,
+    "flag": 1,
+    "susp_fraction": 0.2109090909090909,
+    "blast_fraction": 0.05818181818181818
+   },
+   {
+    "patient": "RUNX1_RUNX1T1/NRB",
+    "y": 1,
+    "n_cells": 288,
+    "flag": 1,
+    "susp_fraction": 0.5833333333333334,
+    "blast_fraction": 0.024305555555555556
+   },
+   {
+    "patient": "RUNX1_RUNX1T1/ONF",
+    "y": 1,
+    "n_cells": 447,
+    "flag": 1,
+    "susp_fraction": 0.5548098434004475,
+    "blast_fraction": 0.03355704697986577
+   },
+   {
+    "patient": "RUNX1_RUNX1T1/ORE",
+    "y": 1,
+    "n_cells": 482,
+    "flag": 1,
+    "susp_fraction": 0.6078838174273858,
+    "blast_fraction": 0.05394190871369295
+   },
+   {
+    "patient": "RUNX1_RUNX1T1/RGG",
+    "y": 1,
+    "n_cells": 288,
+    "flag": 1,
+    "susp_fraction": 0.5173611111111112,
+    "blast_fraction": 0.10416666666666667
+   },
+   {
+    "patient": "RUNX1_RUNX1T1/RHX",
+    "y": 1,
+    "n_cells": 463,
+    "flag": 1,
+    "susp_fraction": 0.21166306695464362,
+    "blast_fraction": 0.004319654427645789
+   },
+   {
+    "patient": "RUNX1_RUNX1T1/RJQ",
+    "y": 1,
+    "n_cells": 461,
+    "flag": 1,
+    "susp_fraction": 0.6182212581344902,
+    "blast_fraction": 0.010845986984815618
+   },
+   {
+    "patient": "RUNX1_RUNX1T1/SWN",
+    "y": 1,
+    "n_cells": 453,
+    "flag": 1,
+    "susp_fraction": 0.19426048565121412,
+    "blast_fraction": 0.04856512141280353
+   },
+   {
+    "patient": "RUNX1_RUNX1T1/UGU",
+    "y": 1,
+    "n_cells": 488,
+    "flag": 1,
+    "susp_fraction": 0.1413934426229508,
+    "blast_fraction": 0.022540983606557378
+   },
+   {
+    "patient": "RUNX1_RUNX1T1/UWF",
+    "y": 1,
+    "n_cells": 491,
+    "flag": 1,
+    "susp_fraction": 0.1446028513238289,
+    "blast_fraction": 0.03054989816700611
+   },
+   {
+    "patient": "RUNX1_RUNX1T1/VMO",
+    "y": 1,
+    "n_cells": 479,
+    "flag": 1,
+    "susp_fraction": 0.06680584551148225,
+    "blast_fraction": 0.018789144050104383
+   },
+   {
+    "patient": "RUNX1_RUNX1T1/VXU",
+    "y": 1,
+    "n_cells": 485,
+    "flag": 1,
+    "susp_fraction": 0.27835051546391754,
+    "blast_fraction": 0.018556701030927835
+   },
+   {
+    "patient": "RUNX1_RUNX1T1/XOB",
+    "y": 1,
+    "n_cells": 251,
+    "flag": 1,
+    "susp_fraction": 0.250996015936255,
+    "blast_fraction": 0.0
+   },
+   {
+    "patient": "RUNX1_RUNX1T1/XTK",
+    "y": 1,
+    "n_cells": 386,
+    "flag": 1,
+    "susp_fraction": 0.3160621761658031,
+    "blast_fraction": 0.012953367875647668
+   },
+   {
+    "patient": "RUNX1_RUNX1T1/XXX",
+    "y": 1,
+    "n_cells": 465,
+    "flag": 1,
+    "susp_fraction": 0.5870967741935483,
+    "blast_fraction": 0.03655913978494624
+   },
+   {
+    "patient": "RUNX1_RUNX1T1/ZJJ",
+    "y": 1,
+    "n_cells": 478,
+    "flag": 1,
+    "susp_fraction": 0.1108786610878661,
+    "blast_fraction": 0.016736401673640166
+   },
+   {
+    "patient": "RUNX1_RUNX1T1/ZVX",
+    "y": 1,
+    "n_cells": 473,
+    "flag": 1,
+    "susp_fraction": 0.3488372093023256,
+    "blast_fraction": 0.08456659619450317
+   },
+   {
+    "patient": "control/AEC",
+    "y": 0,
+    "n_cells": 485,
+    "flag": 1,
+    "susp_fraction": 0.010309278350515464,
+    "blast_fraction": 0.0
+   },
+   {
+    "patient": "control/AIH",
+    "y": 0,
+    "n_cells": 191,
+    "flag": 1,
+    "susp_fraction": 0.010471204188481676,
+    "blast_fraction": 0.010471204188481676
+   },
+   {
+    "patient": "control/ATM",
+    "y": 0,
+    "n_cells": 340,
+    "flag": 1,
+    "susp_fraction": 0.008823529411764706,
+    "blast_fraction": 0.008823529411764706
+   },
+   {
+    "patient": "control/AVL",
+    "y": 0,
+    "n_cells": 374,
+    "flag": 1,
+    "susp_fraction": 0.0213903743315508,
+    "blast_fraction": 0.008021390374331552
+   },
+   {
+    "patient": "control/BXR",
+    "y": 0,
+    "n_cells": 487,
+    "flag": 1,
+    "susp_fraction": 0.004106776180698152,
+    "blast_fraction": 0.0
+   },
+   {
+    "patient": "control/CCO",
+    "y": 0,
+    "n_cells": 487,
+    "flag": 1,
+    "susp_fraction": 0.014373716632443531,
+    "blast_fraction": 0.0
+   },
+   {
+    "patient": "control/CDA",
+    "y": 0,
+    "n_cells": 334,
+    "flag": 1,
+    "susp_fraction": 0.017964071856287425,
+    "blast_fraction": 0.0029940119760479044
+   },
+   {
+    "patient": "control/CIQ",
+    "y": 0,
+    "n_cells": 127,
+    "flag": 1,
+    "susp_fraction": 0.015748031496062992,
+    "blast_fraction": 0.007874015748031496
+   },
+   {
+    "patient": "control/DFT",
+    "y": 0,
+    "n_cells": 323,
+    "flag": 1,
+    "susp_fraction": 0.021671826625386997,
+    "blast_fraction": 0.018575851393188854
+   },
+   {
+    "patient": "control/DHE",
+    "y": 0,
+    "n_cells": 352,
+    "flag": 1,
+    "susp_fraction": 0.014204545454545454,
+    "blast_fraction": 0.0
+   },
+   {
+    "patient": "control/DJJ",
+    "y": 0,
+    "n_cells": 491,
+    "flag": 1,
+    "susp_fraction": 0.006109979633401222,
+    "blast_fraction": 0.002036659877800407
+   },
+   {
+    "patient": "control/DNX",
+    "y": 0,
+    "n_cells": 497,
+    "flag": 1,
+    "susp_fraction": 0.002012072434607646,
+    "blast_fraction": 0.0
+   },
+   {
+    "patient": "control/DPU",
+    "y": 0,
+    "n_cells": 258,
+    "flag": 1,
+    "susp_fraction": 0.01937984496124031,
+    "blast_fraction": 0.007751937984496124
+   },
+   {
+    "patient": "control/ENH",
+    "y": 0,
+    "n_cells": 345,
+    "flag": 1,
+    "susp_fraction": 0.005797101449275362,
+    "blast_fraction": 0.0
+   },
+   {
+    "patient": "control/FAQ",
+    "y": 0,
+    "n_cells": 265,
+    "flag": 1,
+    "susp_fraction": 0.007547169811320755,
+    "blast_fraction": 0.0037735849056603774
+   },
+   {
+    "patient": "control/FDW",
+    "y": 0,
+    "n_cells": 226,
+    "flag": 1,
+    "susp_fraction": 0.004424778761061947,
+    "blast_fraction": 0.004424778761061947
+   },
+   {
+    "patient": "control/FUT",
+    "y": 0,
+    "n_cells": 139,
+    "flag": 1,
+    "susp_fraction": 0.014388489208633094,
+    "blast_fraction": 0.007194244604316547
+   },
+   {
+    "patient": "control/GJQ",
+    "y": 0,
+    "n_cells": 494,
+    "flag": 1,
+    "susp_fraction": 0.004048582995951417,
+    "blast_fraction": 0.0
+   },
+   {
+    "patient": "control/GJZ",
+    "y": 0,
+    "n_cells": 195,
+    "flag": 1,
+    "susp_fraction": 0.005128205128205128,
+    "blast_fraction": 0.0
+   },
+   {
+    "patient": "control/GXQ",
+    "y": 0,
+    "n_cells": 391,
+    "flag": 1,
+    "susp_fraction": 0.0076726342710997444,
+    "blast_fraction": 0.0076726342710997444
+   },
+   {
+    "patient": "control/HNB",
+    "y": 0,
+    "n_cells": 492,
+    "flag": 1,
+    "susp_fraction": 0.0020325203252032522,
+    "blast_fraction": 0.0020325203252032522
+   },
+   {
+    "patient": "control/HQQ",
+    "y": 0,
+    "n_cells": 260,
+    "flag": 1,
+    "susp_fraction": 0.0038461538461538464,
+    "blast_fraction": 0.0
+   },
+   {
+    "patient": "control/ICS",
+    "y": 0,
+    "n_cells": 366,
+    "flag": 1,
+    "susp_fraction": 0.01639344262295082,
+    "blast_fraction": 0.00273224043715847
+   },
+   {
+    "patient": "control/IPY",
+    "y": 0,
+    "n_cells": 492,
+    "flag": 1,
+    "susp_fraction": 0.006097560975609756,
+    "blast_fraction": 0.0040650406504065045
+   },
+   {
+    "patient": "control/JGE",
+    "y": 0,
+    "n_cells": 208,
+    "flag": 0,
+    "susp_fraction": 0.0,
+    "blast_fraction": 0.0
+   },
+   {
+    "patient": "control/KDW",
+    "y": 0,
+    "n_cells": 267,
+    "flag": 1,
+    "susp_fraction": 0.03745318352059925,
+    "blast_fraction": 0.0
+   },
+   {
+    "patient": "control/LAM",
+    "y": 0,
+    "n_cells": 238,
+    "flag": 1,
+    "susp_fraction": 0.004201680672268907,
+    "blast_fraction": 0.0
+   },
+   {
+    "patient": "control/LCW",
+    "y": 0,
+    "n_cells": 496,
+    "flag": 1,
+    "susp_fraction": 0.004032258064516129,
+    "blast_fraction": 0.0
+   },
+   {
+    "patient": "control/MJF",
+    "y": 0,
+    "n_cells": 496,
+    "flag": 0,
+    "susp_fraction": 0.0,
+    "blast_fraction": 0.0
+   },
+   {
+    "patient": "control/MKF",
+    "y": 0,
+    "n_cells": 297,
+    "flag": 1,
+    "susp_fraction": 0.06060606060606061,
+    "blast_fraction": 0.0
+   },
+   {
+    "patient": "control/MOR",
+    "y": 0,
+    "n_cells": 192,
+    "flag": 0,
+    "susp_fraction": 0.0,
+    "blast_fraction": 0.0
+   },
+   {
+    "patient": "control/MPP",
+    "y": 0,
+    "n_cells": 487,
+    "flag": 1,
+    "susp_fraction": 0.006160164271047228,
+    "blast_fraction": 0.0
+   },
+   {
+    "patient": "control/NAR",
+    "y": 0,
+    "n_cells": 156,
+    "flag": 1,
+    "susp_fraction": 0.00641025641025641,
+    "blast_fraction": 0.0
+   },
+   {
+    "patient": "control/NFI",
+    "y": 0,
+    "n_cells": 356,
+    "flag": 1,
+    "susp_fraction": 0.008426966292134831,
+    "blast_fraction": 0.0028089887640449437
+   },
+   {
+    "patient": "control/NOL",
+    "y": 0,
+    "n_cells": 378,
+    "flag": 1,
+    "susp_fraction": 0.010582010582010581,
+    "blast_fraction": 0.007936507936507936
+   },
+   {
+    "patient": "control/NRL",
+    "y": 0,
+    "n_cells": 493,
+    "flag": 1,
+    "susp_fraction": 0.006085192697768763,
+    "blast_fraction": 0.0
+   },
+   {
+    "patient": "control/NVD",
+    "y": 0,
+    "n_cells": 313,
+    "flag": 0,
+    "susp_fraction": 0.0,
+    "blast_fraction": 0.0
+   },
+   {
+    "patient": "control/NXO",
+    "y": 0,
+    "n_cells": 491,
+    "flag": 1,
+    "susp_fraction": 0.008146639511201629,
+    "blast_fraction": 0.0
+   },
+   {
+    "patient": "control/ORD",
+    "y": 0,
+    "n_cells": 485,
+    "flag": 1,
+    "susp_fraction": 0.002061855670103093,
+    "blast_fraction": 0.0
+   },
+   {
+    "patient": "control/OTU",
+    "y": 0,
+    "n_cells": 167,
+    "flag": 0,
+    "susp_fraction": 0.0,
+    "blast_fraction": 0.0
+   },
+   {
+    "patient": "control/OVP",
+    "y": 0,
+    "n_cells": 211,
+    "flag": 1,
+    "susp_fraction": 0.023696682464454975,
+    "blast_fraction": 0.009478672985781991
+   },
+   {
+    "patient": "control/QIZ",
+    "y": 0,
+    "n_cells": 325,
+    "flag": 1,
+    "susp_fraction": 0.006153846153846154,
+    "blast_fraction": 0.003076923076923077
+   },
+   {
+    "patient": "control/RDV",
+    "y": 0,
+    "n_cells": 188,
+    "flag": 1,
+    "susp_fraction": 0.005319148936170213,
+    "blast_fraction": 0.005319148936170213
+   },
+   {
+    "patient": "control/TBZ",
+    "y": 0,
+    "n_cells": 497,
+    "flag": 1,
+    "susp_fraction": 0.006036217303822937,
+    "blast_fraction": 0.0
+   },
+   {
+    "patient": "control/TOK",
+    "y": 0,
+    "n_cells": 280,
+    "flag": 0,
+    "susp_fraction": 0.0,
+    "blast_fraction": 0.0
+   },
+   {
+    "patient": "control/TVZ",
+    "y": 0,
+    "n_cells": 483,
+    "flag": 1,
+    "susp_fraction": 0.004140786749482402,
+    "blast_fraction": 0.0
+   },
+   {
+    "patient": "control/UBG",
+    "y": 0,
+    "n_cells": 492,
+    "flag": 1,
+    "susp_fraction": 0.012195121951219513,
+    "blast_fraction": 0.0
+   },
+   {
+    "patient": "control/UNX",
+    "y": 0,
+    "n_cells": 476,
+    "flag": 0,
+    "susp_fraction": 0.0,
+    "blast_fraction": 0.0
+   },
+   {
+    "patient": "control/UOU",
+    "y": 0,
+    "n_cells": 143,
+    "flag": 1,
+    "susp_fraction": 0.03496503496503497,
+    "blast_fraction": 0.006993006993006993
+   },
+   {
+    "patient": "control/VPN",
+    "y": 0,
+    "n_cells": 177,
+    "flag": 1,
+    "susp_fraction": 0.01694915254237288,
+    "blast_fraction": 0.005649717514124294
+   },
+   {
+    "patient": "control/WOA",
+    "y": 0,
+    "n_cells": 174,
+    "flag": 1,
+    "susp_fraction": 0.011494252873563218,
+    "blast_fraction": 0.0
+   },
+   {
+    "patient": "control/WSD",
+    "y": 0,
+    "n_cells": 484,
+    "flag": 1,
+    "susp_fraction": 0.006198347107438017,
+    "blast_fraction": 0.002066115702479339
+   },
+   {
+    "patient": "control/WXO",
+    "y": 0,
+    "n_cells": 300,
+    "flag": 1,
+    "susp_fraction": 0.01,
+    "blast_fraction": 0.0
+   },
+   {
+    "patient": "control/XXI",
+    "y": 0,
+    "n_cells": 99,
+    "flag": 1,
+    "susp_fraction": 0.04040404040404041,
+    "blast_fraction": 0.010101010101010102
+   },
+   {
+    "patient": "control/XXJ",
+    "y": 0,
+    "n_cells": 319,
+    "flag": 1,
+    "susp_fraction": 0.009404388714733543,
+    "blast_fraction": 0.006269592476489028
+   },
+   {
+    "patient": "control/YDL",
+    "y": 0,
+    "n_cells": 211,
+    "flag": 1,
+    "susp_fraction": 0.009478672985781991,
+    "blast_fraction": 0.0
+   },
+   {
+    "patient": "control/YWQ",
+    "y": 0,
+    "n_cells": 279,
+    "flag": 1,
+    "susp_fraction": 0.025089605734767026,
+    "blast_fraction": 0.007168458781362007
+   },
+   {
+    "patient": "control/YXY",
+    "y": 0,
+    "n_cells": 184,
+    "flag": 1,
+    "susp_fraction": 0.03260869565217391,
+    "blast_fraction": 0.010869565217391304
+   },
+   {
+    "patient": "control/ZNK",
+    "y": 0,
+    "n_cells": 198,
+    "flag": 1,
+    "susp_fraction": 0.025252525252525252,
+    "blast_fraction": 0.005050505050505051
+   },
+   {
+    "patient": "control/ZNL",
+    "y": 0,
+    "n_cells": 490,
+    "flag": 1,
+    "susp_fraction": 0.014285714285714285,
+    "blast_fraction": 0.0
+   }
+  ]
+ },
+ "finished": "2026-11-17T19:31:40.356218+00:00",
+ "limitations": [
+  "one AML subtype (RUNX1::RUNX1T1) vs controls; other subtypes untested",
+  "classifier trained on MLL23 from the same laboratory: not external validation",
+  "patient-level entity labels; cell-level truth unknown"
+ ]
+}

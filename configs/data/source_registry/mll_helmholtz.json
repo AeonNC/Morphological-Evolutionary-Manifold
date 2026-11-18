@@ -4,7 +4,25 @@
   "official_source_url": "https://www.cancerimagingarchive.net/collection/aml-cytomorphology_mll_helmholtz/",
   "doi": "10.7937/6PPE-4020",
   "official_content": "Four WHO-2022 genetic AML entities (PML::RARA, NPM1, CBFB::MYH11, RUNX1::RUNX1T1) plus non-malignant controls; TIFF, 13.3 GB; Aspera download (TCIA wiki)",
-  "local_copy_status": "INCOMPLETE: only control / RUNX1_RUNX1T1 / PML_RARA folders; PML_RARA has 2 patients and 160 interrupted files; NPM1 and CBFB_MYH11 absent",
-  "approval_status": "BLOCKED",
-  "blocker": "Re-download the full release via TCIA (Aspera) before any use."
+  "local_copy_status": "INCOMPLETE: only control / RUNX1_RUNX1T1 / PML_RARA folders; PML_RARA has 2 patients and 160 interrupted files; NPM1 and CBFB_MYH11 absent. Local zip: MyDrive/PKG - AML-Cytomorphology_MLL_Helmholtz_v1.zip",
+  "approval_status": "SUBSET_USED_LAYER13 (control + RUNX1_RUNX1T1 only); licence UNKNOWN",
+  "blocker": "Full release still needed for other subtypes (TCIA Aspera). Licence not yet recorded.",
+  "subset_used": {
+    "entities": [
+      "control",
+      "RUNX1_RUNX1T1"
+    ],
+    "patients": {
+      "control": 60,
+      "RUNX1_RUNX1T1": 32
+    },
+    "images_before_overlap_exclusion": 34708,
+    "images_after": 33676,
+    "protocol": "docs/DECISIONS.md 2026-11-17 19:00 UTC"
+  },
+  "provenance_note": "Smears collected, diagnosed and scanned at the Munich Leukemia Laboratory (TCIA wiki summary, read 2026-11-18): same laboratory as MLL23.",
+  "license": "UNKNOWN",
+  "license_verification": "Open the TCIA collection page (DOI 10.7937/6PPE-4020) > Data Access table > License column, and the Citations & Data Usage Policy tab; record the exact licence text here. Not readable from this session (2026-11-18).",
+  "redistribution": "No images in the repository or reports; derived per-patient statistics only.",
+  "governance_gap": "Used in Layer 13 before license_reviewed was recorded (DECISIONS 2026-11-18 16:20 UTC)."
 }

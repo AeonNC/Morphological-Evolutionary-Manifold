@@ -1,4 +1,4 @@
-# Stage report — Layer 12 (review interface, contract alignment) and Layer 13 (patient-level validation, in progress)
+# Stage report — Layer 12 (review interface, contract alignment) and Layer 13 (patient-level validation)
 
 Research Use Only. MEM is not validated for clinical diagnosis, treatment selection, molecular profiling, clonal lineage reconstruction, or clinical minimal/measurable residual disease reporting.
 
@@ -25,7 +25,7 @@ Date: 2026-11-17/18 (IST). Branch `phase1-2-rebuild`, head `8f27106` at writing.
 - Local: `PYTHONPATH=src pytest tests/unit/test_case_analysis.py tests/unit/test_explain.py tests/unit/test_review_assistant.py` → **41 passed** (commit 8f27106).
 - Colab T4: `scripts/build_track_record.py ... --rare-cell-out ...` → track record for 18 classes; val kNN-5 similarity percentiles 1/5/50 = 0.889 / 0.941 / 0.986.
 - Colab T4: `scripts/smoke_review_assistant.py --val-sample 18` (commit b443768) and on 4 named val images (commit 0c83b66): all ran; every wrong or near-tied suggestion was routed to review; candidate-abnormal flag raised for blast / atypical promyelocyte / hairy-cell images and not for a segmented neutrophil.
-- Colab T4: `scripts/queue_layer13.sh` launched 2026-11-17 19:07 UTC; unpack done; 13A started 19:10 UTC. **No Layer 13 result exists yet.**
+- Colab T4: `scripts/queue_layer13.sh` launched 2026-11-17 19:07 UTC; 13B finished 19:25 UTC, 13A 19:31 UTC. Results: `docs/evidence/layer13_results.md`. CPU follow-ups (2026-11-18): `scripts/layer13_posthoc.py` → `docs/evidence/layer13/layer13_posthoc.json`.
 - Full suite on Colab was last run at commit 8a73219 (713 passed, 4 skipped); it has **not** been re-run on the code added since.
 
 ## D. Acceptance matrix (contract §3–§7, interface scope)
@@ -42,8 +42,8 @@ Date: 2026-11-17/18 (IST). Branch `phase1-2-rebuild`, head `8f27106` at writing.
 | §4 Saved run artifacts (config, env, inventory, integrity check) | No (JSON + HTML export only) | — | — | To do |
 | §6 Fail-closed on mismatched checkpoint / references | Yes | Unit-tested | track-record and reference hash checks | — |
 | §7 CPU synthetic end-to-end test of the interface path | No | — | — | To do |
-| Layer 13A AML vs control (patient level) | Yes | Running | `/content/l13.log` | One AML subtype; same laboratory as MLL23 |
-| Layer 13B ALL vs normal (C-NMC, patient-disjoint) | Yes | Queued | — | Likely cut by the GPU quota |
+| Layer 13A AML vs control (patient level) | Yes | Done: AUROC 1.00 (92 patients); any-cell rule specificity 0.12 (refuted) | `docs/evidence/layer13/layer13_aml_patient_level.json` | One AML subtype; same laboratory as MLL23; licence UNKNOWN |
+| Layer 13B ALL vs normal (C-NMC, patient-disjoint) | Yes | Done: patient AUROC 0.954 [0.866, 1.00]; specificity 6/14 at 0.5 | `docs/evidence/layer13/cnmc_*.json` | Pre-segmented cells; biased towards ALL; val too small to calibrate |
 
 ## E. Test summary
 41 passed, 0 failed, 0 skipped locally (3 interface test files). Not executed: full suite on Colab for commits after 8a73219; Streamlit UI in a browser (no interactive run this stage).
@@ -53,22 +53,22 @@ Date: 2026-11-17/18 (IST). Branch `phase1-2-rebuild`, head `8f27106` at writing.
 - Runtime outputs (Drive, not in git): `runs/layer12/track_record_mll23_efficientnet_b0_s42.json`, `runs/layer12/rare_cell_reference_mll23_efficientnet_b0_s42.json`, `MEM/demo/MEM_review_report_demo.html`, `MEM/demo/MEM_case_report_demo.html`; Layer 13 outputs will appear in `runs/layer13_aml/`, `runs/layer13_cnmc/`.
 
 ## G. Remaining risks
-- The candidate-abnormal review flag is not yet validated at patient level (Layer 13 pending).
+- The case flag now uses the suspicious-cell fraction (≥ 10.4 % of ≥ 25 cells). Its threshold was derived on 13A, so it still needs an independent cohort (other subtypes, MDS/reactive controls, another laboratory).
+- Governance gap: MLL-Helmholtz and C-NMC were used before their licences were recorded (DECISIONS 2026-11-18 16:20 UTC); MLL-Helmholtz licence still UNKNOWN.
 - Single-cell MLL23 images stand in for smear fields; whole-smear performance is unknown.
 - The morphology checklist and knowledge-graph edges are AI-drafted and await expert sign-off.
 - MLL-Helmholtz shares a laboratory with MLL23: the overlap audit must pass before any claim.
-- Colab free GPU quota: Layer 13B training may not finish this session.
 
 ## H. Status
 | Capability | Status |
 |---|---|
 | Per-cell explanations (track record, wording, checklist) | REAL_DATA_VALIDATED (wiring on real val images); checklist content unreviewed |
-| Case-level review flag | IMPLEMENTED_UNVERIFIED at patient level (Layer 13 running) |
+| Case-level review flag | Any-cell rule REFUTED at patient level; fraction rule IMPLEMENTED (unit-tested), threshold from 13A, needs independent validation |
 | MTDI components in the interface | SYNTHETIC_VALIDATED (unit tests) + real single-field runs |
 | Rare-cell threshold, gallery, flagged count | SYNTHETIC_VALIDATED |
 | Biological context display | REAL_DATA_VALIDATED (reads the real Layer 10 graph) |
 | Saved run artifacts per contract §4 | NOT_STARTED |
-| Layer 13A / 13B | IMPLEMENTED_UNVERIFIED (13A executing; 13B queued) |
+| Layer 13A / 13B | VERIFIED_COMPLETE against the pre-registered protocol (results in `docs/evidence/layer13_results.md`) |
 
 ## I. Next action
-Finish Layer 13A (and 13B when GPU allows), report patient-level metrics against the pre-registered protocol, then replace the flag's "not validated" status with the measured numbers. Next bounded interface task: per-run saved artifacts (§4) and a CPU synthetic end-to-end test (§7). Prerequisites: GPU quota for 13B; no new data needed for the interface tasks.
+Layer 13 is reported. Next bounded tasks: contract §4 per-run artifacts and §7 CPU synthetic end-to-end test; full test suite on Colab (needs torch/gudhi); record the MLL-Helmholtz licence (person); find an independent cohort with hard negatives to validate the case flag.

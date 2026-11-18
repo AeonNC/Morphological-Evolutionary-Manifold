@@ -24,6 +24,23 @@ class TestAccessError(RuntimeError):
     pass
 
 
+
+# Default kept for the MLL23 ladder runs; other datasets must set `test_note` in their config
+# (2026-11-18 erratum: the C-NMC run inherited this MLL23 text).
+DEFAULT_TEST_NOTE = ("Research Use Only. Image-level test split of MLL23 (no patient ids); "
+                     "internal held-out test, not external validation.")
+
+
+def test_note(cfg: Dict[str, Any]) -> str:
+    """Provenance note for test_metrics.json: explicit `test_note`, the MLL23 default only when the
+    run's data root is MLL23, otherwise a neutral note naming the data root and lock."""
+    if cfg.get("test_note"):
+        return str(cfg["test_note"])
+    if "mll23" in str(cfg.get("data_root", "")).lower():
+        return DEFAULT_TEST_NOTE
+    return (f"Research Use Only. Held-out test partition of {Path(str(cfg.get('data_root', 'UNKNOWN'))).name} "
+            f"(lock {Path(str(cfg.get('lock_path', 'UNKNOWN'))).name}); internal held-out test, not external validation.")
+
 def _gates(run_dir: Path, reason: str, requested_by: str) -> Dict[str, Any]:
     man_p = run_dir / "run_manifest.json"
     man = json.loads(man_p.read_text())
@@ -113,8 +130,7 @@ def evaluate_classifier_test_once(run_dir: Path, *, reason: str, requested_by: s
     ci = bootstrap(Y[keep], {"model": L[keep].argmax(1)}, len(names), n_boot=n_boot, seed=42)["models"]["model"]
     res: Dict[str, Any] = {"split": "test", "run_id": cfg["run_id"], "checkpoint_sha256": ck, **rep,
                            "bootstrap_ci95_image_level": ci, "access": entry,
-                           "note": "Research Use Only. Image-level test split of MLL23 (no patient ids); "
-                                   "internal held-out test, not external validation."}
+                           "note": test_note(cfg)}
     if temperature is not None:
         res["calibration"] = {"temperature_from_val": temperature,
                               "uncalibrated": calibration_metrics(L[keep], Y[keep], 1.0),

@@ -1,0 +1,104 @@
+{
+ "note": "Research Use Only. Exploratory follow-ups specified in DECISIONS 2026-11-18 15:45 UTC.",
+ "reproduced_primary_auc": 1.0,
+ "separation_margin": {
+  "max_control_fraction": 0.06060606060606061,
+  "min_aml_fraction": 0.06680584551148225
+ },
+ "P1_cell_count": {
+  "10": {
+   "auc_median": 0.9438802083333333,
+   "auc_p2_5": 0.8939908854166667,
+   "auc_p97_5": 0.982890625,
+   "fraction_of_draws_auc_1": 0.0
+  },
+  "25": {
+   "auc_median": 0.9895833333333333,
+   "auc_p2_5": 0.9572591145833333,
+   "auc_p97_5": 0.9989583333333334,
+   "fraction_of_draws_auc_1": 0.01
+  },
+  "50": {
+   "auc_median": 0.9984375000000001,
+   "auc_p2_5": 0.9781054687499999,
+   "auc_p97_5": 1.0,
+   "fraction_of_draws_auc_1": 0.14
+  },
+  "100": {
+   "auc_median": 0.9994791666666667,
+   "auc_p2_5": 0.9955664062499999,
+   "auc_p97_5": 1.0,
+   "fraction_of_draws_auc_1": 0.38
+  },
+  "200": {
+   "auc_median": 1.0,
+   "auc_p2_5": 0.9992122395833334,
+   "auc_p97_5": 1.0,
+   "fraction_of_draws_auc_1": 0.57
+  }
+ },
+ "P2_nested_fraction_flag": {
+  "min_training_sensitivity": 0.95,
+  "sensitivity_mean": 0.90625,
+  "sensitivity_sd": 0.02795084971874737,
+  "specificity_mean": 1.0,
+  "specificity_sd": 0.0,
+  "per_seed": [
+   {
+    "seed": 0,
+    "sensitivity": 0.875,
+    "specificity": 1.0
+   },
+   {
+    "seed": 1,
+    "sensitivity": 0.9375,
+    "specificity": 1.0
+   },
+   {
+    "seed": 2,
+    "sensitivity": 0.90625,
+    "specificity": 1.0
+   },
+   {
+    "seed": 3,
+    "sensitivity": 0.9375,
+    "specificity": 1.0
+   },
+   {
+    "seed": 4,
+    "sensitivity": 0.875,
+    "specificity": 1.0
+   }
+  ],
+  "fold_thresholds_min_max": [
+   0.1040339702760085,
+   0.14285714285714285
+  ],
+  "threshold_all_patients": 0.1040339702760085
+ },
+ "P3_class_contribution": {
+  "without_myeloblast": 0.9994791666666666,
+  "without_promyelocyte_atypical": 0.9208333333333334,
+  "without_hairy_cell": 1.0,
+  "without_lymphocyte_neoplastic": 1.0,
+  "only_myeloblast": 0.9489583333333333,
+  "only_promyelocyte_atypical": 0.9989583333333333,
+  "only_hairy_cell": 0.40703125,
+  "only_lymphocyte_neoplastic": 0.5
+ },
+ "P4_cnmc_default_cut": {
+  "cut": 0.5,
+  "n_all": 17,
+  "n_normal": 14,
+  "sensitivity": 1.0,
+  "specificity": 0.4285714285714286,
+  "normal_mean_p_all_range": [
+   0.1825,
+   0.9093
+  ],
+  "all_mean_p_all_range": [
+   0.8232,
+   0.9887
+  ]
+ }
+}

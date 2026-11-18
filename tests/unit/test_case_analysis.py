@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from mem.app.case_analysis import (abnormal_findings, biology_context, diversity, load_kg, miss_probability,
+from mem.app.case_analysis import (CASE_MIN_CELLS, abnormal_findings, biology_context, case_flag, diversity, load_kg, miss_probability,
                                    rare_cell_scores, shannon_entropy, wilson)
 from mem.app.review_assistant import ReviewPolicy, make_call
 
@@ -31,26 +31,54 @@ def test_miss_probability():
     assert miss_probability(0, 0.5) == 1.0
 
 
-def test_suspicious_flag_lists_blasts_with_ci_and_referral():
-    calls = [_call(0, [0.05, 0.9, 0.03, 0.02]), _call(1, [0.9, 0.05, 0.03, 0.02]), _call(2, [0.02, 0.03, 0.9, 0.05])]
+NORMAL = [0.9, 0.05, 0.03, 0.02]
+BLAST = [0.05, 0.9, 0.03, 0.02]
+
+
+def test_case_flag_states_and_precedence():
+    assert case_flag(0, 0) == "no_cells"
+    assert case_flag(CASE_MIN_CELLS - 1, CASE_MIN_CELLS - 1) == "insufficient_cells"  # too few beats any fraction
+    assert case_flag(100, 11) == "candidate_abnormal_cells"   # 11 % >= 10.4 %
+    assert case_flag(100, 10) == "isolated_findings"          # 10 % < 10.4 %
+    assert case_flag(100, 0) == "none_seen"
+
+
+def test_high_fraction_flags_case_with_ci_and_referral():
+    calls = [_call(i, BLAST) for i in range(10)] + [_call(i, NORMAL) for i in range(10, 40)]
     f = abnormal_findings(calls)
     assert f["flag"] == "candidate_abnormal_cells"
-    assert "1 of 3 cells suggested as blasts" in f["statement"] and "Expert haematology review" in f["statement"]
-    assert f["blast_percent"] == pytest.approx(33.3)
-    assert f["blast_ci95_percent"][0] < 33.3 < f["blast_ci95_percent"][1]
-    assert "not a leukaemia diagnosis" in f["status"]
+    assert "10 of 40 cells suggested as blasts" in f["statement"] and "Expert haematology review" in f["statement"]
+    assert f["suspicious_fraction"] == pytest.approx(0.25)
+    assert f["blast_percent"] == pytest.approx(25.0)
+    assert f["blast_ci95_percent"][0] < 25.0 < f["blast_ci95_percent"][1]
+    assert "not a leukaemia diagnosis" in f["status"] and "one laboratory" in f["status"]
+    assert "not morphological findings" in f["label_note"]
+
+
+def test_single_blast_among_many_is_isolated_not_case_flag():
+    # Layer 13: 53 of 60 control patients had >= 1 suspicious cell; one cell must not flag the case
+    calls = [_call(0, BLAST)] + [_call(i, NORMAL) for i in range(1, 60)]
+    f = abnormal_findings(calls)
+    assert f["flag"] == "isolated_findings"
+    assert "1 of 60 cells suggested as blasts" in f["statement"] and "below the" in f["statement"]
+
+
+def test_few_cells_lists_cells_but_withholds_case_flag():
+    f = abnormal_findings([_call(0, BLAST), _call(1, NORMAL), _call(2, NORMAL)])
+    assert f["flag"] == "insufficient_cells"
+    assert "1 of 3 cells suggested as blasts" in f["statement"] and f"at least {CASE_MIN_CELLS}" in f["statement"]
 
 
 def test_no_suspicious_cells_reports_what_could_be_missed():
-    calls = [_call(i, [0.9, 0.05, 0.03, 0.02]) for i in range(20)]
+    calls = [_call(i, NORMAL) for i in range(30)]
     f = abnormal_findings(calls)
     assert f["flag"] == "none_seen"
     assert "does not exclude disease" in f["statement"]
-    assert f"{100 * 0.95 ** 20:.0f} %" in f["statement"]
+    assert f"{100 * 0.95 ** 30:.0f} %" in f["statement"]
 
 
 def test_low_probability_blast_is_not_counted_as_finding():
-    f = abnormal_findings([_call(0, [0.3, 0.4, 0.2, 0.1])])
+    f = abnormal_findings([_call(0, [0.3, 0.4, 0.2, 0.1])] + [_call(i, NORMAL) for i in range(1, 30)])
     assert f["flag"] == "none_seen"
     row = next(r for r in f["findings"] if r["label"] == "myeloblast") if f["findings"] else None
     assert row is None or row["n_cells"] == 0
@@ -99,14 +127,14 @@ def test_embedding_map_png_and_build_case():
     calls = [_call(0, [0.05, 0.9, 0.03, 0.02], (("a", "myeloblast", 0.95),) * 5)]
     case = build_case_analysis(calls, rng.normal(size=(1, 16)), np.linspace(0.8, 1, 50), (nodes, edges))
     assert set(case) == {"findings", "diversity", "rare_cell", "rare_cell_summary", "biology_context"}
-    assert case["findings"]["flag"] == "candidate_abnormal_cells"
+    assert case["findings"]["flag"] == "insufficient_cells"
     import json
     json.dumps(case)
 
 
 def test_single_cell_text_and_no_negative_zero():
     calls = [_call(0, [0.9, 0.05, 0.03, 0.02])]
-    assert "among the 1 detected cell." in abnormal_findings(calls)["statement"]
+    assert "Only 1 cell analysed;" in abnormal_findings(calls)["statement"]
     assert str(diversity(calls)["shannon_entropy"]) == "0.0"
 
 

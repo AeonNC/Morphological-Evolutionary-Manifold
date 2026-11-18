@@ -2,9 +2,9 @@
 
 Brings MEM's branches into the reviewer-facing output, each labelled with its evidence status:
 - **Findings** (`abnormal_findings`): counts and 95 % Wilson intervals of leukaemia-relevant cell
-  types among the suggestions, a *rule-based* "candidate abnormal cells" review flag, and how likely
+  types among the suggestions, a *case-level "candidate abnormal cells" review flag, and how likely
   a population of a given size is to be missed with this many cells. The flag is a screening
-  aid for referral, not a diagnosis, and has NOT yet been validated at patient level.
+  aid for referral, not a diagnosis; its threshold comes from one Layer 13 cohort (see FLAG_STATUS).
 - **Diversity** (`diversity`, Branch A): Shannon entropy of the provisional differential
   (classify-then-count, the strongest Layer 08 descriptor) and, when available, persistence
   entropy of the cell embeddings (exploratory; Layer 08 found it adds little for EfficientNet).
@@ -41,9 +41,19 @@ SUPPORTIVE = {
     "metamyelocyte": "metamyelocytes (immature granulocytes)",
     "normoblast": "nucleated red cells",
 }
-FLAG_STATUS = ("Rule-based review flag from cell-type suggestions. Not validated at patient level "
-               "(Layer 13 validation in progress). It recommends expert review; it is not a leukaemia "
-               "diagnosis, an MRD result or any clinical conclusion.")
+# Case-level flag parameters, from Layer 13 (DECISIONS 2026-11-18; runs/layer13_posthoc.json).
+# The pre-registered "any single suspicious cell" rule was refuted: it fired on 53 of 60 control
+# patients (specificity 0.12). The fraction of suspicious cells separated 32 RUNX1::RUNX1T1 AML
+# patients from 60 controls (AUROC 1.00; nested-CV flag at this rule: sensitivity 0.91, specificity 1.00).
+CASE_FRACTION_THRESHOLD = 0.104  # P2 rule (training sensitivity >= 0.95) applied to all 92 patients
+CASE_MIN_CELLS = 25  # P1: with 25 cells per patient, median AUROC 0.99 (2.5th percentile 0.96)
+FLAG_STATUS = ("Case-level review flag from the fraction of suspicious cell suggestions. Threshold and minimum cell "
+               "count were set on 92 patients from one laboratory (MLL-Helmholtz: one AML subtype, RUNX1::RUNX1T1, "
+               "vs controls) and have not been validated on other subtypes, laboratories or smear fields. It recommends "
+               "expert review; it is not a leukaemia diagnosis, an MRD result or any clinical conclusion.")
+LABEL_NOTE = ("Cell-type names are the reference dataset's categories, not morphological findings. In Layer 13 most of "
+              "the AML signal came from cells the model assigns to 'atypical promyelocyte', although the AML subtype "
+              "tested was not promyelocytic leukaemia: read such suggestions as 'abnormal immature myeloid-looking cell'.")
 BLAST_NOTE = ("For orientation: a blast proportion of at least 20 % in blood or marrow is a classic "
               "criterion for acute leukaemia, but thresholds differ by classification and genetic subtype, "
               "and a single field is far too few cells to apply it.")
@@ -65,6 +75,24 @@ def miss_probability(n: int, true_fraction: float) -> float:
     return (1.0 - true_fraction) ** n
 
 
+def case_flag(n_cells: int, n_suspicious: int, threshold: float = CASE_FRACTION_THRESHOLD,
+              min_cells: int = CASE_MIN_CELLS) -> str:
+    """Case-level review state from the number of analysed cells and suspicious suggestions.
+
+    Order matters: no cells -> too few cells -> fraction at/above threshold -> some suspicious
+    cells below it -> none. Too few cells takes precedence over the fraction because, with a
+    handful of cells, one misclassification moves the fraction by tens of percent.
+    """
+    if n_cells == 0:
+        return "no_cells"
+    if n_cells < min_cells:
+        return "insufficient_cells"
+    frac = n_suspicious / n_cells
+    if frac >= threshold:
+        return "candidate_abnormal_cells"
+    return "isolated_findings" if n_suspicious > 0 else "none_seen"
+
+
 def abnormal_findings(calls: Sequence[Any], min_prob: float = 0.5) -> Dict[str, Any]:
     """Leukaemia-relevant findings among the suggestions. Counts use the suggested label; a soft
     count (sum of calibrated probabilities) is reported alongside to reflect uncertainty."""
@@ -81,22 +109,36 @@ def abnormal_findings(calls: Sequence[Any], min_prob: float = 0.5) -> Dict[str, 
                      "soft_count": round(soft, 2),
                      "cell_indices": [c.cell_index for c in hard]})
     susp = [r for r in rows if r["suspicious"] and r["n_cells"] > 0]
-    if n == 0:
-        flag, text = "no_cells", "No white cells detected; no screening statement is possible."
-    elif susp:
-        flag = "candidate_abnormal_cells"
-        text = ("Candidate abnormal cells (morphologically consistent with leukaemia-associated cell types): " + "; ".join(
-            f"{r['n_cells']} of {n} cells suggested as {r['description']} ({r['percent']} %, 95 % CI "
-            f"{r['ci95_percent'][0]}–{r['ci95_percent'][1]} %)" for r in susp)
-            + ". Expert haematology review of the smear is recommended; confirm each flagged cell first.")
+    n_susp = sum(r["n_cells"] for r in susp)
+    flag = case_flag(n, n_susp)
+    listing = "; ".join(
+        f"{r['n_cells']} of {n} cells suggested as {r['description']} ({r['percent']} %, 95 % CI "
+        f"{r['ci95_percent'][0]}–{r['ci95_percent'][1]} %)" for r in susp)
+    frac_txt = f"{100 * n_susp / n:.1f} %" if n else "n/a"
+    thr_txt = f"{100 * CASE_FRACTION_THRESHOLD:.1f} %"
+    if flag == "no_cells":
+        text = "No white cells detected; no screening statement is possible."
+    elif flag == "insufficient_cells":
+        text = (f"Only {n} {'cell' if n == 1 else 'cells'} analysed; the case-level flag needs at least {CASE_MIN_CELLS}. "
+                + (f"Cells to review: {listing}. " if susp else "")
+                + "Add fields from the same smear before drawing any case-level impression.")
+    elif flag == "candidate_abnormal_cells":
+        text = (f"Candidate abnormal cells: {frac_txt} of {n} cells are suggested as leukaemia-associated types, at or above "
+                f"the {thr_txt} review threshold. {listing}. Expert haematology review of the smear is recommended; "
+                "confirm each flagged cell first.")
+    elif flag == "isolated_findings":
+        text = (f"Isolated suspicious suggestions ({frac_txt} of {n} cells), below the {thr_txt} review threshold: {listing}. "
+                "Single misclassified cells are common in normal blood (in Layer 13, 53 of 60 control patients had at least "
+                "one). Please review these cells; the case-level fraction does not by itself suggest leukaemia.")
     else:
-        flag = "none_seen"
         text = (f"No candidate abnormal cell types among the {n} detected {'cell' if n == 1 else 'cells'}. This does not exclude "
                 f"disease: with {n} {'cell' if n == 1 else 'cells'}, a population making up 5 % of white cells would be missed "
                 f"{100 * miss_probability(n, 0.05):.0f} % of the time, and one making up 1 % would be missed "
                 f"{100 * miss_probability(n, 0.01):.0f} % of the time.")
     blast = next((r for r in rows if r["label"] == "myeloblast"), None)
-    return {"flag": flag, "statement": text, "status": FLAG_STATUS, "n_cells": n, "findings": rows,
+    return {"flag": flag, "statement": text, "status": FLAG_STATUS, "label_note": LABEL_NOTE, "n_cells": n,
+            "n_suspicious": n_susp, "suspicious_fraction": round(n_susp / n, 4) if n else None,
+            "case_threshold": CASE_FRACTION_THRESHOLD, "case_min_cells": CASE_MIN_CELLS, "findings": rows,
             "blast_percent": blast["percent"] if blast else 0.0,
             "blast_ci95_percent": blast["ci95_percent"] if blast else [round(100 * v, 1) for v in wilson(0, n)],
             "blast_note": BLAST_NOTE}

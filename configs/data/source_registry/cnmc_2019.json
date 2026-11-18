@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "dataset_name": "cnmc_2019",
+  "official_source_url": "https://doi.org/10.7937/tcia.2019.dc64i46r",
+  "doi": "10.7937/tcia.2019.dc64i46r",
+  "official_content": "C-NMC 2019 (ISBI 2019 challenge), TCIA. Train set: 73 subjects (47 ALL, 26 normal), 10,661 pre-segmented cell images (7,272 ALL, 3,389 normal) in 3 folds; preliminary test 28 subjects; final test 17 subjects (TCIA collection summary via DOI, read 2026-11-18).",
+  "dataset_paper": "Gupta R, Gehlot S, Gupta A. C-NMC: B-lineage acute lymphoblastic leukaemia: A blood cancer dataset. Med Eng Phys 2022;103:103793. doi:10.1016/j.medengphy.2022.103793",
+  "local_copy_status": "Training folds only (fold_0/1/2). Local zip: MyDrive/PKG - C-NMC 2019.zip",
+  "approval_status": "USED_LAYER13B (training folds; patient lock 34/8/31)",
+  "license": "CC BY 3.0 Unported (stated on an archived version of the TCIA wiki page; current collection page not read from this session)",
+  "license_verification": "Confirm on the current TCIA collection page (Citations & Data Usage Policy tab).",
+  "specimen": "Bone marrow aspirate smears, stain-normalised, cells pre-segmented on black background (per dataset description)",
+  "patient_grouping": "Subject id parsed from file names UID_<pid>_<img>_<cell>_<all|hem>.bmp (src/mem/data/adapters.py, CNMC adapter); used for the patient-disjoint lock",
+  "redistribution": "Attribution required; no images in the repository.",
+  "governance_gap": "Used in Layer 13 before this registry entry existed (DECISIONS 2026-11-18 16:20 UTC)."
+}
