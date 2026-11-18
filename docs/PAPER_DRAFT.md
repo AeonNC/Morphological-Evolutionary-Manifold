@@ -132,7 +132,7 @@ n = 6,252 test images; image-level class-stratified bootstrap. The three stronge
 - **13B (31 held-out patients):** patient-level AUROC 0.954 [0.866, 1.00]; cell balanced accuracy 0.751 [0.736, 0.766] with normal-cell recall 0.53. At the default 0.5 cut, all 17 ALL patients but only 6 of 14 normal patients were classified correctly. Temperature fitted on val worsened test ECE (0.049 → 0.067).
 
 ### 3.9 Stain normalisation (pre-registered ablation, validation only)
-With everything else fixed (EfficientNet-B0, seed 42), Reinhard normalisation fitted on 500 training images gave val balanced accuracy 0.850 against 0.856 without normalisation (macro-F1 0.858 vs 0.866). The difference is smaller than the seed range (0.028), so we detect no effect. Macenko normalisation is pending.
+With everything else fixed (EfficientNet-B0, seed 42), Reinhard normalisation fitted on 500 training images gave val balanced accuracy 0.850 against 0.856 without normalisation (macro-F1 0.858 vs 0.866). Macenko normalisation gave 0.859 (macro-F1 0.857). Both differences are smaller than the seed range (0.028), so we detect no effect of stain normalisation on this single-laboratory dataset; its value for cross-site data is untested.
 
 ## 4. Discussion points (draft)
 1. Leakage control changed conclusions. The earlier detection result on the official TXL-PBC split (mAP@0.5 0.986) contained cross-partition leaks and is not reported.

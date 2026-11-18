@@ -65,7 +65,7 @@ An assistant that proposes a label for each detected WBC, explains it (calibrate
 - **App consequence:** the case flag now uses the suspicious-cell fraction (≥ 10.4 % of ≥ 25 cells), with `insufficient_cells` and `isolated_findings` states. Threshold and minimum come from 13A and are not validated elsewhere.
 
 ## Stain-normalisation ablation (objective 1; pre-registered, val only) → `docs/evidence/stain_ablation_results.md`
-EfficientNet-B0 seed 42, frozen recipe: Reinhard 0.850 vs raw 0.856 val balanced accuracy (−0.006, inside the 0.028 seed range): no detectable effect. Macenko not yet run (runtime limit). Single seed; same-source validation.
+EfficientNet-B0 seed 42, frozen recipe: Reinhard 0.850 and Macenko 0.859 vs raw 0.856 val balanced accuracy (both inside the 0.028 seed range): no detectable effect of stain normalisation. Single seed; same-source validation.
 
 ## Not claimed
 Clinical diagnosis, MRD detection, genomic clonality, external validation. Patient-level results exist only for one AML subtype in one laboratory (13A) and for pre-segmented ALL cells (13B). MLL23 classification itself remains image-level (no patient ids).
