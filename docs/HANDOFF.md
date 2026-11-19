@@ -2,6 +2,7 @@
 
 - **13A negative control (pre-registered) done:** image statistics alone separate the 13A cohorts (patient CV AUROC 0.990 ± 0.003; focus 0.876, border colour 0.75–0.81; image size identical). The 13A morphology interpretation is weakened; source unresolved (acquisition vs non-leukaemic blood differences). `docs/evidence/layer13_negative_control.md`; results, paper, app FLAG_STATUS updated.
 - Release `v1.0-research` published on GitHub at 89fa96f (a first attempt landed on stale `main` 80a6a74 and was deleted and recreated). Note: default branch `main` is 107 commits behind `phase1-2-rebuild`.
+- Secondary metrics done (`docs/evidence/secondary_metrics.md`): ≥30-class balanced accuracy test 0.894; 13B weighted F1 0.818.
 - Next GPU session (tomorrow's quota): ViT-S and ViT-S+GLA seeds 43/44 (approved), ~1.7 T4 GPU-h.
 
 ---

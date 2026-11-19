@@ -67,6 +67,9 @@ An assistant that proposes a label for each detected WBC, explains it (calibrate
 ## Stain-normalisation ablation (objective 1; pre-registered, val only) → `docs/evidence/stain_ablation_results.md`
 EfficientNet-B0, frozen recipe, seeds 42/43/44: val balanced accuracy raw 0.846 ± 0.016, Reinhard 0.844 ± 0.005, Macenko 0.843 ± 0.016. All six same-seed differences lie inside the 0.028 seed range: no detectable effect of stain normalisation. Same-source validation only.
 
+## Secondary metrics (exploratory, from saved outputs) → `docs/evidence/secondary_metrics.md`
+Balanced accuracy on the 16 classes with ≥ 30 images: selected EfficientNet-B0 val 0.892, locked test 0.894 [0.882, 0.907]; the two smallest classes (reactive lymphocyte n = 5, recall 0 on test; neoplastic lymphocyte n = 27) lower all-class balanced accuracy by 0.06–0.07. C-NMC 13B cell level: weighted F1 0.818, ALL F1 0.888, normal F1 0.667, cell AUROC 0.849 (not comparable to challenge test-set papers).
+
 ## Not claimed
 Clinical diagnosis, MRD detection, genomic clonality, external validation. Patient-level results exist only for one AML subtype in one laboratory (13A) and for pre-segmented ALL cells (13B). MLL23 classification itself remains image-level (no patient ids).
 

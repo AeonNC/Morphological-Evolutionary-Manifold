@@ -76,8 +76,8 @@ Research Use Only. This is an internal, adversarial review written by the AI ass
 | 5 | Qualify the single-seed GLA claim in the abstract (R1.3) | required | 5 min | Claude |
 | 6 | Related-work section and full reference list (R3.4) | required | ~1.5 h | Claude |
 | 7 | Remove time-saving wording; cite selective classification (R2.4) | required | 15 min | Claude |
-| 8 | 13B cell-level weighted F1 from saved outputs (R2.5) | suggested | ~20 min CPU | Claude (Colab/Drive) |
-| 9 | Balanced accuracy on classes with n ≥ 30, per-class table (R1.5) | suggested | ~30 min CPU | Claude |
+| 8 | 13B cell-level weighted F1 from saved outputs (R2.5) | **done**: weighted F1 0.818 | — | — |
+| 9 | Balanced accuracy on classes with n ≥ 30, per-class table (R1.5) | **done**: test 0.894 [0.882, 0.907] | — | — |
 | 10 | Negative-control image-statistics classifier for 13A (R2.1) | **done 2026-11-19**: acquisition AUROC 0.990 → 13A morphology interpretation weakened (`docs/evidence/layer13_negative_control.md`) | — | — |
 | 11 | Seeds 43/44 for ViT-S and ViT-S+GLA (R1.3) | optional experiment | ~1.7 GPU-h T4 | team decision |
 | 12 | CLAIM 2024 checklist (R3.5) | required at submission | ~1 h | Claude |
