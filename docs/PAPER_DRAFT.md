@@ -37,6 +37,7 @@ Single-temperature scaling. Val was split 50/50 by a hash-ordered, class-stratif
 - Factorial design: types k ∈ {1, 2, 4, 8} × Dirichlet α ∈ {0.3, 3} × size n ∈ {100, 300} × 10 replicates = 160 bags; eligible types are those with ≥ 300 val cells.
 - Descriptors: classify-then-count entropy (B1), dispersion (B2), and H0/H1 persistence entropy, total H0 persistence and kNN-graph modularity (Vietoris–Rips, gudhi; PCA-20 fitted on train).
 - Questions: Spearman ρ with true entropy, 5-fold CV R², split-half reliability, size confound. Exploratory follow-up: fixed n = 100.
+- MTDI (formerly MCDS) is reported as its components only. No weighted composite is defined, because the weights have no validation target and the components are on different scales (DECISIONS 2026-11-19).
 
 ### 2.6 Simulated rare-cell screening (Layer 09; pre-registered)
 - Reference types: segmented and band neutrophils, lymphocytes, monocytes, eosinophils, basophils. Targets, each evaluated separately: myeloblast, atypical promyelocyte, hairy cell.
