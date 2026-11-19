@@ -353,3 +353,8 @@ Both pre-registered arms finished before the runtime was cut (13A 19:31 UTC, 13B
 - **Analysis:** standardised logistic regression (C = 1), stratified 5-fold patient CV, seeds 0–4 (as in 13A secondary); patient bootstrap CI on seed 0.
 - **Decision rule (primary, mean CV AUROC):** ≥ 0.90 → "13A morphology interpretation weakened"; ≤ 0.70 → "no evidence of an acquisition artefact"; otherwise "acquisition contribution cannot be excluded". Reported whatever the result.
 - Script `scripts/layer13_negative_control.py`; checked on synthetic data before the real run (planted border shift → AUROC 1.00; none → 0.40).
+
+## 2026-11-19 13:35 UTC — 13A negative-control result received; exploratory follow-up specified before computing
+- **Result (pre-registered):** acquisition-only features separate AML from controls: patient CV AUROC **0.990 ± 0.003** (seed-0 patient bootstrap CI 0.968–0.999); colour 0.991. Same 92 patients, 33,676 images, 1,032 overlap exclusions as 13A. **Pre-registered reading: the 13A morphology interpretation is weakened.**
+- **Caution (inference):** "acquisition" features are not purely technical: border strips include red cells and background, and AML patients often have anaemia or other blood-count differences, which change red-cell density and background brightness. High separation is consistent with an acquisition artefact **or** with non-leukaemic blood differences; it does not establish either.
+- **Exploratory follow-up (not pre-registered; specified here before computing):** per-feature patient AUROC for each acquisition feature, and image-size counts per group (`scripts/layer13_negative_control_features.py`). Purpose: identify whether image size/focus (technical) or border colour (technical or biological) drives the separation.
