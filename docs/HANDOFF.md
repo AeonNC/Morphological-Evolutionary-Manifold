@@ -1,3 +1,9 @@
+# HANDOFF — 2026-11-19 16:40 UTC (22:10 IST)
+
+- **Repository is PRIVATE** (guide's instruction, 19 Nov). 0 forks. Do not make it public, share links, or publish releases publicly without the guide's approval.
+- Consequence for Colab: `git clone https://github.com/AeonNC/...` in notebooks/queue scripts now fails without credentials. Next Colab session: store a fine-grained GitHub token (read-only, this repo only) in Colab Secrets as `GH_TOKEN` and clone with `https://x-access-token:$GH_TOKEN@github.com/AeonNC/Morphological-Evolutionary-Manifold.git`. Never print the token or write it to Drive/logs.
+
+---
 # HANDOFF — 2026-11-19 13:45 UTC (19:15 IST)
 
 - **13A negative control (pre-registered) done:** image statistics alone separate the 13A cohorts (patient CV AUROC 0.990 ± 0.003; focus 0.876, border colour 0.75–0.81; image size identical). The 13A morphology interpretation is weakened; source unresolved (acquisition vs non-leukaemic blood differences). `docs/evidence/layer13_negative_control.md`; results, paper, app FLAG_STATUS updated.
