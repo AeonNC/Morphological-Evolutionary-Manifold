@@ -49,7 +49,9 @@ CASE_FRACTION_THRESHOLD = 0.104  # P2 rule (training sensitivity >= 0.95) applie
 CASE_MIN_CELLS = 25  # P1: with 25 cells per patient, median AUROC 0.99 (2.5th percentile 0.96)
 FLAG_STATUS = ("Case-level review flag from the fraction of suspicious cell suggestions. Threshold and minimum cell "
                "count were set on 92 patients from one laboratory (MLL-Helmholtz: one AML subtype, RUNX1::RUNX1T1, "
-               "vs controls) and have not been validated on other subtypes, laboratories or smear fields. It recommends "
+               "vs controls) and have not been validated on other subtypes, laboratories or smear fields. In that cohort, "
+               "simple image statistics also separated the groups, so the threshold may reflect cohort differences "
+               "rather than leukaemic morphology. It recommends "
                "expert review; it is not a leukaemia diagnosis, an MRD result or any clinical conclusion.")
 LABEL_NOTE = ("Cell-type names are the reference dataset's categories, not morphological findings. In Layer 13 most of "
               "the AML signal came from cells the model assigns to 'atypical promyelocyte', although the AML subtype "

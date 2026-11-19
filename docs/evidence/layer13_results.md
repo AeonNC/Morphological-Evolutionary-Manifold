@@ -25,6 +25,8 @@ Interpretation:
 - Perfect separation in 92 patients is not evidence of perfect performance in general. The margin between groups is narrow (0.061 vs 0.067).
 - Independence: controls and AML come from the same dataset and laboratory, so a scanner or stain difference between the groups is unlikely to explain the result. The classifier was trained on MLL23 from the same laboratory. Images are disjoint from MLL23 after the audit, but shared patients cannot be ruled out. **This is not external validation.**
 
+> **Negative control (2026-11-19):** image statistics alone (background, focus) separate the same 92 patients with patient CV AUROC 0.990 ± 0.003; see `layer13_negative_control.md`. The 13A separation therefore does not demonstrate added value of the classifier's morphology calls; its source (acquisition vs non-leukaemic blood differences) is unresolved.
+
 ## 13B — ALL vs normal, C-NMC 2019, patient-disjoint held-out fold
 
 | Item | Result | Label |

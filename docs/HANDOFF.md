@@ -1,3 +1,10 @@
+# HANDOFF — 2026-11-19 13:45 UTC (19:15 IST)
+
+- **13A negative control (pre-registered) done:** image statistics alone separate the 13A cohorts (patient CV AUROC 0.990 ± 0.003; focus 0.876, border colour 0.75–0.81; image size identical). The 13A morphology interpretation is weakened; source unresolved (acquisition vs non-leukaemic blood differences). `docs/evidence/layer13_negative_control.md`; results, paper, app FLAG_STATUS updated.
+- Release tag v1.0-research: Nikhil to create via GitHub web (session cannot create tags) on commit 021ff31 — the negative control lands after it, so consider tagging the newer head instead.
+- Next GPU session (tomorrow's quota): ViT-S and ViT-S+GLA seeds 43/44 (approved), ~1.7 T4 GPU-h.
+
+---
 # HANDOFF — 2026-11-19 11:20 UTC (16:50 IST)
 
 - Stain-normalisation ablation **complete, 3 seeds per arm** (Colab T4, 10:14–11:17 UTC): no detectable effect for Reinhard or Macenko (all same-seed differences inside the 0.028 seed range). `docs/evidence/stain_ablation_results.md`, paper §3.9 updated. GPU work for the pre-registered plan is finished.
