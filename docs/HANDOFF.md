@@ -4,6 +4,7 @@
 - Drive: cut run from 18 Nov renamed `layer06_stain/zz_cut_mll23_efficientnet_b0_s43_stain_reinhard` (excluded).
 - MTDI decided (approved 18:20 IST): components only, no composite; legacy app.py no longer shows "MDI total".
 - Mock peer review written: `docs/PEER_REVIEW_SIMULATION.md` (verdict: major revision; licence blocker; action list of 12 items).
+- Full suite on Colab CPU at c134b18: 758 passed, 3 skipped, 0 failed (Drive `runs/final_test_suite_c134b18.txt`). `requires-python` fixed (KNOWN_ISSUES 2026-11-19).
 - Open: release tag; review action items need team decisions. Needs a person: MLL-Helmholtz licence (TCIA), pathologist sign-off, ethics approval, independent cohort.
 
 ---

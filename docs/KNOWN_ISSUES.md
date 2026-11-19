@@ -170,3 +170,6 @@ None required code changes to establish the baseline. The 6 pytest collection er
 - **C-NMC calibration does not transfer:** the temperature fitted on 8 val patients (T = 0.80) worsened test ECE (0.049 → 0.067) and NLL. Any C-NMC probability shown to a user would need patient-level calibration data.
 - **Case-flag threshold is not independently validated:** 0.104 and the 25-cell minimum were derived on the 13A cohort (one subtype, one laboratory, no MDS or reactive controls).
 - **This workspace cannot run the full suite** (no torch, gudhi, typer; package installs blocked). Torch-free tests pass; the full suite must be rerun on Colab.
+
+## 2026-11-19 — `requires-python` excluded the Python every experiment ran on
+`pyproject.toml` declared `>=3.10,<3.12`, but all Colab run manifests record Python 3.13.16–3.13.18, so `pip install -e .` failed on Colab ("requires a different Python"). Tests were unaffected because `tests/conftest.py` puts `src/` on the path; run scripts use `PYTHONPATH=src`. Fixed to `>=3.10`. No result depended on the install. Full suite on Colab CPU at c134b18 (Python 3.13.18): **758 passed, 3 skipped, 0 failed** (`MyDrive/MEM/runs/final_test_suite_c134b18.txt`).
