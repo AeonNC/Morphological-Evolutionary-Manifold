@@ -1,7 +1,7 @@
 # HANDOFF — 2026-11-19 13:45 UTC (19:15 IST)
 
 - **13A negative control (pre-registered) done:** image statistics alone separate the 13A cohorts (patient CV AUROC 0.990 ± 0.003; focus 0.876, border colour 0.75–0.81; image size identical). The 13A morphology interpretation is weakened; source unresolved (acquisition vs non-leukaemic blood differences). `docs/evidence/layer13_negative_control.md`; results, paper, app FLAG_STATUS updated.
-- Release tag v1.0-research: Nikhil to create via GitHub web (session cannot create tags) on commit 021ff31 — the negative control lands after it, so consider tagging the newer head instead.
+- Release `v1.0-research` published on GitHub at 89fa96f (a first attempt landed on stale `main` 80a6a74 and was deleted and recreated). Note: default branch `main` is 107 commits behind `phase1-2-rebuild`.
 - Next GPU session (tomorrow's quota): ViT-S and ViT-S+GLA seeds 43/44 (approved), ~1.7 T4 GPU-h.
 
 ---
