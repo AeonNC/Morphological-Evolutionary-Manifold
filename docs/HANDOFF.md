@@ -3,7 +3,8 @@
 - Stain-normalisation ablation **complete, 3 seeds per arm** (Colab T4, 10:14–11:17 UTC): no detectable effect for Reinhard or Macenko (all same-seed differences inside the 0.028 seed range). `docs/evidence/stain_ablation_results.md`, paper §3.9 updated. GPU work for the pre-registered plan is finished.
 - Drive: cut run from 18 Nov renamed `layer06_stain/zz_cut_mll23_efficientnet_b0_s43_stain_reinhard` (excluded).
 - MTDI decided (approved 18:20 IST): components only, no composite; legacy app.py no longer shows "MDI total".
-- Open (CPU/writing): mock peer review, release tag. Needs a person: MLL-Helmholtz licence (TCIA), pathologist sign-off, ethics approval, independent cohort.
+- Mock peer review written: `docs/PEER_REVIEW_SIMULATION.md` (verdict: major revision; licence blocker; action list of 12 items).
+- Open: release tag; review action items need team decisions. Needs a person: MLL-Helmholtz licence (TCIA), pathologist sign-off, ethics approval, independent cohort.
 
 ---
 # HANDOFF — 2026-11-18 17:20 UTC (22:50 IST)
