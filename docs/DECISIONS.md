@@ -362,3 +362,12 @@ Both pre-registered arms finished before the runtime was cut (13A 19:31 UTC, 13B
 ## 2026-11-19 14:00 UTC — Exploratory secondary metrics from saved outputs (specified before computing; approved by Nikhil: "continue with whatever can be done")
 - **A (mock review R1.5):** for every seed-42 ladder run, val and locked test, balanced accuracy over classes with ≥ 30 images in that split, with a 2,000-resample class-stratified image bootstrap CI; per-class recall for EfficientNet-B0. **B (R2.5):** C-NMC 13B held-out fold 2, cell-level weighted F1, per-class F1, cell AUROC.
 - Computed only from arrays saved during the single test access (`outputs_test.npz`) and the val dumps. No model run, no new read of test images, no selection or threshold change; nothing here can change a reported primary result. Script `scripts/secondary_metrics_from_saved_outputs.py`, checked on synthetic arrays first.
+
+## 2026-11-21 — Pre-registered: ViT-S and ViT-S+GLA seeds 43/44 (seed-variance reporting only)
+- **Why:** mock peer review R1.3 (item 11): ViT ladder rungs have one seed each, while the CNN seed spread reaches 0.057; their ranking against the CNNs is uncertain.
+- **Runs:** `mll23_vit_small_s{43,44}`, `mll23_vit_small_gla_s{43,44}`; frozen ladder code `39199d4`, identical recipe (15 epochs max, batch 64, AdamW 3e-4, early stopping on val loss, image 224, same lock and uint8 cache). Only the seed changes. Script `scripts/queue_vit_seeds.sh`; outputs `runs/layer05/`, summary `runs/layer05/seed_table_val.json`.
+- **Fixed in advance:** the primary classifier selection (EfficientNet-B0, DECISIONS 2026-11-15) and the one-time locked test are **not revisited**, whatever these seeds show. No test image is read; no test cache is built. If the 3-seed mean of a ViT variant exceeds EfficientNet-B0 by more than 0.005 on val, this is reported as a limitation ("the selection used single-seed ViT values") and not acted on, since a new selection would need a new, unused test set.
+- **Reported:** val balanced accuracy per seed, mean and SD per configuration, next to the existing CNN seed table.
+
+## 2026-11-20 — MLL-Helmholtz licence status updated (reported by Nikhil in chat)
+- Data owner and their university approved use in the project by email (requested by letter, approval about a month before the experiments). Registry `mll_helmholtz.json` updated. Exact terms are still to be transcribed from the email; until then permitted publication/redistribution terms stay UNKNOWN in the registry. Repository policy unchanged: no images redistributed.

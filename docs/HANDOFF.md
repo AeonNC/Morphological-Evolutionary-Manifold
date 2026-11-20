@@ -1,3 +1,23 @@
+# HANDOFF — 2026-11-21 (IST night)
+
+- MLL-Helmholtz: owner permission by email recorded in the registry (terms still to be transcribed by Nikhil). Peer-review licence blocker resolved.
+- **Next GPU job (pre-registered, DECISIONS 2026-11-21): ViT-S and ViT-S+GLA seeds 43/44**, ~1.7 T4 GPU-h + ~30 min MLL23 download/cache. Val only; selection and locked test not revisited.
+- Colab steps (fresh T4):
+  1. Colab Secrets (key icon): add `GH_TOKEN` = fine-grained token, read-only *Contents*, this repo only; enable notebook access.
+  2. Cell: `from google.colab import drive; drive.mount('/content/drive')` (a person approves).
+  3. Cell:
+     ```
+     import os, subprocess; from google.colab import userdata
+     os.environ['GH_TOKEN'] = userdata.get('GH_TOKEN')
+     t = os.environ['GH_TOKEN']
+     subprocess.run(['git','clone','-q','-b','phase1-2-rebuild',f'https://x-access-token:{t}@github.com/AeonNC/Morphological-Evolutionary-Manifold.git','/content/mem_cur'], check=True)
+     subprocess.run(['git','-C','/content/mem_cur','remote','set-url','origin','https://github.com/AeonNC/Morphological-Evolutionary-Manifold.git'], check=True)
+     !setsid nohup bash /content/mem_cur/scripts/queue_vit_seeds.sh > /content/vit_seeds.log 2>&1 < /dev/null &
+     ```
+  4. Follow: `!tail -n 20 /content/vit_seeds.log`. Never interrupt the launching cell. Done when the log shows `VIT_SEEDS_DONE`; `runs/layer05/seed_table_val.json` is on Drive.
+- After: report the seed table in RESULTS_SUMMARY / PAPER_DRAFT §3; Layer 08 extras on the new embeddings are optional and not planned.
+
+---
 # HANDOFF — 2026-11-19 16:40 UTC (22:10 IST)
 
 - **Repository is PRIVATE** (guide's instruction, 19 Nov). 0 forks. Do not make it public, share links, or publish releases publicly without the guide's approval.
