@@ -381,3 +381,9 @@ Both pre-registered arms finished before the runtime was cut (13A 19:31 UTC, 13B
 - **Reading per (condition, group), mean CV AUROC:** ≥ 0.90 separates; ≤ 0.70 does not separate well; otherwise partial. E2 interpretation: background ≥ 0.90 with interior ≤ 0.70 → signal mainly outside the cell (acquisition **or** non-leukaemic blood such as red cells; not distinguishable here). E3: if normalised acquisition AUROC stays ≥ 0.90 → normalisation does not remove the separability. All results reported whatever they show.
 - Script `scripts/conf_e2e3_audit.py` (checked on synthetic data before the real run: planted background shift → background 1.00, interior 0.40; no shift → raw groups 0.36–0.48), queue `scripts/queue_conf_e2e3.sh`; output `runs/conf_e2e3/conf_e2e3_audit.json`.
 - **Limitations:** heuristic mask not validated by a pathologist; background contains red cells; per-image Reinhard/Macenko act on the whole image, so a background shift can propagate into interior pixels after normalisation; one laboratory, one AML subtype; controls are stem-cell donors.
+
+## 2026-11-21 07:55 UTC — Conference audit E2/E3 result received (pre-registered 06:50 UTC)
+- Colab CPU (2 vCPU), 06:49–07:50 UTC, repo at c1dbfc0 (f12cc91 code). 92 patients, 33,676 images, 1,032 overlap exclusions (identical to E1). Raw acquisition reproduced E1 (0.990 ± 0.003).
+- **E2:** interior 0.969 ± 0.007, background 0.938 ± 0.026. Both ≥ 0.90; the pre-registered "outside-the-cell only" pattern was not observed.
+- **E3:** Reinhard: acquisition 0.995, colour 0.999, interior 0.997, background 1.000. Macenko: 0.985, 0.997, 0.989, 0.984. Normalisation does not remove the separability.
+- Evidence: `docs/evidence/conf_e2e3_results.md`, raw JSON + SHA256 in `docs/evidence/conf_e2e3/`. Reported in full, whatever the result.

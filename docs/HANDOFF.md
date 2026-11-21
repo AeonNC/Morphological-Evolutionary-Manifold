@@ -1,3 +1,10 @@
+# HANDOFF — 2026-11-21 08:00 UTC (13:30 IST)
+
+- Conference audit E2/E3 done on Colab CPU (pre-registered DECISIONS 2026-11-21 06:50 UTC). E2: interior 0.969, background 0.938; E3: Reinhard/Macenko do not remove separability (all ≥ 0.98). `docs/evidence/conf_e2e3_results.md`.
+- Colab: two cells were added at the top of `colab_layer03_yolo_txl_pbc.ipynb` (session copy, run cell + log check); no YOLO cell was run.
+- ViT seeds 43/44 (GPU) still pending.
+
+---
 # HANDOFF — 2026-11-21 (IST night)
 
 - MLL-Helmholtz: owner permission by email recorded in the registry (terms still to be transcribed by Nikhil). Peer-review licence blocker resolved.
