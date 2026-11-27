@@ -4,13 +4,13 @@
 # one-time locked test are NOT revisited; no test access happens here).
 #
 # Prerequisites (a person): Runtime -> T4 GPU; mount Drive; GH_TOKEN in Colab Secrets
-# (fine-grained, read-only, this repo only). The repository is private.
+# (fine-grained, read-only, this repo only) only while the repository is private.
 # Launch from a notebook cell (see docs/HANDOFF.md, 2026-11-21) under setsid; log /content/vit_seeds.log.
 # Rerunnable: finished runs (val_metrics.json present) are skipped; partial runs are renamed zz_cut_* and redone.
 set -u
-: "${GH_TOKEN:?GH_TOKEN not set (Colab Secrets)}"
-URL="https://x-access-token:${GH_TOKEN}@github.com/AeonNC/Morphological-Evolutionary-Manifold.git"
 CLEAN_URL=https://github.com/AeonNC/Morphological-Evolutionary-Manifold.git
+# Token only if the repo is private; when it is public (e.g. 2026-11-27 session) GH_TOKEN may be unset.
+if [ -n "${GH_TOKEN:-}" ]; then URL="https://x-access-token:${GH_TOKEN}@github.com/AeonNC/Morphological-Evolutionary-Manifold.git"; else URL=$CLEAN_URL; fi
 R=/content/drive/MyDrive/MEM/runs
 LOCK=$R/layer02/mll23/mll23_membership_lock.json
 DATA=/content/mll23_data; CACHE=/content/mll23_cache
