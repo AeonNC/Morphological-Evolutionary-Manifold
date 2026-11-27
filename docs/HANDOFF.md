@@ -1,3 +1,11 @@
+# HANDOFF — 2026-11-27 18:40 UTC (00:10 IST)
+
+- Repo temporarily public for this Colab session (Nikhil); make private again at session end.
+- **Done:** ViT-S / ViT-S+GLA seeds 43/44 (task 1–3). Val means: EffNet-B0 0.846 ± 0.016, ResNet-50 0.832 ± 0.032, ViT-S 0.821 ± 0.028, ViT-S+GLA 0.819 ± 0.027. Selection unchanged; the seed-42 GLA gain (+0.056) did not replicate and is withdrawn. `docs/evidence/vit_seed_results.md`.
+- **Running (Colab T4, log `/content/final_gpu.log`, queue `scripts/queue_final_gpu.sh cc5b690`):** task 4 HED-light augmentation arm (3 seeds) → task 5 Layer 14 C-NMC leakage CV (10 runs) → full test suite. Pre-registered DECISIONS 2026-11-27. Rerun the same command on a fresh T4 to resume (finished runs skipped).
+- Then (CPU): results docs for tasks 4–5, release tag.
+
+---
 # HANDOFF — 2026-11-21 08:00 UTC (13:30 IST)
 
 - Conference audit E2/E3 done on Colab CPU (pre-registered DECISIONS 2026-11-21 06:50 UTC). E2: interior 0.969, background 0.938; E3: Reinhard/Macenko do not remove separability (all ≥ 0.98). `docs/evidence/conf_e2e3_results.md`.
