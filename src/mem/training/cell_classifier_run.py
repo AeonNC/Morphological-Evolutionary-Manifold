@@ -56,6 +56,8 @@ class CellRunConfig:
     #: Class labels withheld from training AND model selection (Layer 09 target-excluded condition).
     #: The 18-way mapping/head is unchanged so cached labels stay valid; excluded cells are never seen.
     exclude_labels: List[str] = field(default_factory=list)
+    #: Colour augmentation on top of the default GPU augmentation (cache path only): "none" | "hed_light".
+    stain_aug: str = "none"
     notes: Dict[str, Any] = field(default_factory=dict)
 
     def config_hash(self) -> str:
@@ -179,7 +181,14 @@ def run_cell_classifier(cfg: CellRunConfig, *, repo_root: Path) -> Path:
                              metric_label=f"Real-data run on {lock.dataset_name}; val loss used for selection")
         trainer = Trainer(model, dl_tr, dl_va, tcfg)
         if cfg.cache_dir:
-            trainer.batch_transform = gpu_batch_transform
+            if cfg.stain_aug == "none":
+                trainer.batch_transform = gpu_batch_transform
+            else:
+                import functools
+                trainer.batch_transform = functools.partial(gpu_batch_transform, stain_aug=cfg.stain_aug)
+                manifest["data"]["stain_aug"] = cfg.stain_aug
+        elif cfg.stain_aug != "none":
+            raise ValueError("stain_aug requires cache_dir (GPU augmentation path)")
         manifest["device"] = str(trainer.device)
         manifest["amp_enabled"] = trainer.amp_enabled
         save()

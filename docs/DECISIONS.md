@@ -387,3 +387,22 @@ Both pre-registered arms finished before the runtime was cut (13A 19:31 UTC, 13B
 - **E2:** interior 0.969 ± 0.007, background 0.938 ± 0.026. Both ≥ 0.90; the pre-registered "outside-the-cell only" pattern was not observed.
 - **E3:** Reinhard: acquisition 0.995, colour 0.999, interior 0.997, background 1.000. Macenko: 0.985, 0.997, 0.989, 0.984. Normalisation does not remove the separability.
 - Evidence: `docs/evidence/conf_e2e3_results.md`, raw JSON + SHA256 in `docs/evidence/conf_e2e3/`. Reported in full, whatever the result.
+
+## 2026-11-27 — Pre-registered: augmentation-only arm (task 4) and Layer 14 leakage study (task 5) (approved by Nikhil in chat: "run all 1–8, no compromise on quality")
+Written before any of these runs started. Validation data only; no test partition of any dataset is read, and nothing here can change the primary model selection (EfficientNet-B0) or the one-time locked test.
+
+**Task 4 — augmentation-only arm of the preprocessing comparison (ablation ladder item 6).**
+- **Why:** the stain comparison has raw, Reinhard and Macenko arms (3 seeds each) but no colour-augmentation arm, so "normalise vs augment" (Tellez et al. 2019) is untested.
+- **Runs:** `layer06_stain/mll23_efficientnet_b0_s{42,43,44}_aug_hed_light`: raw (un-normalised) MLL23 uint8 cache, same lock, same recipe as the raw ladder runs (15 epochs max, batch 64, AdamW 3e-4, early stopping on val loss, 224 px). Only change: `--stain-aug hed_light` = existing GPU augmentation plus per-image HED jitter (alpha ~ U(0.95, 1.05), beta ~ U(−0.05, 0.05) per channel, skimage Ruifrok–Johnston vectors), train only. The default path is unchanged (unit test: default transform bit-identical with and without the option).
+- **Code:** current branch (adds only the `stain_aug` option; the other differences from frozen `39199d4` are additive: `exclude_labels`, output dumps, cache-race guard). Deviation from "frozen ladder code" recorded here for that reason.
+- **Reading (same rule as the stain ablation, DECISIONS 2026-11-18):** compare with the raw EfficientNet-B0 seeds 42/43/44 by same-seed difference in val balanced accuracy. All three differences inside the raw seed range (0.028) → no detectable effect; all three same sign and larger → effect reported with its size. Limitation stated up front: HED vectors are an H&E/DAB basis, MLL23 is May-Grünwald-Giemsa stained, so this is a generic colour perturbation.
+
+**Task 5 — Layer 14: patient-grouped vs cell-random split on C-NMC (how much patient leakage inflates validation).**
+- **Data:** the Layer 13B lock's fold_0 + fold_1 members (42 patients after 13B exclusions). Official fold_2 (13B test, already evaluated once) is moved to `excluded` and never read.
+- **Locks:** `scripts/build_cnmc_cv_locks.py`, seed 42, 5 folds stratified by label. *Grouped*: folds by patient (asserted disjoint). *Leaky*: folds by cell, exact-duplicate groups kept together, so the only difference is patient overlap between train and val (counted per fold).
+- **Runs:** `layer14_leakage/cnmc_{grouped,leaky}_f{0..4}_s42`, EfficientNet-B0, same recipe as 13B (15 epochs max, batch 64, 224 px, uint8 cache). 10 runs, one seed (the 5 folds give the spread).
+- **Primary readout:** mean ± SD over folds of val balanced accuracy per arm; inflation = leaky − grouped mean. Reading: inflation larger than 2 × the grouped-arm SD → leakage inflation is reported as detected; otherwise "not detected at this size". Patient-level metrics are not computed (leaky folds have no patient-disjoint unit). Expected direction (stated, not assumed): leaky ≥ grouped.
+- **Limitations:** one dataset (pre-segmented C-NMC cells), one backbone, one seed per fold; fold-level BA on ~8 val patients is noisy; this measures estimate inflation, not generalisation to new sites.
+
+**Task 8a:** full test suite on Colab at the pinned commit, output `runs/final_test_suite_<sha>.txt`.
+Queue: `scripts/queue_final_gpu.sh <commit>` (waits for `queue_vit_seeds.sh` to finish; skips finished runs; summary `runs/layer14_leakage/final_gpu_summary_val.json`). All results reported whatever they show.
