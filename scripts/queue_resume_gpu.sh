@@ -65,9 +65,25 @@ if [ "$(find $DATA -type f 2>/dev/null | wc -l)" -lt 41000 ]; then
 import json, subprocess, hashlib
 reg = json.load(open('/content/mem_l14/configs/data/source_registry/mll23_zenodo.json'))
 names = list(reg['file_md5_from_record'])
-for p in [subprocess.Popen(['wget', '-q', '-c', '-O', n, f'https://zenodo.org/records/14277609/files/{n}?download=1']) for n in names]:
-    p.wait()
-bad = [n for n in names if hashlib.md5(open(n, 'rb').read()).hexdigest() != reg['file_md5_from_record'][n]]
+import os
+# 2026-11-29: `wget -c -O` appended retried transfers to the same file (sizes ~2x Content-Length), so every MD5
+# failed. Use curl with real byte-range resume, and on a mismatch delete the file and fetch it once more.
+def md5(n):
+    h = hashlib.md5()
+    with open(n, 'rb') as fh:
+        for b in iter(lambda: fh.read(1 << 24), b''): h.update(b)
+    return h.hexdigest()
+def fetch(ns):
+    ps = [subprocess.Popen(['curl', '-sSL', '--retry', '8', '--retry-all-errors', '--retry-delay', '5', '-C', '-',
+                            '-o', n, f'https://zenodo.org/records/14277609/files/{n}?download=1']) for n in ns]
+    for p in ps: p.wait()
+fetch(names)
+bad = [n for n in names if md5(n) != reg['file_md5_from_record'][n]]
+if bad:
+    print('retrying from scratch:', bad)
+    for n in bad: os.remove(n)
+    fetch(bad)
+    bad = [n for n in bad if md5(n) != reg['file_md5_from_record'][n]]
 if bad: raise SystemExit(f'MD5 mismatch: {bad}')
 print(f'{len(names)}/{len(names)} MD5 OK')
 PY
