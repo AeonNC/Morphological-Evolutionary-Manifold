@@ -1,3 +1,14 @@
+# HANDOFF — 2026-11-29 13:40 UTC (19:10 IST) — session ended (free GPU quota used up)
+
+- **Done and recorded:** ViT seeds 43/44 val numbers (`docs/evidence/vit_seed_results.md`; artefacts of 3 runs lost in the 27 Nov Drive-sync failure).
+- **Possibly done:** HED-light aug s42 (finished cleanly 11:55 UTC; Drive copy unverified).
+- **Not done:** aug s43/s44, all 10 Layer 14 C-NMC runs, summary, final test suite, ViT reruns (artefacts only). See DECISIONS 2026-11-29 (two incidents).
+- **Next session (fresh T4):** repo public for the session → T4 → mount Drive → `!mv /content/mem /content/mem_notebook_copy` if a notebook cell cloned it → ONE cell, run ONCE:
+  `!git clone -q -b phase1-2-rebuild https://github.com/AeonNC/Morphological-Evolutionary-Manifold.git /content/mem_final && setsid nohup bash /content/mem_final/scripts/queue_resume_gpu.sh <head sha> > /content/resume_gpu.log 2>&1 < /dev/null &`
+  Monitor only with `!tail -n 8 /content/resume_gpu.log`. Expected: ~30 min setup, ~1.5 h tasks 4–5 + tests (`TASKS_4_5_DONE`), then ~85 min ViT reruns. Keep the tab active (re-run the monitor every 20–30 min).
+- After: verify on Drive (web UI) that `val_metrics.json` files exist; then results docs, release tag; repo back to private.
+
+---
 # HANDOFF — 2026-11-27 18:40 UTC (00:10 IST)
 
 - Repo temporarily public for this Colab session (Nikhil); make private again at session end.

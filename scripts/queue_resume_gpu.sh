@@ -15,6 +15,10 @@ DATA=/content/mll23_data; CACHE=/content/mll23_cache
 L=/content/runs_local
 F=/content/mem; C=/content/mem_l14; FROZEN=39199d4
 ts () { date -u +%FT%TZ; }
+# 2026-11-29: three copies of this queue ran at once (launch cells re-run) and destroyed each other's runs.
+# Only one copy may run per runtime; a second launch exits immediately.
+exec 9>/content/.queue_resume_gpu.lock
+flock -n 9 || { echo "ANOTHER COPY OF THIS QUEUE IS ALREADY RUNNING: not starting a second one"; exit 1; }
 [ -f "$LOCK" ] || { echo "Drive not mounted or lock missing: $LOCK"; exit 1; }
 nvidia-smi -L || { echo "No GPU attached; refusing to train"; exit 1; }
 
