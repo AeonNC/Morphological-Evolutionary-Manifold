@@ -406,3 +406,10 @@ Written before any of these runs started. Validation data only; no test partitio
 
 **Task 8a:** full test suite on Colab at the pinned commit, output `runs/final_test_suite_<sha>.txt`.
 Queue: `scripts/queue_final_gpu.sh <commit>` (waits for `queue_vit_seeds.sh` to finish; skips finished runs; summary `runs/layer14_leakage/final_gpu_summary_val.json`). All results reported whatever they show.
+
+## 2026-11-29 — Incident: results from the 2026-11-27 session did not reach Drive; resume plan
+- **What happened:** the free T4 runtime disconnected overnight (no activity in the tab). On a fresh runtime, Drive held the run *folders* but no result *files* written after ~16:24 UTC on 27 Nov: lost are ViT-S+GLA s43, ViT-S s44, ViT-S+GLA s44 (val_metrics, checkpoints), `seed_table_val.json`, all task-4 and task-5 runs and the C-NMC CV locks. ViT-S s43 survived.
+- **Cause (inference, not verified):** each epoch rewrote `last_checkpoint.pt` (with optimizer state) on the Drive FUSE mount; uploads fell behind and the runtime died before the queue drained. The live runtime showed the files (local cache), which is why the seed table could be read from a cell.
+- **What is kept:** the ViT val balanced accuracies recorded from the live cell output on 27 Nov (`docs/evidence/vit_seed_results.md`) stay in the record, marked as "recorded from the live log; artefacts lost".
+- **Fix:** `scripts/queue_resume_gpu.sh` writes every run to local disk and, after it finishes, copies only small result files and `best_checkpoint.pt` to Drive with fsync and a size check; unsynced Drive folders are renamed `zz_unsynced_*`. Same pre-registered protocols (DECISIONS 2026-11-21, 2026-11-27); nothing else changes.
+- **ViT reruns:** the three lost ViT runs are re-run last, with the same frozen code and seeds, to restore artefacts. GPU training is not bit-deterministic, so the rerun values may differ slightly; if so, the rerun values (with artefacts) become the reported values and the 27 Nov values are listed beside them. Selection and the locked test are unaffected either way.
