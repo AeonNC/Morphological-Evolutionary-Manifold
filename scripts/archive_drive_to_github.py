@@ -29,6 +29,7 @@ import json
 import logging
 import os
 import shutil
+from fnmatch import fnmatch
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -154,6 +155,8 @@ def cmd_delete(a: argparse.Namespace) -> int:
         if f["path"] in keep:
             kept.append(f["path"])
             continue
+        if a.only and not any(fnmatch(f["path"], g) for g in a.only):
+            continue
         p = src / f["path"]
         if not p.exists():
             continue
@@ -196,6 +199,8 @@ def main() -> int:
     d = sub.choices["delete"]
     d.add_argument("--report", required=True)
     d.add_argument("--keep", nargs="*", default=[], help="manifest paths to leave in Drive")
+    d.add_argument("--only", nargs="*", default=[],
+                   help="delete only manifest paths matching these globs, e.g. '*/last_checkpoint.pt'")
     d.add_argument("--delete-cache", action="store_true")
     d.add_argument("--execute", action="store_true", help="without this, dry run only")
     a = ap.parse_args()
