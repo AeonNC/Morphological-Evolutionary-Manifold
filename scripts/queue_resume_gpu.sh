@@ -110,6 +110,7 @@ for sp in ("train", "val"):   # never "test"
     print(sp, cp)
 PY
 
+if [ "${ONLY_VIT:-0}" != 1 ]; then   # ONLY_VIT=1: skip tasks 4/5/summary/suite (2026-12-02 resume)
 echo "=== 4. augmentation-only arm (HED-light) $(ts)"
 for s in 42 43 44; do
   run $C layer06_stain mll23_efficientnet_b0_s${s}_aug_hed_light "$LOCK" $DATA $CACHE --backbone efficientnet_b0 --seed $s --stain-aug hed_light
@@ -162,6 +163,7 @@ mkdir -p $L/suite
   | tee $L/suite/final_test_suite_$(git -C $C rev-parse --short HEAD).txt)
 sync_run $L/suite $R/test_suites || echo "SYNC FAILED suite"
 echo "TASKS_4_5_DONE $(ts)"
+fi
 
 echo "=== 9. ViT reruns for lost artefacts (frozen code; seed-variance reporting only) $(ts)"
 for pair in "vit_small_gla 43" "vit_small 44" "vit_small_gla 44"; do
