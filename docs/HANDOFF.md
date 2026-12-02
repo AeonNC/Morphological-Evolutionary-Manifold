@@ -1,3 +1,14 @@
+# HANDOFF — 2026-12-02 19:30 IST — ALL GPU WORK COMPLETE
+
+- Tasks 1–5 and 8a of the 2026-11-27 plan are done; every run has val_metrics.json + best checkpoint on Drive.
+  - ViT seeds: ViT-S 0.808 ± 0.022, ViT-S+GLA 0.841 ± 0.021; selection unchanged; GLA effect inconclusive; fixed-seed rerun noise up to 0.039 (`docs/evidence/vit_seed_results.md`).
+  - HED-light augmentation: no detectable effect (`docs/evidence/final_gpu_results.md`).
+  - Layer 14 C-NMC leakage CV: grouped 0.811 ± 0.145 vs leaky 0.942 ± 0.013; +0.132 below the pre-registered 0.291 threshold → "not detected at this size"; exploratory pattern reported.
+  - Full suite at 8ddf2c8: 764 passed, 4 skipped, 0 failed.
+- Remaining (no GPU): release tag `v1.1-research` on `phase1-2-rebuild` (create in the GitHub web UI; use the branch name as target, not a short SHA); repo back to private (Nikhil). Paper writing only when asked.
+- Needs people (unchanged): pathologist sign-off, ethics approval, independent cohort.
+
+---
 # HANDOFF — 2026-11-29 13:40 UTC (19:10 IST) — session ended (free GPU quota used up)
 
 - **Done and recorded:** ViT seeds 43/44 val numbers (`docs/evidence/vit_seed_results.md`; artefacts of 3 runs lost in the 27 Nov Drive-sync failure).
