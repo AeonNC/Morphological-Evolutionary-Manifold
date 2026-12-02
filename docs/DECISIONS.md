@@ -427,3 +427,9 @@ Queue: `scripts/queue_final_gpu.sh <commit>` (waits for `queue_vit_seeds.sh` to 
 
 ## 2026-12-02 11:23 UTC — Final test suite (task 8a)
 - Colab T4 at `8ddf2c8`: **764 passed, 4 skipped, 0 failed** (46 s), including the new HED-augmentation and C-NMC CV-lock tests. Output on Drive `runs/test_suites/final_test_suite_8ddf2c8.txt`. `TASKS_4_5_DONE` 11:23 UTC; the three artefact-only ViT reruns started next.
+
+## 2026-12-02 13:46 UTC — ViT artefact reruns complete; seed table and GLA reading revised
+- Reruns (frozen 39199d4, same seeds): ViT-S+GLA s43 0.819 (27 Nov live log 0.792), ViT-S s44 0.803 (0.842), ViT-S+GLA s44 0.860 (0.821). Per DECISIONS 2026-11-29 the reruns (with artefacts) are the reported values; the live-log values are listed beside them.
+- 3-seed means: ViT-S 0.808 ± 0.022, ViT-S+GLA 0.841 ± 0.021. Selection rule clause not triggered (max ViT mean 0.841 < 0.846 + 0.005).
+- **Revision:** the 27 Nov statement "GLA gain did not replicate (mean −0.002)" rested on live-log values now superseded. With reported runs, GLA − ViT-S = +0.056, −0.013, +0.057 (mean +0.033); fixed-seed rerun differences reach 0.039. GLA effect recorded as **inconclusive** in RESULTS_SUMMARY and PAPER_DRAFT (abstract, 3.4, 3.6, discussion 2).
+- All GPU work in the plan of 2026-11-27 is complete (tasks 1–5, 8a, artefact reruns).
