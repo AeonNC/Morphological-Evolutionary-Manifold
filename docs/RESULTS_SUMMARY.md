@@ -75,3 +75,7 @@ Clinical diagnosis, MRD detection, genomic clonality, external validation. Patie
 
 ## Still open (needs data or people, not compute)
 Whole-smear evaluation of the assistant against reviewer-labelled smears; a partition-isolated cohort from another laboratory (other AML subtypes, MDS and reactive controls) to validate the case flag; a reader study (reviewer time and accuracy with vs without the assistant).
+
+## Task 4 and Layer 14 (2026-12-02, pre-registered 2026-11-27; val only)
+- **HED-light colour augmentation (EfficientNet-B0, MLL23):** 0.864 / 0.840 / 0.850 (mean 0.851 ± 0.012) vs raw 0.846 ± 0.016; same-seed differences +0.008, −0.015, +0.022, inside the 0.028 seed range → no detectable effect.
+- **C-NMC leakage CV (42 patients, 5 folds):** patient-grouped 0.811 ± 0.145 vs cell-random 0.942 ± 0.013; +0.132 < pre-registered threshold 0.291 → "not detected at this size". Exploratory: leaky estimate higher and ~11× less variable. `docs/evidence/final_gpu_results.md`.

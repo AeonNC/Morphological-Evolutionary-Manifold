@@ -419,3 +419,8 @@ Queue: `scripts/queue_final_gpu.sh <commit>` (waits for `queue_vit_seeds.sh` to 
 - **Trusted:** only `mll23_efficientnet_b0_s42_aug_hed_light` (finished 11:55 UTC, before the second copy started). **Untrusted and discarded:** every task-4/5 run started after 12:11 UTC. No result from those runs is reported.
 - The free GPU quota ran out before the clean-up and relaunch, so the runtime ended with this state. Drive upload of the s42 files is unverified (Drive search showed only its folders).
 - **Fix:** `queue_resume_gpu.sh` now takes an exclusive `flock` on `/content/.queue_resume_gpu.lock`; a second launch on the same runtime exits immediately. Next session: one launch only; the queue skips runs whose `val_metrics.json` is on Drive and renames any other existing Drive folder to `zz_unsynced_*` before re-running.
+
+## 2026-12-02 — Results received: task 4 and Layer 14 (pre-registered 2026-11-27)
+- Colab T4, one queue (`queue_resume_gpu.sh 8ddf2c8`), all runs trained locally and copied to Drive. Aug s42 was re-run in this session (local), so all three aug seeds come from the same queue.
+- **Task 4:** HED-light − raw same-seed: +0.008, −0.015, +0.022, all inside 0.028 → no detectable effect.
+- **Layer 14:** grouped 0.811 ± 0.145, leaky 0.942 ± 0.013; inflation +0.132 < 2 × 0.145 = 0.291 → "not detected at this size" under the pre-registered rule. Exploratory observations reported separately and labelled. Evidence `docs/evidence/final_gpu_results.md`. Reported in full, whatever the result.
