@@ -87,6 +87,11 @@ def build_uint8_cache(ds: "LockedImageDataset", out_path: Path, size: int) -> Pa
     if out_path.exists():
         raise FileExistsError(out_path)
     tmp = out_path.with_suffix(".partial")
+    if tmp.exists():
+        # Another process is building this cache (or a build died). Opening it with w+ would
+        # truncate the other writer's memory map (SIGBUS / zeroed images). Refuse instead.
+        raise FileExistsError(f"{tmp} exists: concurrent or interrupted cache build; inspect and remove it first")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     arr = np.lib.format.open_memmap(tmp, mode="w+", dtype=np.uint8, shape=(len(ds), size, size, 3))
     for i, p in enumerate(ds.paths):
         with Image.open(p) as im:
@@ -132,10 +137,40 @@ class CachedArrayDataset:
                 "record_id": self.ids[i]}
 
 
-def gpu_batch_transform(x_uint8, *, train: bool, generator=None):
-    """uint8 [B,3,H,W] on device -> normalised float. Train: random h/v flips,
-    random 90-degree rotations and mild brightness scaling (label-preserving)."""
+# Ruifrok & Johnston stain vectors, as used by skimage.color.rgb2hed (rows: H, E, DAB).
+RGB_FROM_HED = ((0.65, 0.70, 0.29), (0.07, 0.99, 0.11), (0.27, 0.57, 0.78))
+#: Supported colour-augmentation modes for :func:`gpu_batch_transform`.
+STAIN_AUG_MODES = ("none", "hed_light")
+
+
+def hed_jitter(x, alpha, beta):
+    """HED colour augmentation (Tellez et al. 2019, "HED-light" when alpha~U(0.95,1.05), beta~U(-0.05,0.05)).
+
+    ``x``: float RGB in [0, 1], shape [B,3,H,W]. ``alpha``/``beta``: [B,3] per-image, per-channel
+    scale and shift applied in the HED optical-density space, then mapped back to RGB.
+    The H&E/DAB vectors are a generic colour basis here: MLL23 smears are May-Gruenwald-Giemsa
+    stained, so this is a colour-space perturbation, not a stain-specific model.
+    """
     import torch
+    with torch.autocast(device_type=x.device.type, enabled=False):   # log/exp/matmul in float32
+        x = x.float()
+        m = torch.tensor(RGB_FROM_HED, dtype=torch.float32, device=x.device)
+        m_inv = torch.linalg.inv(m)
+        od = -torch.log(x.clamp_min(1e-6)).permute(0, 2, 3, 1)      # [B,H,W,3]
+        hed = od @ m_inv                                              # no clamp: identity params must round-trip
+        hed = hed * alpha.float()[:, None, None, :] + beta.float()[:, None, None, :]
+        rgb = torch.exp(-(hed @ m)).permute(0, 3, 1, 2)
+        return rgb.clamp(0, 1)
+
+
+def gpu_batch_transform(x_uint8, *, train: bool, generator=None, stain_aug: str = "none"):
+    """uint8 [B,3,H,W] on device -> normalised float. Train: random h/v flips,
+    random 90-degree rotations and mild brightness scaling (label-preserving).
+    ``stain_aug="hed_light"`` additionally applies :func:`hed_jitter` (train only);
+    the default ``"none"`` is bit-identical to the transform used before this option existed."""
+    import torch
+    if stain_aug not in STAIN_AUG_MODES:
+        raise ValueError(f"stain_aug must be one of {STAIN_AUG_MODES}, got {stain_aug!r}")
     x = x_uint8.float() / 255.0
     if train:
         b = x.shape[0]
@@ -149,6 +184,9 @@ def gpu_batch_transform(x_uint8, *, train: bool, generator=None):
         bright = (1 + (r[:, 3] - 0.5) * 0.2)[:, None, None, None]
         mean = x.mean(dim=(1, 2, 3), keepdim=True)
         x = ((x - mean) * bright + mean * bright).clamp(0, 1)
+        if stain_aug == "hed_light":
+            u = torch.rand(b, 6, device=dev, generator=generator)
+            x = hed_jitter(x, 0.95 + 0.1 * u[:, :3], -0.05 + 0.1 * u[:, 3:])
     m = torch.tensor([0.485, 0.456, 0.406], device=x.device)[None, :, None, None]
     s = torch.tensor([0.229, 0.224, 0.225], device=x.device)[None, :, None, None]
     return (x - m) / s

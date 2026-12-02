@@ -61,3 +61,34 @@ def test_gpu_transform_shapes():
     for train in (True, False):
         y = gpu_batch_transform(x, train=train)
         assert y.shape == (4, 3, 16, 16) and y.dtype == torch.float32 and torch.isfinite(y).all()
+
+
+def test_kept_indices_excludes_labels_and_rejects_unknown(tmp_path):
+    from mem.training.cell_classifier_run import kept_indices
+    lock, _ = _setup(tmp_path)
+    mapping = {"a": 0, "b": 1}
+    ids = lock.ids("train")
+    kept = kept_indices(lock, "train", mapping, ["b"])
+    assert all(lock.members[ids[i]]["label"] == "a" for i in kept) and len(kept) == 2
+    assert kept_indices(lock, "val", mapping, []) == [0, 1]
+    with pytest.raises(ValueError, match="not in lock"):
+        kept_indices(lock, "train", mapping, ["zzz"])
+
+
+def test_cache_build_refuses_existing_partial(tmp_path):
+    pytest.importorskip("torch")
+    lock, root = _setup(tmp_path)
+    ds = LockedImageDataset(lock, "train", root, {"a": 0, "b": 1})
+    (tmp_path / "c.partial").write_bytes(b"other writer")
+    with pytest.raises(FileExistsError, match="concurrent"):
+        build_uint8_cache(ds, tmp_path / "c.npy", 16)
+    assert (tmp_path / "c.partial").read_bytes() == b"other writer"  # untouched
+
+
+def test_cache_build_creates_missing_parent_dir(tmp_path):
+    pytest.importorskip("torch")
+    lock, root = _setup(tmp_path)
+    ds = LockedImageDataset(lock, "train", root, {"a": 0, "b": 1})
+    out = tmp_path / "new" / "deeper" / "c.npy"
+    build_uint8_cache(ds, out, 16)
+    assert out.exists() and not out.with_suffix(".partial").exists()

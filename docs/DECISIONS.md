@@ -262,3 +262,168 @@
 - Effect: gate approvals that the governance layer requires (membership locks, source registries) are recorded as *delegated* approvals by Nikhil S A, with this entry as evidence. Each such approval states that the underlying review was done by the AI assistant only.
 - Not covered: claims of clinical validity; publishing anything externally; deleting user data. Scientific claims in final reports still require human review before submission.
 - First use: TXL-PBC membership lock `99a254e4…` and source registry (source URL/version recovered from the archive's `.git`).
+
+## 2026-11-14 ~10:00 UTC — Layer 11 test-access rule (pre-registered before any classifier test access)
+Decided by the AI assistant under the standing delegation; human review pending.
+1. **Primary reported classifier** = the ladder configuration (ResNet-50, EfficientNet-B0, ViT-S, ViT-S+GLA, ViT-S+GLA+SupCon) with the highest **val** balanced accuracy, using the mean over seeds where several exist (EfficientNet-B0 and ResNet-50: seeds 42/43/44). Ties within 0.005 go to the simpler model. Test data plays no part in the choice.
+2. Every completed seed-42 ladder run is evaluated on the locked test partition **once** (`scripts/run_locked_test.py`), with that run's val-fitted temperature. All results are reported, including those of non-selected models. No retraining, threshold change or re-selection after test access.
+3. Test results are labelled "internal held-out test (image-level split, MLL23)", never "external validation".
+4. The target-excluded and seed 43/44 runs are not test-evaluated (they serve Layer 09 and the variance estimate).
+
+## 2026-11-14 10:18 UTC — Incident: SupCon run killed by a notebook interrupt (AI assistant error)
+- What happened: the assistant interrupted a blocking wait cell (Colab Ctrl+M I). The ladder queue had been started with `subprocess.Popen` from the kernel, so it shared the kernel's process group, and the SIGINT killed `mll23_vit_small_gla_supcon_s42` at epoch 6 (status FAILED, KeyboardInterrupt).
+- Handling: the failed run directory was **kept**, renamed to `zz_killed_mll23_vit_small_gla_supcon_s42_20261114T1018Z`, and is excluded from all results. The run was restarted from scratch under its original id with the **same frozen code (`39199d4`)** and the same config, via `queue_layer06.sh`, which skips completed runs. No partial checkpoint was reused. This restart is not a tuning step: no setting changed and no result was looked at.
+- Prevention: every background job is now started with `setsid` (own session, immune to notebook interrupts). Never chain `cmd && setsid … &` in a notebook cell: the backgrounded list holds the cell's output pipe and blocks the kernel. Use `(setsid … > log 2>&1 < /dev/null &)`.
+
+## 2026-11-15 07:18–07:45 UTC — Incident: seed runs lost to a cache race (AI assistant error)
+- The first resume queue's EfficientNet s43 died at 07:18 UTC (cause unknown: its log was overwritten when the resume script ran a second time at 07:23).
+- The assistant then started an EfficientNet s43 rerun **concurrently** with the queue's ResNet s43 while the val uint8 cache was being built. Both processes opened the same `.partial` file with `w+`, so the second truncated the first's memory map: ResNet s43 died with SIGBUS, and EfficientNet s44 had also started building the same file.
+- Handling: all processes stopped by explicit pid. Partial run folders kept, renamed `zz_dead_*`, `zz_buserror_*` and `zz_stopped_*`; they are excluded from all results. The derived caches were deleted and rebuilt by a single process (per-file SHA-256 against the lock). The rebuilt val cache was verified by requiring yesterday's EfficientNet-B0 s42 checkpoint to reproduce its recorded val accuracy exactly. All seed runs restart from scratch with the frozen code.
+- Prevention: `build_uint8_cache` now refuses to start when a `.partial` already exists (test added), and no two training jobs are started concurrently.
+- Verification (07:50 UTC): on the rebuilt val cache, `mll23_efficientnet_b0_s42` reproduced its recorded val accuracy 0.9427291633338666 exactly (0 differing predictions). The sequential requeue started at 07:50:26 UTC with `mll23_efficientnet_b0_s43`.
+- 2026-11-15 08:32 UTC: the Colab runtime was lost during `mll23_resnet50_s43` (epoch 9 of 15; last Drive write 08:31:56). At 13:05 UTC reconnecting returned "Cannot connect to GPU backend … usage limits", so the most likely cause is the GPU usage limit; not confirmed. The partial ResNet-50 s43 folder is not used and will be renamed `zz_quota_…` and rerun from scratch. EfficientNet-B0 s43 completed before the loss (val bal-acc 0.855).
+- 2026-11-15 13:10 UTC: while the GPU quota is exhausted, CPU-only steps run on a CPU Colab runtime (`scripts/cpu_postprocess.sh`): val/train dumps + temperature calibration for runs that lack them (ViT-S+GLA+SupCon s42, EfficientNet-B0 s43), the ladder bootstrap CIs, and Layer 08 on extra embeddings. These dumps are fp32 on CPU while training used fp16 AMP on GPU; the existing reproduction gate (recomputed vs reported val accuracy, tolerance max(1, 0.1%·n)) applies, and a CPU re-dump of EfficientNet-B0 s42 into a scratch folder records the CPU-vs-GPU difference. No training, no model selection and no test access happen on CPU; selection still waits for seeds 43/44.
+- 2026-11-15 14:00 UTC: CPU (fp32) re-dump of EfficientNet-B0 s42 on the rebuilt CPU-runtime cache reproduces the recorded GPU (AMP) val accuracy exactly (0.94273, 0 differing predictions). CPU dumps are therefore accepted for calibration/CIs. CPU inference is slow (~15 min for 6,251 val images with EfficientNet-B0 on 2 cores), so train-split dumps for Layer 08 may not all finish on CPU; anything left is picked up by the next GPU queue (all steps skip finished outputs).
+- 2026-11-15: started a smear review assistant (`src/mem/app/review_assistant.py`), research use only: real YOLO11s WBC detection → classifier with val-fitted temperature → provisional differential plus a review queue. The rule deciding which cells must be reviewed (`review_reasons`) and its thresholds are to be set from val evidence and are recorded in every report. No clinical claim; the detector/classifier dataset mismatch is listed as a known limitation in every report.
+
+## 2026-11-17 16:00 UTC — Resume on a fresh T4; Layer 08 extras moved after the headline results
+- Resumed with `scripts/colab_resume.sh` on a fresh T4 (Drive mounted by Nikhil). Nikhil asked for the fastest finish without lowering quality and handed over execution to the assistant.
+- **Order change (wall-clock only):** Colab reported the runtime may last ~3.5 h at the current usage level, less than all remaining steps. New order: seeds 43/44 → finalize (calibration, CIs, val-only selection, one-time locked test) → post-finalize → Layer 09 v2 (target-excluded run + rare-cell benchmark) → Layer 08 extras. Layers 08 and 09 have no input into model selection, calibration or the locked test, so results are unchanged; the headline numbers are protected if the runtime ends early.
+- **New post-finalize step** (`scripts/post_finalize.py`, chained by `scripts/after_finalize.sh`): seed table (mean ± SD of val balanced accuracy), locked-test table, review policy and unfamiliar-appearance cut-off re-chosen on val for the selected model, and the val-chosen review policy applied **once** to the saved test logits (`outputs_test.npz` written during the single test access). No test image is re-read; no threshold is changed after seeing the test numbers; the reuse is logged in `runs/layer11/test_output_reuse_log.jsonl`.
+- Decided by the AI assistant under the standing delegation; human review pending.
+
+## 2026-11-17 19:00 UTC — Pre-registered: patient-level leukaemia-suspicion validation (Layer 13), written before the data was opened
+Purpose: test whether MEM's case-level output separates leukaemia from non-leukaemia **at patient level**, the unit that matters clinically, and validate (or refute) the app's rule-based "leukaemia-suspicious findings" flag.
+
+**A. AML vs control on MLL-Helmholtz (TCIA 10.7937/6PPE-4020), local copy: control (60 patients) + RUNX1::RUNX1T1 (32).** PML::RARA (2 patients, interrupted files) is excluded; NPM1 and CBFB::MYH11 are absent.
+1. Governance first: source registry, per-file SHA-256, patient grouping from folder ids. **Overlap audit against MLL23** (same laboratory): exact SHA-256 and near-duplicate check; any overlapping image is excluded and reported. If more than a trivial overlap exists, the analysis is reported as non-independent.
+2. Features per patient, from the frozen Layer 11 model (EfficientNet-B0 s42, val temperature): (i) the app's rule-based flag (any cell suggested as myeloblast / atypical promyelocyte / hairy cell / neoplastic lymphocyte with p ≥ 0.5); (ii) suspicious-cell fraction; (iii) the 18-class composition (mean calibrated probabilities).
+3. Evaluation: stratified 5-fold cross-validation **by patient** (no patient in two folds), repeated with 5 seeds. Primary metric: patient-level AUROC of (ii) the suspicious-cell fraction, with a patient-level bootstrap 95 % CI. Secondary: AUROC of a logistic regression on (iii), fitted on training folds only; sensitivity/specificity of (i) at its fixed rule. No threshold is tuned on the evaluation folds.
+4. Reported limitation: one AML subtype; the classifier was trained on MLL23 (same lab), so this is not external validation.
+
+**B. ALL vs normal on C-NMC 2019 (73 patients: 47 ALL, 26 normal; 3 official folds, patient-disjoint).**
+1. Governance and duplicate audit as above (the 208 duplicate images in 104 clusters stay within one fold).
+2. Model: EfficientNet-B0, same recipe as the Layer 05 ladder (ImageNet init, 224 px, AdamW 3e-4, ≤ 15 epochs, early stopping on val loss), trained on folds 0+1 with an internal patient-disjoint val split; fold 2 is held out and evaluated once.
+3. Primary metric: patient-level AUROC on the held-out fold, using each patient's mean cell probability; cell-level balanced accuracy secondary; patient-level bootstrap CI.
+4. Reported limitation: C-NMC images are pre-segmented cells on a black background, not smear fields, so this module does not transfer to the smear app without a joint evaluation.
+
+Any change to this protocol after the data is opened is logged here with the reason.
+
+## 2026-11-17 19:25 UTC — Layer 13A rerun; one deviation from the one-GPU-job rule
+- 13A crashed after inference because of a bug in the output-saving call (`np.savez_compressed(..., file=...)` clashes with numpy's own `file` argument). Fixed (`source_file`); predictions are now saved before metrics and reused on a rerun. No result had been computed; nothing was looked at.
+- Overlap audit (completed before the crash): 0 exact-file and 0 decoded-pixel matches with MLL23; 1,032 of 34,708 MLL-Helmholtz images (3.0 %) within dHash Hamming ≤ 4 of an MLL23 image. dHash (9×8) is coarse for single-cell images, so many are likely look-alikes, but per protocol all 1,032 are excluded and listed in `runs/layer13_aml/overlap_flagged.json`.
+- To fit the remaining Colab quota, 13A inference is rerun **while** 13B trains on the same GPU. The one-GPU-job rule exists because of a shared-cache race (2026-11-15 incident); 13A uses no shared cache file and only reads images, so the race cannot recur. Recorded as a deliberate deviation.
+
+## 2026-11-18 15:45 UTC — Layer 13 results received; exploratory follow-ups specified before computing them
+Both pre-registered arms finished before the runtime was cut (13A 19:31 UTC, 13B 19:25 UTC on 17 Nov). Results were read today; outputs in `MyDrive/MEM/runs/layer13_aml/` and `runs/layer13_cnmc/`, `runs/layer05/cnmc_efficientnet_b0_s42/`.
+
+**Overlap check (13A).** The 1,032 dHash-flagged images are spread over 88 of 92 patients (max 45 per patient; 668 AML, 364 control). A diffuse pattern fits coarse-hash look-alikes better than shared patients, but patient overlap between MLL-Helmholtz and MLL23 (same laboratory) cannot be excluded from image hashes alone. 13A is therefore reported as *image-disjoint, not provably patient-disjoint* from the classifier's training data.
+
+**Erratum (13B).** `runs/layer05/cnmc_efficientnet_b0_s42/test_metrics.json` carries the note "Image-level test split of MLL23" because `locked_test_classifier.py` hard-coded it. The numbers are for C-NMC fold 2 (patient-disjoint). The file is access-logged and is left unchanged; the code now takes the note from the config (`test_note`), and this entry is the correction of record.
+
+**Exploratory follow-ups (not pre-registered; specified here before computing; CPU only, from the saved `cell_probs.npz` and `outputs_test.npz`; no new test access, no model change):**
+- P1 (13A) Cell-count sensitivity: for n ∈ {10, 25, 50, 100, 200} cells per patient, 200 random subsamples without replacement (patients with fewer cells use all); AUROC of the suspicious fraction; median and 2.5–97.5 percentile over draws. Purpose: how many cells the case-level statistic needs, since one app field holds far fewer than a patient's ~100–500 cells.
+- P2 (13A) Fraction-based flag with a nested threshold: 5 seeds × stratified 5-fold by patient; on the training folds the threshold is the largest t with training sensitivity ≥ 0.95 (flag if fraction ≥ t); pooled held-out sensitivity and specificity, mean ± sd over seeds. Purpose: an honest estimate for a replacement of the any-single-cell rule.
+- P3 (13A) Which classes carry the signal: AUROC of the suspicious fraction with each of the four suspicious classes removed in turn.
+- P4 (13B) Descriptive patient-level sensitivity/specificity at the default 0.5 mean-probability cut (not tuned; val holds only 2 normal patients, too few to choose a cut).
+
+## 2026-11-18 16:20 UTC — Governance gap found and recorded: Layer 13 datasets used before licence review
+- The project rule (`acquired → source_verified → license_reviewed → … → partition_locked`) was not met for Layer 13: `source_registry/mll_helmholtz.json` still read `BLOCKED`, and C-NMC 2019 had no registry entry. Neither licence was recorded before use.
+- Corrected today: both entries now describe the subset actually used. C-NMC licence: CC BY 3.0 Unported, from an archived TCIA wiki version (current page not readable from this session). MLL-Helmholtz licence: **UNKNOWN**, with the exact verification step in the registry.
+- Impact: no images were redistributed; the repository holds only derived per-patient statistics. Results stay reported but are marked as pending licence confirmation for MLL-Helmholtz. **Action for a person:** read the licence on the TCIA collection page and record it; if it forbids this use, withdraw 13A.
+- Exploratory follow-ups P1–P4 were run (`docs/evidence/layer13/layer13_posthoc.json`). The app's case flag was changed from "any suspicious cell" (refuted) to the fraction rule from P2 (threshold 0.104, minimum 25 cells). The threshold was derived on 13A data, so 13A cannot validate it; it needs an independent cohort.
+
+## 2026-11-18 16:45 UTC — Pre-registered: stain-normalisation ablation (objective 1), validation only
+- Arms: Reinhard (LAB mean/std) and Macenko (per-image stain-vector estimation), each fitted on 500 training images (seed 42) and applied to the uint8 train/val caches built from hash-verified originals. Raw = the existing EfficientNet-B0 runs (seeds 42/43/44, val balanced accuracy 0.856, 0.855, 0.828; mean 0.846, sd 0.016).
+- Training: frozen ladder code 39199d4, EfficientNet-B0, identical recipe (15 epochs max, batch 64, AdamW 3e-4, early stopping on val loss), seed 42 first; seeds 43/44 if GPU time allows. Only preprocessing changes.
+- Metric: val balanced accuracy (and macro-F1). **No test access**: the locked test was consumed by Layer 11; a new model needs a new test set.
+- Decision rule: a difference smaller than the raw seed range (0.028 for EfficientNet-B0; same-seed comparison vs 0.856 for seed 42) is reported as "no detectable effect". Images where normalisation fails (too few stained pixels) keep raw pixels and are counted.
+- Fixed before training: the existing `src/mem/preprocessing/stain.py` Macenko does not estimate per-image stain vectors and its Reinhard overflows uint8; the ablation uses the corrected implementations in `scripts/stain_ablation_cache.py`. MGG/Giemsa is not H&E, so Macenko's two-stain model is an approximation (reported limitation).
+
+## 2026-11-19 13:00 UTC — MTDI: components only, no composite score (approved by Nikhil in chat, 2026-11-19 18:20 IST)
+- **Decision:** "MTDI" (formerly MCDS/MDI) is a named set of reported components, not a single number: classify-then-count Shannon entropy, mean pairwise cosine dispersion of embeddings, H0 and H1 persistence entropy (≥ 20 cells), total H1 persistence and kNN-graph modularity. No weighted total is reported or displayed anywhere.
+- **Why:** (1) no validation target exists for the weights (no genomic clonality labels; synthetic bags only); (2) the default weights 0.3/0.3/0.2/0.2 have no recorded derivation; (3) components are on different scales (total persistence is unbounded), so the weighted sum has no interpretable unit; (4) Layer 08: raw persistence descriptors mainly track cell count (ρ = 0.866, the attainable maximum for two bag sizes) and topology adds only +0.001 to +0.022 CV R² over classify-then-count.
+- **Change:** the legacy Streamlit page (`src/mem/app/app.py`) no longer shows "MDI total"; the review assistant (`review_app.py`) already showed components only. `compute_morphological_diversity_index` stays for synthetic tests; its docstring forbids reporting `total`.
+- **Reversible:** a composite can be defined later if a validation target and development-fitted, scale-normalised weights become available.
+
+## 2026-11-19 13:30 UTC — Pre-registered: 13A negative control (image statistics only), approved by Nikhil in chat
+- **Question:** can image statistics without cell-morphology content separate RUNX1::RUNX1T1 AML from controls in the 13A cohort? If yes, 13A's separation may partly reflect acquisition differences (time, scanner settings, staining batch). Motivated by the mock peer review (R2.1).
+- **Data:** the same 92 patients and the same overlap exclusions as 13A (`runs/layer13_aml/overlap_flagged.json`). No model, no MLL23 access, no new training.
+- **Primary features (acquisition):** border-strip (outer 10 %) RGB mean/std, focus (3×3 Laplacian variance), image height and width, averaged per patient. **Secondary (colour):** whole-image RGB mean/std, 8-bin HSV histograms, grey 5/50/95th percentiles; also reflects the cells themselves, so a high value is not evidence of an artefact.
+- **Analysis:** standardised logistic regression (C = 1), stratified 5-fold patient CV, seeds 0–4 (as in 13A secondary); patient bootstrap CI on seed 0.
+- **Decision rule (primary, mean CV AUROC):** ≥ 0.90 → "13A morphology interpretation weakened"; ≤ 0.70 → "no evidence of an acquisition artefact"; otherwise "acquisition contribution cannot be excluded". Reported whatever the result.
+- Script `scripts/layer13_negative_control.py`; checked on synthetic data before the real run (planted border shift → AUROC 1.00; none → 0.40).
+
+## 2026-11-19 13:35 UTC — 13A negative-control result received; exploratory follow-up specified before computing
+- **Result (pre-registered):** acquisition-only features separate AML from controls: patient CV AUROC **0.990 ± 0.003** (seed-0 patient bootstrap CI 0.968–0.999); colour 0.991. Same 92 patients, 33,676 images, 1,032 overlap exclusions as 13A. **Pre-registered reading: the 13A morphology interpretation is weakened.**
+- **Caution (inference):** "acquisition" features are not purely technical: border strips include red cells and background, and AML patients often have anaemia or other blood-count differences, which change red-cell density and background brightness. High separation is consistent with an acquisition artefact **or** with non-leukaemic blood differences; it does not establish either.
+- **Exploratory follow-up (not pre-registered; specified here before computing):** per-feature patient AUROC for each acquisition feature, and image-size counts per group (`scripts/layer13_negative_control_features.py`). Purpose: identify whether image size/focus (technical) or border colour (technical or biological) drives the separation.
+
+## 2026-11-19 14:00 UTC — Exploratory secondary metrics from saved outputs (specified before computing; approved by Nikhil: "continue with whatever can be done")
+- **A (mock review R1.5):** for every seed-42 ladder run, val and locked test, balanced accuracy over classes with ≥ 30 images in that split, with a 2,000-resample class-stratified image bootstrap CI; per-class recall for EfficientNet-B0. **B (R2.5):** C-NMC 13B held-out fold 2, cell-level weighted F1, per-class F1, cell AUROC.
+- Computed only from arrays saved during the single test access (`outputs_test.npz`) and the val dumps. No model run, no new read of test images, no selection or threshold change; nothing here can change a reported primary result. Script `scripts/secondary_metrics_from_saved_outputs.py`, checked on synthetic arrays first.
+
+## 2026-11-21 — Pre-registered: ViT-S and ViT-S+GLA seeds 43/44 (seed-variance reporting only)
+- **Why:** mock peer review R1.3 (item 11): ViT ladder rungs have one seed each, while the CNN seed spread reaches 0.057; their ranking against the CNNs is uncertain.
+- **Runs:** `mll23_vit_small_s{43,44}`, `mll23_vit_small_gla_s{43,44}`; frozen ladder code `39199d4`, identical recipe (15 epochs max, batch 64, AdamW 3e-4, early stopping on val loss, image 224, same lock and uint8 cache). Only the seed changes. Script `scripts/queue_vit_seeds.sh`; outputs `runs/layer05/`, summary `runs/layer05/seed_table_val.json`.
+- **Fixed in advance:** the primary classifier selection (EfficientNet-B0, DECISIONS 2026-11-15) and the one-time locked test are **not revisited**, whatever these seeds show. No test image is read; no test cache is built. If the 3-seed mean of a ViT variant exceeds EfficientNet-B0 by more than 0.005 on val, this is reported as a limitation ("the selection used single-seed ViT values") and not acted on, since a new selection would need a new, unused test set.
+- **Reported:** val balanced accuracy per seed, mean and SD per configuration, next to the existing CNN seed table.
+
+## 2026-11-20 — MLL-Helmholtz licence status updated (reported by Nikhil in chat)
+- Data owner and their university approved use in the project by email (requested by letter, approval about a month before the experiments). Registry `mll_helmholtz.json` updated. Exact terms are still to be transcribed from the email; until then permitted publication/redistribution terms stay UNKNOWN in the registry. Repository policy unchanged: no images redistributed.
+
+## 2026-11-21 06:50 UTC — Pre-registered: Conference audit E2/E3 on the 13A cohort (requested by Nikhil in chat; CPU only)
+- **Context:** E1 (13A negative control) found acquisition statistics alone separate AML from controls (AUROC 0.990). Conference reframe: `MEM_Conference_Novelty_Audit_20Nov2026.md`.
+- **Data:** same 92 patients and overlap exclusions as 13A/E1. No model, no training, no MLL23 image access.
+- **E2 (masked):** fixed non-learned mask of the central cell (Otsu on HSV saturation; component containing the centre, else largest component in the central 50 % box; holes filled; masks with area < 1 % or > 90 % fail and are excluded and counted). Groups: *interior* (RGB mean/std, 8-bin HSV histograms, grey 5/50/95th percentiles, area fraction inside the mask) and *background* (same statistics outside the mask dilated by 3 px).
+- **E3 (normalisation):** E1 groups (acquisition, colour) and E2 groups recomputed after Reinhard and after Macenko, with the reference already fitted for the MLL23 stain ablation (`runs/layer06_stain/stain_{reinhard,macenko}.json`, 500 MLL23 train images, seed 42). No reference fitted on this cohort.
+- **Analysis:** identical to E1 (`cv_auc`): patient means, standardised logistic regression C = 1, stratified 5-fold patient CV, seeds 0–4, patient bootstrap CI on seed 0.
+- **Reading per (condition, group), mean CV AUROC:** ≥ 0.90 separates; ≤ 0.70 does not separate well; otherwise partial. E2 interpretation: background ≥ 0.90 with interior ≤ 0.70 → signal mainly outside the cell (acquisition **or** non-leukaemic blood such as red cells; not distinguishable here). E3: if normalised acquisition AUROC stays ≥ 0.90 → normalisation does not remove the separability. All results reported whatever they show.
+- Script `scripts/conf_e2e3_audit.py` (checked on synthetic data before the real run: planted background shift → background 1.00, interior 0.40; no shift → raw groups 0.36–0.48), queue `scripts/queue_conf_e2e3.sh`; output `runs/conf_e2e3/conf_e2e3_audit.json`.
+- **Limitations:** heuristic mask not validated by a pathologist; background contains red cells; per-image Reinhard/Macenko act on the whole image, so a background shift can propagate into interior pixels after normalisation; one laboratory, one AML subtype; controls are stem-cell donors.
+
+## 2026-11-21 07:55 UTC — Conference audit E2/E3 result received (pre-registered 06:50 UTC)
+- Colab CPU (2 vCPU), 06:49–07:50 UTC, repo at c1dbfc0 (f12cc91 code). 92 patients, 33,676 images, 1,032 overlap exclusions (identical to E1). Raw acquisition reproduced E1 (0.990 ± 0.003).
+- **E2:** interior 0.969 ± 0.007, background 0.938 ± 0.026. Both ≥ 0.90; the pre-registered "outside-the-cell only" pattern was not observed.
+- **E3:** Reinhard: acquisition 0.995, colour 0.999, interior 0.997, background 1.000. Macenko: 0.985, 0.997, 0.989, 0.984. Normalisation does not remove the separability.
+- Evidence: `docs/evidence/conf_e2e3_results.md`, raw JSON + SHA256 in `docs/evidence/conf_e2e3/`. Reported in full, whatever the result.
+
+## 2026-11-27 — Pre-registered: augmentation-only arm (task 4) and Layer 14 leakage study (task 5) (approved by Nikhil in chat: "run all 1–8, no compromise on quality")
+Written before any of these runs started. Validation data only; no test partition of any dataset is read, and nothing here can change the primary model selection (EfficientNet-B0) or the one-time locked test.
+
+**Task 4 — augmentation-only arm of the preprocessing comparison (ablation ladder item 6).**
+- **Why:** the stain comparison has raw, Reinhard and Macenko arms (3 seeds each) but no colour-augmentation arm, so "normalise vs augment" (Tellez et al. 2019) is untested.
+- **Runs:** `layer06_stain/mll23_efficientnet_b0_s{42,43,44}_aug_hed_light`: raw (un-normalised) MLL23 uint8 cache, same lock, same recipe as the raw ladder runs (15 epochs max, batch 64, AdamW 3e-4, early stopping on val loss, 224 px). Only change: `--stain-aug hed_light` = existing GPU augmentation plus per-image HED jitter (alpha ~ U(0.95, 1.05), beta ~ U(−0.05, 0.05) per channel, skimage Ruifrok–Johnston vectors), train only. The default path is unchanged (unit test: default transform bit-identical with and without the option).
+- **Code:** current branch (adds only the `stain_aug` option; the other differences from frozen `39199d4` are additive: `exclude_labels`, output dumps, cache-race guard). Deviation from "frozen ladder code" recorded here for that reason.
+- **Reading (same rule as the stain ablation, DECISIONS 2026-11-18):** compare with the raw EfficientNet-B0 seeds 42/43/44 by same-seed difference in val balanced accuracy. All three differences inside the raw seed range (0.028) → no detectable effect; all three same sign and larger → effect reported with its size. Limitation stated up front: HED vectors are an H&E/DAB basis, MLL23 is May-Grünwald-Giemsa stained, so this is a generic colour perturbation.
+
+**Task 5 — Layer 14: patient-grouped vs cell-random split on C-NMC (how much patient leakage inflates validation).**
+- **Data:** the Layer 13B lock's fold_0 + fold_1 members (42 patients after 13B exclusions). Official fold_2 (13B test, already evaluated once) is moved to `excluded` and never read.
+- **Locks:** `scripts/build_cnmc_cv_locks.py`, seed 42, 5 folds stratified by label. *Grouped*: folds by patient (asserted disjoint). *Leaky*: folds by cell, exact-duplicate groups kept together, so the only difference is patient overlap between train and val (counted per fold).
+- **Runs:** `layer14_leakage/cnmc_{grouped,leaky}_f{0..4}_s42`, EfficientNet-B0, same recipe as 13B (15 epochs max, batch 64, 224 px, uint8 cache). 10 runs, one seed (the 5 folds give the spread).
+- **Primary readout:** mean ± SD over folds of val balanced accuracy per arm; inflation = leaky − grouped mean. Reading: inflation larger than 2 × the grouped-arm SD → leakage inflation is reported as detected; otherwise "not detected at this size". Patient-level metrics are not computed (leaky folds have no patient-disjoint unit). Expected direction (stated, not assumed): leaky ≥ grouped.
+- **Limitations:** one dataset (pre-segmented C-NMC cells), one backbone, one seed per fold; fold-level BA on ~8 val patients is noisy; this measures estimate inflation, not generalisation to new sites.
+
+**Task 8a:** full test suite on Colab at the pinned commit, output `runs/final_test_suite_<sha>.txt`.
+Queue: `scripts/queue_final_gpu.sh <commit>` (waits for `queue_vit_seeds.sh` to finish; skips finished runs; summary `runs/layer14_leakage/final_gpu_summary_val.json`). All results reported whatever they show.
+
+## 2026-11-29 — Incident: results from the 2026-11-27 session did not reach Drive; resume plan
+- **What happened:** the free T4 runtime disconnected overnight (no activity in the tab). On a fresh runtime, Drive held the run *folders* but no result *files* written after ~16:24 UTC on 27 Nov: lost are ViT-S+GLA s43, ViT-S s44, ViT-S+GLA s44 (val_metrics, checkpoints), `seed_table_val.json`, all task-4 and task-5 runs and the C-NMC CV locks. ViT-S s43 survived.
+- **Cause (inference, not verified):** each epoch rewrote `last_checkpoint.pt` (with optimizer state) on the Drive FUSE mount; uploads fell behind and the runtime died before the queue drained. The live runtime showed the files (local cache), which is why the seed table could be read from a cell.
+- **What is kept:** the ViT val balanced accuracies recorded from the live cell output on 27 Nov (`docs/evidence/vit_seed_results.md`) stay in the record, marked as "recorded from the live log; artefacts lost".
+- **Fix:** `scripts/queue_resume_gpu.sh` writes every run to local disk and, after it finishes, copies only small result files and `best_checkpoint.pt` to Drive with fsync and a size check; unsynced Drive folders are renamed `zz_unsynced_*`. Same pre-registered protocols (DECISIONS 2026-11-21, 2026-11-27); nothing else changes.
+- **ViT reruns:** the three lost ViT runs are re-run last, with the same frozen code and seeds, to restore artefacts. GPU training is not bit-deterministic, so the rerun values may differ slightly; if so, the rerun values (with artefacts) become the reported values and the 27 Nov values are listed beside them. Selection and the locked test are unaffected either way.
+
+## 2026-11-29 13:30 UTC — Incident: three concurrent copies of the resume queue; session ended (GPU quota)
+- `ps` showed three `queue_resume_gpu.sh` processes (started 11:26, 12:11 at 48f0566 and 12:30 UTC at 85f932c), most likely from re-running launch cells. They trained the same run ids at the same time, deleted each other's local run folders and collided on cache files (`FileExistsError ... .partial`).
+- **Trusted:** only `mll23_efficientnet_b0_s42_aug_hed_light` (finished 11:55 UTC, before the second copy started). **Untrusted and discarded:** every task-4/5 run started after 12:11 UTC. No result from those runs is reported.
+- The free GPU quota ran out before the clean-up and relaunch, so the runtime ended with this state. Drive upload of the s42 files is unverified (Drive search showed only its folders).
+- **Fix:** `queue_resume_gpu.sh` now takes an exclusive `flock` on `/content/.queue_resume_gpu.lock`; a second launch on the same runtime exits immediately. Next session: one launch only; the queue skips runs whose `val_metrics.json` is on Drive and renames any other existing Drive folder to `zz_unsynced_*` before re-running.
+
+## 2026-12-02 — Results received: task 4 and Layer 14 (pre-registered 2026-11-27)
+- Colab T4, one queue (`queue_resume_gpu.sh 8ddf2c8`), all runs trained locally and copied to Drive. Aug s42 was re-run in this session (local), so all three aug seeds come from the same queue.
+- **Task 4:** HED-light − raw same-seed: +0.008, −0.015, +0.022, all inside 0.028 → no detectable effect.
+- **Layer 14:** grouped 0.811 ± 0.145, leaky 0.942 ± 0.013; inflation +0.132 < 2 × 0.145 = 0.291 → "not detected at this size" under the pre-registered rule. Exploratory observations reported separately and labelled. Evidence `docs/evidence/final_gpu_results.md`. Reported in full, whatever the result.
+
+## 2026-12-02 11:23 UTC — Final test suite (task 8a)
+- Colab T4 at `8ddf2c8`: **764 passed, 4 skipped, 0 failed** (46 s), including the new HED-augmentation and C-NMC CV-lock tests. Output on Drive `runs/test_suites/final_test_suite_8ddf2c8.txt`. `TASKS_4_5_DONE` 11:23 UTC; the three artefact-only ViT reruns started next.

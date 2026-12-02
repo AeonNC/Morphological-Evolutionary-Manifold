@@ -1,0 +1,250 @@
+{
+ "disclaimer": "Research Use Only.",
+ "protocol": "docs/DECISIONS.md 2026-11-21 Conference audit E2/E3",
+ "created_at": "2026-11-21T07:49:41.385676+00:00",
+ "n_patients": 92,
+ "n_aml": 32,
+ "n_control": 60,
+ "n_images": 33676,
+ "n_overlap_excluded": 1032,
+ "n_undecodable": 0,
+ "per_condition_counts": {
+  "raw": {
+   "norm_fallback": 0,
+   "mask_failed": 62
+  },
+  "reinhard": {
+   "norm_fallback": 0,
+   "mask_failed": 46
+  },
+  "macenko": {
+   "norm_fallback": 3,
+   "mask_failed": 91
+  }
+ },
+ "stain_reference": "runs/layer06_stain/stain_*.json (MLL23 train, n=500, seed 42)",
+ "results": {
+  "raw": {
+   "acquisition": {
+    "per_seed": [
+     0.9875,
+     0.9854166666666666,
+     0.9942708333333333,
+     0.990625,
+     0.9921875
+    ],
+    "mean": 0.99,
+    "sd": 0.0031834805812367,
+    "ci95_patient_bootstrap_seed0": [
+     0.967635612974596,
+     0.9989251718667372
+    ],
+    "n_features": 9,
+    "reading": "separates the groups (>= 0.90)",
+    "images_used": 33676
+   },
+   "colour": {
+    "per_seed": [
+     0.9906250000000001,
+     0.9932291666666666,
+     0.9895833333333333,
+     0.9942708333333333,
+     0.9885416666666667
+    ],
+    "mean": 0.99125,
+    "sd": 0.0021700694433332947,
+    "ci95_patient_bootstrap_seed0": [
+     0.9739542929908379,
+     1.0
+    ],
+    "n_features": 33,
+    "reading": "separates the groups (>= 0.90)",
+    "images_used": 33676
+   },
+   "interior": {
+    "per_seed": [
+     0.9567708333333333,
+     0.9739583333333333,
+     0.9776041666666667,
+     0.96875,
+     0.9661458333333334
+    ],
+    "mean": 0.9686458333333332,
+    "sd": 0.0071519349557382745,
+    "ci95_patient_bootstrap_seed0": [
+     0.9114073426573427,
+     0.9894746043430254
+    ],
+    "n_features": 34,
+    "reading": "separates the groups (>= 0.90)",
+    "images_used": 33614
+   },
+   "background": {
+    "per_seed": [
+     0.9192708333333333,
+     0.9265625000000001,
+     0.9770833333333333,
+     0.9083333333333333,
+     0.9598958333333333
+    ],
+    "mean": 0.9382291666666666,
+    "sd": 0.02595527336164613,
+    "ci95_patient_bootstrap_seed0": [
+     0.8569879101065714,
+     0.9693711007130126
+    ],
+    "n_features": 33,
+    "reading": "separates the groups (>= 0.90)",
+    "images_used": 33614
+   }
+  },
+  "reinhard": {
+   "acquisition": {
+    "per_seed": [
+     0.99375,
+     0.9921875,
+     0.9958333333333333,
+     0.9958333333333332,
+     0.9958333333333333
+    ],
+    "mean": 0.9946874999999998,
+    "sd": 0.0014877975892797473,
+    "ci95_patient_bootstrap_seed0": [
+     0.9808400682471264,
+     1.0
+    ],
+    "n_features": 9,
+    "reading": "separates the groups (>= 0.90)",
+    "images_used": 33676
+   },
+   "colour": {
+    "per_seed": [
+     0.9979166666666667,
+     0.9989583333333334,
+     0.9989583333333334,
+     0.9989583333333334,
+     0.9994791666666666
+    ],
+    "mean": 0.9988541666666666,
+    "sd": 0.0005103103630798133,
+    "ci95_patient_bootstrap_seed0": [
+     0.9909774436090226,
+     1.0
+    ],
+    "n_features": 33,
+    "reading": "separates the groups (>= 0.90)",
+    "images_used": 33676
+   },
+   "interior": {
+    "per_seed": [
+     0.9994791666666666,
+     0.9984375,
+     0.9989583333333333,
+     0.9895833333333333,
+     0.9994791666666666
+    ],
+    "mean": 0.9971874999999999,
+    "sd": 0.0038216534016342002,
+    "ci95_patient_bootstrap_seed0": [
+     0.9967741935483871,
+     1.0
+    ],
+    "n_features": 34,
+    "reading": "separates the groups (>= 0.90)",
+    "images_used": 33630
+   },
+   "background": {
+    "per_seed": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "mean": 1.0,
+    "sd": 0.0,
+    "ci95_patient_bootstrap_seed0": [
+     0.9999999999999999,
+     1.0
+    ],
+    "n_features": 33,
+    "reading": "separates the groups (>= 0.90)",
+    "images_used": 33630
+   }
+  },
+  "macenko": {
+   "acquisition": {
+    "per_seed": [
+     0.9875,
+     0.9807291666666667,
+     0.9869791666666667,
+     0.9822916666666667,
+     0.9890625
+    ],
+    "mean": 0.9853125,
+    "sd": 0.003217384419058444,
+    "ci95_patient_bootstrap_seed0": [
+     0.9675373258404549,
+     1.0
+    ],
+    "n_features": 9,
+    "reading": "separates the groups (>= 0.90)",
+    "images_used": 33676
+   },
+   "colour": {
+    "per_seed": [
+     0.9947916666666667,
+     0.9979166666666666,
+     0.9979166666666667,
+     0.9989583333333333,
+     0.996875
+    ],
+    "mean": 0.9972916666666667,
+    "sd": 0.0014129854131510531,
+    "ci95_patient_bootstrap_seed0": [
+     0.9840632659313725,
+     1.0
+    ],
+    "n_features": 33,
+    "reading": "separates the groups (>= 0.90)",
+    "images_used": 33676
+   },
+   "interior": {
+    "per_seed": [
+     0.9937499999999999,
+     0.9953124999999999,
+     0.99375,
+     0.9848958333333333,
+     0.9776041666666667
+    ],
+    "mean": 0.9890625,
+    "sd": 0.00680679552196019,
+    "ci95_patient_bootstrap_seed0": [
+     0.9796875,
+     1.0
+    ],
+    "n_features": 34,
+    "reading": "separates the groups (>= 0.90)",
+    "images_used": 33585
+   },
+   "background": {
+    "per_seed": [
+     0.9848958333333333,
+     0.9895833333333334,
+     0.9812500000000001,
+     0.9828125,
+     0.9838541666666666
+    ],
+    "mean": 0.9844791666666668,
+    "sd": 0.002822128580030017,
+    "ci95_patient_bootstrap_seed0": [
+     0.9614951272906119,
+     0.9985488479680696
+    ],
+    "n_features": 33,
+    "reading": "separates the groups (>= 0.90)",
+    "images_used": 33585
+   }
+  }
+ }
+}

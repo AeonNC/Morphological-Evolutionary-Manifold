@@ -1,0 +1,31 @@
+# Smear review assistant (Research Use Only). Paths are on Colab with Drive mounted.
+# classifier_run_dir / calibration_json / review_policy_json must all refer to the SAME run.
+# The run is the Layer 11 val-selected model: EfficientNet-B0 s42 (runs/layer11/selection.json,
+# 2026-11-17; pre-registered rule, val only). Re-tuning on val for this run reproduced every
+# threshold below (runs/layer12/review_policy_mll23_efficientnet_b0_s42_val.json). Locked test with
+# this policy fixed beforehand: 22.7 % to review, 0.54 % error among confident, 92.5 % errors caught.
+detector_weights: /content/drive/MyDrive/MEM/runs/layer03/txl_yolo11s_seed42_e100/train/weights/best.pt
+classifier_run_dir: /content/drive/MyDrive/MEM/runs/layer05/mll23_efficientnet_b0_s42
+calibration_json: /content/drive/MyDrive/MEM/runs/layer07/mll23_efficientnet_b0_s42/calibration.json
+review_policy_json: docs/evidence/review_policy_mll23_efficientnet_b0_s42_val.json
+# Classes a reviewer always sees, regardless of model confidence (reviewer's choice, not a model output).
+always_review_labels: [myeloblast, promyelocyte_atypical, hairy_cell, lymphocyte_neoplastic]
+device: null
+# Example-based explanation: nearest training-partition reference cells (same checkpoint, enforced).
+reference_outputs: /content/drive/MyDrive/MEM/runs/layer05/mll23_efficientnet_b0_s42/outputs_train.npz
+# Validation track record of this checkpoint (scripts/build_track_record.py; val only, hash-checked).
+track_record_json: /content/drive/MyDrive/MEM/runs/layer12/track_record_mll23_efficientnet_b0_s42.json
+# Val kNN-5 similarity reference for rare-cell atypicality (scripts/build_track_record.py --rare-cell-out).
+rare_cell_reference_json: /content/drive/MyDrive/MEM/runs/layer12/rare_cell_reference_mll23_efficientnet_b0_s42.json
+lock_path: /content/drive/MyDrive/MEM/runs/layer02/mll23/mll23_membership_lock.json
+data_root: /content/mll23_data
+# Matched to how MLL23 training images frame a WBC (box spans a median 0.598 of the image side
+# -> margin 1/0.598 - 1 = 0.67), from runs/layer12/crop_framing_study_effb0_s42_v2.json. Not yet
+# validated on smear fields (needs smears with WBC-subtype labels). The old 0.15 cost ~0.2 bal-acc.
+crop_margin: 0.67
+min_det_conf: 0.5
+# 0 disables the neighbour check; a value must be chosen on val before use.
+min_neighbour_agreement: 0.0
+# 1st percentile of val nearest-reference cosine similarity (runs/layer12/reference_similarity_effb0_s42.json):
+# the 63/6,251 val cells below it had 39.7 % classifier error vs 5.4 % above. Same checkpoint only.
+min_reference_similarity: 0.912

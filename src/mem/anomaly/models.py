@@ -71,10 +71,13 @@ class SVDDCollapseReport:
 class SVDDTrainer:
     """Trainer for Deep SVDD."""
 
-    def __init__(self, model: DeepSVDD, lr: float = 1e-3, weight_decay: float = 1e-6):
+    def __init__(self, model: DeepSVDD, lr: float = 1e-3, weight_decay: float = 1e-6, center_eps: float = 0.0):
         self.model = model
         self.optimizer = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=weight_decay)
         self.center: Optional[torch.Tensor] = None
+        #: Ruff et al. (2018) push centre coordinates with |c| < eps to +/-eps, so that with
+        #: bias-free layers the trivial all-zero solution cannot sit exactly on the centre. 0 disables.
+        self.center_eps = center_eps
 
     def init_center(self, train_loader) -> None:
         """Initialize the hypersphere center as the mean of the (untrained) encoder's
@@ -86,7 +89,12 @@ class SVDDTrainer:
                 x = batch[0] if isinstance(batch, (list, tuple)) else batch
                 embeddings.append(self.model(x))
         all_embeddings = torch.cat(embeddings, dim=0)
-        self.center = all_embeddings.mean(dim=0)
+        center = all_embeddings.mean(dim=0)
+        if self.center_eps > 0:
+            small = center.abs() < self.center_eps
+            center = torch.where(small & (center < 0), torch.full_like(center, -self.center_eps), center)
+            center = torch.where(small & (center >= 0), torch.full_like(center, self.center_eps), center)
+        self.center = center
 
     def train_step(self, x: torch.Tensor) -> float:
         if self.center is None:
@@ -131,13 +139,18 @@ class AnomalyDetector:
         scores = detector.predict(embeddings)   # raises if not yet fit
     """
 
-    def __init__(self, config_path: str = "configs/base.yaml", input_dim: int = 128, hidden_dim: int = 128):
+    def __init__(self, config_path: str = "configs/base.yaml", input_dim: int = 128, hidden_dim: int = 128,
+                 seed: Optional[int] = None, lr: float = 1e-3, weight_decay: float = 1e-6, center_eps: float = 0.0):
         # NOTE: config_path kept as the first positional argument for
         # backward compatibility with existing callers (scripts/run_research_results.py,
         # scripts/run_smoke_test.py) that construct this with a single positional arg.
         self.config_path = config_path
+        if seed is not None:
+            torch.manual_seed(seed)  # weight init is part of the experiment; seed it explicitly
         self.model = DeepSVDD(input_dim=input_dim, hidden_dim=hidden_dim)
-        self.trainer = SVDDTrainer(self.model)
+        self.trainer = SVDDTrainer(self.model, lr=lr, weight_decay=weight_decay, center_eps=center_eps)
+        self.steps_taken = 0
+        self.epoch_losses: list = []
         self.is_trained = False
         self.collapse_report: Optional[SVDDCollapseReport] = None
 
@@ -148,6 +161,7 @@ class AnomalyDetector:
         train_record_ids: Optional[Sequence[str]] = None,
         epochs: int = 20,
         batch_size: Optional[int] = None,
+        seed: Optional[int] = None,
     ) -> "AnomalyDetector":
         """Train the encoder toward a training-set-derived center.
 
@@ -165,8 +179,16 @@ class AnomalyDetector:
         x = torch.from_numpy(X_train)
 
         self.trainer.init_center(train_loader=[(x,)])
+        gen = torch.Generator().manual_seed(seed) if seed is not None else None
         for _ in range(epochs):
-            self.trainer.train_step(x)
+            if batch_size is None or batch_size >= x.shape[0]:
+                losses = [self.trainer.train_step(x)]  # full batch (original behaviour)
+            else:
+                perm = torch.randperm(x.shape[0], generator=gen)
+                losses = [self.trainer.train_step(x[perm[i:i + batch_size]])
+                          for i in range(0, x.shape[0], batch_size)]
+            self.steps_taken += len(losses)
+            self.epoch_losses.append(float(np.mean(losses)))
 
         self.collapse_report = self.trainer.check_collapse(x)
         self.is_trained = True

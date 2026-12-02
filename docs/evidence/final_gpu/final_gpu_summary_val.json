@@ -1,0 +1,7 @@
+{
+ "note": "Validation only (DECISIONS 2026-11-27, 2026-11-29). No test partition read.",
+ "aug_hed_light": {"42": 0.8642512787564637, "43": 0.8402932438865074, "44": 0.8495829844212142},
+ "cnmc_grouped": {"folds": {"0": 0.8861494134595596, "1": 0.7490802274065125, "2": 0.9174791578352409, "3": 0.9185202766852028, "4": 0.582460799022797}, "mean": 0.8107379748818625, "sd": 0.14543876428809777},
+ "cnmc_leaky": {"folds": {"0": 0.9364940736119776, "1": 0.9643012760659819, "2": 0.9311858076563959, "3": 0.9415661313004219, "4": 0.9388618199013463}, "mean": 0.9424818217072247, "sd": 0.012781671948518905},
+ "provenance": "Copied from runs_local/summary/final_gpu_summary_val.json (Drive runs/layer14_leakage/summary/), queue_resume_gpu.sh at 8ddf2c8, Colab T4, 2026-12-02; cv_locks section omitted here (on Drive). Leaky folds: all 41-42 val patients also in train; grouped folds: 0."
+}

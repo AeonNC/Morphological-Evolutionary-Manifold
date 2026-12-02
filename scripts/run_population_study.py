@@ -23,7 +23,7 @@ from mem.topology.population_study import TDA_KEYS, analyse, fit_projection, run
 from mem.topology.synthetic_bags import make_bags  # noqa: E402
 
 DESIGN = {"ks": [1, 2, 4, 8], "alphas": [0.3, 3.0], "sizes": [100, 300], "replicates": 10, "seed": 42,
-          "min_pool": 100, "pca_components": 20}
+          "min_pool": 300, "pca_components": 20}
 
 
 def sha(p: Path) -> str:

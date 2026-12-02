@@ -1,0 +1,8 @@
+{
+ "vit_small": {"val_balanced_accuracy": {"42": 0.7887417610432467, "43": 0.8317636798419622, "44": 0.8415802915219427}, "n_seeds": 3, "mean": 0.8206952441357172, "sd": 0.0281044529839042},
+ "vit_small_gla": {"val_balanced_accuracy": {"42": 0.8451150931802223, "43": 0.7915733809150496, "44": 0.8208902922655573}, "n_seeds": 3, "mean": 0.8191929221202764, "sd": 0.026811183060976698},
+ "efficientnet_b0": {"val_balanced_accuracy": {"42": 0.8563720979690985, "43": 0.8549340305824765, "44": 0.828094088307922}, "n_seeds": 3, "mean": 0.8464667389531657, "sd": 0.015927420640243252},
+ "resnet50": {"val_balanced_accuracy": {"42": 0.7952437400973251, "43": 0.8520290385980632, "44": 0.8487360615137908}, "n_seeds": 3, "mean": 0.8320029467363931, "sd": 0.03187695686651499},
+ "note": "Seed-variance reporting only (DECISIONS 2026-11-21). Model selection (EfficientNet-B0) and the locked test are not revisited; no test data read.",
+ "provenance": "Copied verbatim (reformatted) from Drive runs/layer05/seed_table_val.json, written by scripts/queue_vit_seeds.sh at commit 606b419 (training code 39199d4), Colab T4, 2026-11-27 15:34-17:41 UTC; pasted by Nikhil from the Colab cell output."
+}

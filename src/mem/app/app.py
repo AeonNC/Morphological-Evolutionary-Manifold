@@ -290,7 +290,9 @@ def page_topology() -> None:
         )
         st.write("### Morphological Diversity Index -- reported as components, not a sole composite score")
         st.json(mdi.components)
-        st.metric("MDI total (prespecified-weight combination of the components above)", f"{mdi.total:.4f}")
+        st.caption("No combined MTDI/MDI score is shown: MEM reports the components only "
+                   "(DECISIONS 2026-11-19). The weights have no validation target and the "
+                   "components are on different scales.")
         st.warning(mdi.disclaimer)
         st.caption(
             "This index has NOT been shown to add information beyond simple "

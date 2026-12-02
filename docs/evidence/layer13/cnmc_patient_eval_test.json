@@ -1,0 +1,204 @@
+{
+ "split": "test",
+ "run_id": "cnmc_efficientnet_b0_s42",
+ "temperature": 0.8013154566895925,
+ "n_patients": 31,
+ "n_all_patients": 17,
+ "n_cells": 3459,
+ "patient_auc": 0.9537815126050421,
+ "patient_auc_ci95": [
+  0.865546218487395,
+  1.0
+ ],
+ "cell_balanced_accuracy": 0.7510945731280751,
+ "cell_auc": 0.8493808240991609,
+ "per_patient": [
+  {
+   "patient": "cnmc:13",
+   "is_all": 1,
+   "mean_p_all": 0.9283,
+   "n_cells": 89
+  },
+  {
+   "patient": "cnmc:18",
+   "is_all": 1,
+   "mean_p_all": 0.8435,
+   "n_cells": 74
+  },
+  {
+   "patient": "cnmc:21",
+   "is_all": 1,
+   "mean_p_all": 0.8622,
+   "n_cells": 9
+  },
+  {
+   "patient": "cnmc:24",
+   "is_all": 1,
+   "mean_p_all": 0.9346,
+   "n_cells": 161
+  },
+  {
+   "patient": "cnmc:25",
+   "is_all": 1,
+   "mean_p_all": 0.8608,
+   "n_cells": 178
+  },
+  {
+   "patient": "cnmc:27",
+   "is_all": 1,
+   "mean_p_all": 0.9028,
+   "n_cells": 178
+  },
+  {
+   "patient": "cnmc:31",
+   "is_all": 1,
+   "mean_p_all": 0.8647,
+   "n_cells": 111
+  },
+  {
+   "patient": "cnmc:36",
+   "is_all": 1,
+   "mean_p_all": 0.9417,
+   "n_cells": 35
+  },
+  {
+   "patient": "cnmc:37",
+   "is_all": 1,
+   "mean_p_all": 0.9529,
+   "n_cells": 197
+  },
+  {
+   "patient": "cnmc:47",
+   "is_all": 1,
+   "mean_p_all": 0.9758,
+   "n_cells": 278
+  },
+  {
+   "patient": "cnmc:49",
+   "is_all": 1,
+   "mean_p_all": 0.9887,
+   "n_cells": 197
+  },
+  {
+   "patient": "cnmc:67",
+   "is_all": 1,
+   "mean_p_all": 0.8232,
+   "n_cells": 267
+  },
+  {
+   "patient": "cnmc:68",
+   "is_all": 1,
+   "mean_p_all": 0.8424,
+   "n_cells": 250
+  },
+  {
+   "patient": "cnmc:72",
+   "is_all": 1,
+   "mean_p_all": 0.8753,
+   "n_cells": 14
+  },
+  {
+   "patient": "cnmc:74",
+   "is_all": 1,
+   "mean_p_all": 0.9496,
+   "n_cells": 31
+  },
+  {
+   "patient": "cnmc:75",
+   "is_all": 1,
+   "mean_p_all": 0.9446,
+   "n_cells": 89
+  },
+  {
+   "patient": "cnmc:78",
+   "is_all": 1,
+   "mean_p_all": 0.9713,
+   "n_cells": 207
+  },
+  {
+   "patient": "cnmc:H1",
+   "is_all": 0,
+   "mean_p_all": 0.7055,
+   "n_cells": 32
+  },
+  {
+   "patient": "cnmc:H13",
+   "is_all": 0,
+   "mean_p_all": 0.34,
+   "n_cells": 137
+  },
+  {
+   "patient": "cnmc:H18",
+   "is_all": 0,
+   "mean_p_all": 0.8461,
+   "n_cells": 30
+  },
+  {
+   "patient": "cnmc:H2",
+   "is_all": 0,
+   "mean_p_all": 0.2893,
+   "n_cells": 111
+  },
+  {
+   "patient": "cnmc:H20",
+   "is_all": 0,
+   "mean_p_all": 0.6029,
+   "n_cells": 100
+  },
+  {
+   "patient": "cnmc:H23",
+   "is_all": 0,
+   "mean_p_all": 0.2259,
+   "n_cells": 327
+  },
+  {
+   "patient": "cnmc:H4",
+   "is_all": 0,
+   "mean_p_all": 0.669,
+   "n_cells": 9
+  },
+  {
+   "patient": "cnmc:H40",
+   "is_all": 0,
+   "mean_p_all": 0.9093,
+   "n_cells": 140
+  },
+  {
+   "patient": "cnmc:H46",
+   "is_all": 0,
+   "mean_p_all": 0.7053,
+   "n_cells": 29
+  },
+  {
+   "patient": "cnmc:H48",
+   "is_all": 0,
+   "mean_p_all": 0.7781,
+   "n_cells": 50
+  },
+  {
+   "patient": "cnmc:H5",
+   "is_all": 0,
+   "mean_p_all": 0.1825,
+   "n_cells": 28
+  },
+  {
+   "patient": "cnmc:H8",
+   "is_all": 0,
+   "mean_p_all": 0.3858,
+   "n_cells": 20
+  },
+  {
+   "patient": "cnmc:H9",
+   "is_all": 0,
+   "mean_p_all": 0.7614,
+   "n_cells": 46
+  },
+  {
+   "patient": "cnmc:h3",
+   "is_all": 0,
+   "mean_p_all": 0.4781,
+   "n_cells": 35
+  }
+ ],
+ "note": "Research Use Only. Patient-disjoint split of C-NMC 2019 (single source); not external validation."
+}

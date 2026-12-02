@@ -1,0 +1,66 @@
+{
+ "split": "val",
+ "run_id": "cnmc_efficientnet_b0_s42",
+ "temperature": 0.8013154566895925,
+ "n_patients": 8,
+ "n_all_patients": 6,
+ "n_cells": 797,
+ "patient_auc": 1.0,
+ "patient_auc_ci95": [
+  1.0,
+  1.0
+ ],
+ "cell_balanced_accuracy": 0.7546219847822568,
+ "cell_auc": 0.8364254492472074,
+ "per_patient": [
+  {
+   "patient": "cnmc:19",
+   "is_all": 1,
+   "mean_p_all": 0.9931,
+   "n_cells": 9
+  },
+  {
+   "patient": "cnmc:23",
+   "is_all": 1,
+   "mean_p_all": 0.8624,
+   "n_cells": 97
+  },
+  {
+   "patient": "cnmc:30",
+   "is_all": 1,
+   "mean_p_all": 0.8607,
+   "n_cells": 201
+  },
+  {
+   "patient": "cnmc:38",
+   "is_all": 1,
+   "mean_p_all": 0.9519,
+   "n_cells": 145
+  },
+  {
+   "patient": "cnmc:44",
+   "is_all": 1,
+   "mean_p_all": 0.907,
+   "n_cells": 146
+  },
+  {
+   "patient": "cnmc:5",
+   "is_all": 1,
+   "mean_p_all": 0.924,
+   "n_cells": 112
+  },
+  {
+   "patient": "cnmc:H16",
+   "is_all": 0,
+   "mean_p_all": 0.5275,
+   "n_cells": 69
+  },
+  {
+   "patient": "cnmc:H7",
+   "is_all": 0,
+   "mean_p_all": 0.3213,
+   "n_cells": 18
+  }
+ ],
+ "note": "Research Use Only. Patient-disjoint split of C-NMC 2019 (single source); not external validation."
+}

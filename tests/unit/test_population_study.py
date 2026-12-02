@@ -18,7 +18,7 @@ def test_study_runs_and_baseline_tracks_entropy_with_perfect_classifier():
     proj, evr = fit_projection(emb, n_components=4)
     assert 0 < evr <= 1
     z = proj(emb)
-    bags = make_bags(y, list("abcde"), ks=[1, 2, 4], alphas=[0.5, 5.0], sizes=[40, 80], replicates=4, seed=0)
+    bags = make_bags(y, list("abcde"), ks=[1, 2, 4], alphas=[0.5, 5.0], sizes=[40, 80], replicates=4, seed=0, min_pool=80)
     rows = run_bags(bags, z, y, pred=y, tda=None, seed=0)
     assert all(r["is_synthetic"] for r in rows)
     res = analyse(rows, ["pred_entropy", "dispersion"], n_boot=50)

@@ -37,11 +37,16 @@ def main(argv=None) -> int:
     ap.add_argument("--image-size", type=int, default=224)
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--cache-dir", default=None)
+    ap.add_argument("--exclude-label", action="append", default=[],
+                    help="withhold this class from training and selection (repeatable)")
+    ap.add_argument("--stain-aug", default="none", choices=["none", "hed_light"],
+                    help="extra colour augmentation (cache path only); default none")
     a = ap.parse_args(argv)
     cfg = CellRunConfig(run_id=a.run_id, lock_path=a.lock, data_root=a.data_root, runs_root=a.runs_root,
                         backbone=a.backbone, pretrained=not a.no_pretrained, use_gla=a.gla, supcon=a.supcon,
                         epochs=a.epochs, batch_size=a.batch_size, lr=a.lr, seed=a.seed,
-                        image_size=a.image_size, workers=a.workers, cache_dir=a.cache_dir)
+                        image_size=a.image_size, workers=a.workers, cache_dir=a.cache_dir,
+                        exclude_labels=a.exclude_label, stain_aug=a.stain_aug)
     run_dir = run_cell_classifier(cfg, repo_root=REPO)
     print(json.dumps(json.loads((run_dir / "run_manifest.json").read_text())["val_summary"], indent=1))
     return 0

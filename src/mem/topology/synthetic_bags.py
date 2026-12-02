@@ -47,6 +47,9 @@ def shannon_entropy(counts: Sequence[float]) -> float:
 def make_bags(labels: np.ndarray, class_names: Sequence[str], *, ks: Sequence[int], alphas: Sequence[float],
               sizes: Sequence[int], replicates: int, seed: int, min_pool: int = 100) -> List[SyntheticBag]:
     """Generate the full factorial of synthetic bags from one pool of labelled cells."""
+    if min_pool < max(sizes):
+        raise ValueError(f"min_pool={min_pool} < largest bag size {max(sizes)}: an eligible class could not "
+                         "fill a single-type bag without reuse")
     rng = np.random.default_rng(seed)
     labels = np.asarray(labels)
     pools = {c: np.flatnonzero(labels == c) for c in range(len(class_names))}

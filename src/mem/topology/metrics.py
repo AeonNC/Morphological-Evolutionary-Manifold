@@ -122,6 +122,12 @@ def compute_morphological_diversity_index(
 ) -> DiversityIndexResult:
     """Compute the Morphological Diversity Index (MDI) from component metrics.
 
+    Not a reported MEM result (DECISIONS 2026-11-19): MEM reports the MTDI
+    components only. The default weights are prespecified placeholders with
+    no validation target, and the components are on different scales, so
+    ``total`` exists for the synthetic tests only and must not be displayed
+    or reported as a diversity score.
+
     ``weights`` must be prespecified (the default) or supplied by the caller
     from a development-set fit -- never fit on the evaluation set being
     scored. This function performs no fitting itself; it only combines

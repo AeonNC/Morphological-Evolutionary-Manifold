@@ -458,3 +458,28 @@ def test_evaluate_mixtures_computes_real_bag_and_cell_metrics():
         assert metrics["n_bags"] == 3
         assert 0.0 <= metrics["auroc"] <= 1.0 or np.isnan(metrics["auroc"])
         assert metrics["auroc"] > 0.9  # scores are cleanly separated by construction
+
+
+def test_deep_svdd_fit_honours_batch_size_and_records_epoch_losses(separated_data):
+    """batch_size was previously accepted but ignored (always one full-batch step per epoch)."""
+    X_train, _, _ = separated_data
+    det = AnomalyDetector(input_dim=X_train.shape[1], hidden_dim=16)
+    det.fit(X_train, epochs=3, batch_size=16, seed=0)
+    n_batches = int(np.ceil(X_train.shape[0] / 16))
+    assert det.steps_taken == 3 * n_batches
+    assert len(det.epoch_losses) == 3
+
+
+def test_deep_svdd_seeded_fit_is_reproducible(separated_data):
+    X_train, X_test, _ = separated_data
+    a = AnomalyDetector(input_dim=X_train.shape[1], hidden_dim=16, seed=3).fit(X_train, epochs=2, batch_size=32, seed=3)
+    b = AnomalyDetector(input_dim=X_train.shape[1], hidden_dim=16, seed=3).fit(X_train, epochs=2, batch_size=32, seed=3)
+    assert np.allclose(a.predict(X_test), b.predict(X_test))
+
+
+def test_center_eps_pushes_near_zero_coordinates_away_from_zero():
+    import torch
+    from mem.anomaly.models import DeepSVDD, SVDDTrainer
+    t = SVDDTrainer(DeepSVDD(input_dim=4, hidden_dim=4), center_eps=0.1)
+    t.init_center(train_loader=[(torch.zeros(5, 4),)])
+    assert torch.all(t.center.abs() >= 0.1)

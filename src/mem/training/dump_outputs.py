@@ -100,7 +100,8 @@ def dump_run_outputs(run_dir: Path, split: str, *, repo_root: Path, batch_size: 
 
     check: Dict[str, Any] = {}
     if split == "val":
-        rep = classification_report(Y.tolist(), L.argmax(1).tolist(), names)
+        keep = ~np.isin(Y, [mapping[n] for n in cfg.get("exclude_labels", [])])
+        rep = classification_report(Y[keep].tolist(), L[keep].argmax(1).tolist(), names)
         reported = json.loads((run_dir / "val_metrics.json").read_text())
         # AMP nondeterminism can flip a handful of near-tie argmaxes; allow at most 0.1% of n.
         diff = abs(rep["accuracy"] - reported["accuracy"]) * rep["n"]
@@ -115,6 +116,6 @@ def dump_run_outputs(run_dir: Path, split: str, *, repo_root: Path, batch_size: 
             "embedding_dim": int(E.shape[1]), "checkpoint_sha256": sha256_file(best),
             "membership_hash": lock.membership_hash, "npz_sha256": sha256_file(out),
             "dump_git": _git_commit(repo_root), "created_at": datetime.now(timezone.utc).isoformat(),
-            "reproduction_check": check, "note": "Research Use Only. Embeddings are model features, not biology."}
+            "reproduction_check": check, "exclude_labels": cfg.get("exclude_labels", []), "note": "Research Use Only. Embeddings are model features, not biology."}
     (run_dir / f"outputs_{split}.json").write_text(json.dumps(meta, indent=1))
     return out
