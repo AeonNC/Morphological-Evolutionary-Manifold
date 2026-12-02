@@ -424,3 +424,6 @@ Queue: `scripts/queue_final_gpu.sh <commit>` (waits for `queue_vit_seeds.sh` to 
 - Colab T4, one queue (`queue_resume_gpu.sh 8ddf2c8`), all runs trained locally and copied to Drive. Aug s42 was re-run in this session (local), so all three aug seeds come from the same queue.
 - **Task 4:** HED-light − raw same-seed: +0.008, −0.015, +0.022, all inside 0.028 → no detectable effect.
 - **Layer 14:** grouped 0.811 ± 0.145, leaky 0.942 ± 0.013; inflation +0.132 < 2 × 0.145 = 0.291 → "not detected at this size" under the pre-registered rule. Exploratory observations reported separately and labelled. Evidence `docs/evidence/final_gpu_results.md`. Reported in full, whatever the result.
+
+## 2026-12-02 11:23 UTC — Final test suite (task 8a)
+- Colab T4 at `8ddf2c8`: **764 passed, 4 skipped, 0 failed** (46 s), including the new HED-augmentation and C-NMC CV-lock tests. Output on Drive `runs/test_suites/final_test_suite_8ddf2c8.txt`. `TASKS_4_5_DONE` 11:23 UTC; the three artefact-only ViT reruns started next.
