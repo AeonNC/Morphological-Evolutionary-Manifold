@@ -1,0 +1,2 @@
+component,metric,with_n,without_n,with_mean,without_mean,t_stat,p_value,improvement
+qc_strictness,pass_rate,8,8,1.0,1.0,,,0.0

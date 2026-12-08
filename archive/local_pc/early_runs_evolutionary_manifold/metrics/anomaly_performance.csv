@@ -1,0 +1,2 @@
+n_samples,n_positive,prevalence_baseline,auprc,auroc,sensitivity_at_fpr_0.1,precision,recall,f1_score,fp_per_1000_cells
+50,8,0.16,1.0,1.0,1.0,0.4444444444444444,1.0,0.6153846153846153,238.09523809523807

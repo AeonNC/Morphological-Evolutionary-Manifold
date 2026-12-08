@@ -1,0 +1,14 @@
+2026-11-04 12:26:23,612 - INFO - Initializing Master Results Runner with config: configs/base.yaml
+2026-11-04 12:26:23,612 - INFO - STARTING FULL RESEARCH PIPELINE EXECUTION
+2026-11-04 12:26:23,612 - INFO - --- Stage 1: Preprocessing & QC ---
+2026-11-04 12:26:23,628 - INFO - Preprocessing and QC complete.
+2026-11-04 12:26:23,628 - INFO - --- Stage 2: Embedding Generation & Calibration ---
+2026-11-04 12:26:23,638 - INFO - Embeddings generated and calibrated.
+2026-11-04 12:26:23,639 - INFO - --- Stage 3: Topological Data Analysis (The Manifold) ---
+2026-11-04 12:26:23,643 - ERROR - Topology analysis failed: operands could not be broadcast together with shapes (200,) (100,) 
+2026-11-04 12:26:26,028 - INFO - Topological analysis complete. Manifold figure saved.
+2026-11-04 12:26:26,036 - INFO - --- Stage 4: Anomaly Detection & MRD Proxy ---
+2026-11-04 12:26:28,281 - INFO - Anomaly detection evaluation complete.
+2026-11-04 12:26:28,281 - INFO - --- Stage 5: Ablation Studies ---
+2026-11-04 12:26:28,289 - INFO - Ablation studies complete.
+2026-11-04 12:26:28,289 - INFO - FULL PIPELINE EXECUTION COMPLETE. Results stored in outputs/research_results/

@@ -1,0 +1,19 @@
+2026-11-04 10:24:34,298 - INFO - Initializing Master Results Runner with config: configs/base.yaml
+2026-11-04 10:24:34,299 - INFO - STARTING FULL RESEARCH PIPELINE EXECUTION
+2026-11-04 10:24:34,299 - INFO - --- Stage 1: Preprocessing & QC ---
+2026-11-04 10:24:34,308 - INFO - Preprocessing and QC complete.
+2026-11-04 10:24:34,309 - INFO - --- Stage 2: Embedding Generation & Calibration ---
+2026-11-04 10:24:34,313 - INFO - Embeddings generated and calibrated.
+2026-11-04 10:24:34,315 - INFO - --- Stage 3: Topological Data Analysis (The Manifold) ---
+2026-11-04 10:24:34,320 - ERROR - Topology analysis failed: operands could not be broadcast together with shapes (200,) (100,) 
+2026-11-04 10:24:43,147 - ERROR - Topology analysis failed: 
+Image export requires the Kaleido package, v1.0.0 or greater,
+which can be installed using pip:
+
+    $ pip install --upgrade "kaleido>=1"
+
+2026-11-04 10:24:43,158 - INFO - --- Stage 4: Anomaly Detection & MRD Proxy ---
+2026-11-04 10:24:45,813 - INFO - Anomaly detection evaluation complete.
+2026-11-04 10:24:45,815 - INFO - --- Stage 5: Ablation Studies ---
+2026-11-04 10:24:45,821 - INFO - Ablation studies complete.
+2026-11-04 10:24:45,822 - INFO - FULL PIPELINE EXECUTION COMPLETE. Results stored in outputs/research_results/

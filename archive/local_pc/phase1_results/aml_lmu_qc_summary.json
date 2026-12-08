@@ -1,0 +1,15 @@
+{
+  "dataset_name": "aml_lmu",
+  "n_total": 18365,
+  "n_passed": 18225,
+  "n_failed": 140,
+  "n_load_failed": 0,
+  "n_qc_failed_not_load_error": 140,
+  "pass_rate": 0.9923768037026953,
+  "flag_counts": {
+    "LOW_BLUR": 18256,
+    "VERY_BRIGHT": 140,
+    "LOW_CONTRAST": 1
+  },
+  "wall_clock_seconds": 690.8251569271088
+}

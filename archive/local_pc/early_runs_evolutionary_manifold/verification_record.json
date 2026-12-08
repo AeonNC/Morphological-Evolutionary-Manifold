@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "run_id": "SYNTHETIC_SMOKE_001",
+  "verified_at": "2026-11-11T05:28:40.308003+00:00",
+  "inventory_relative_path": "artifact_inventory.json",
+  "inventory_hash": "e2657182437ae155dafaa733489616558de2298233aa5b36c72185a5328325ee",
+  "gate_status": "BLOCKED",
+  "errors": [
+    "[config_hash] Resolved config not found",
+    "[dataset_fingerprint] Dataset fingerprint not found",
+    "[split_lock] Split lock not found",
+    "[embeddings] Embedding npz not found",
+    "[metrics] Metrics file missing: train_metrics.json",
+    "[figures_tables] Figure manifest not found",
+    "[claim_lint] Claim lint report not found",
+    "[disclaimer] Report not found",
+    "[clinical_claim] Report not found for clinical-claim scan"
+  ],
+  "warnings": [],
+  "record_hash": "eba4a2c5dfd4b54ca5342fc7a8fcd2c5f164fa18087f50b0872357364de8ffd4"
+}

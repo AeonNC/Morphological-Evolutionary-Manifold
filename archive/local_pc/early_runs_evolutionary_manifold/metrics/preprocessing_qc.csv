@@ -1,0 +1,17 @@
+image,blur,brightness,passed,flags
+outputs\research_results\synthetic_images\synthetic_0.png,49680.174690799955,126.9915908203125,True,[]
+outputs\research_results\synthetic_images\synthetic_1.png,46222.736260578946,126.52434689670139,True,[]
+outputs\research_results\synthetic_images\synthetic_2.png,49414.36963708901,127.65899565972222,True,[]
+outputs\research_results\synthetic_images\synthetic_3.png,48073.76893360232,127.07342220052084,True,[]
+outputs\research_results\synthetic_images\synthetic_4.png,47018.721930032894,126.79002235243054,True,[]
+outputs\research_results\synthetic_images\synthetic_5.png,48604.803116586474,127.30611447482637,True,[]
+outputs\research_results\synthetic_images\synthetic_6.png,49916.5920347873,127.07173491753471,True,[]
+outputs\research_results\synthetic_images\synthetic_7.png,49164.84661270659,126.75182747395833,True,[]
+outputs\research_results\synthetic_images\synthetic_blurred_0.png,2.027016239401735,127.0956159939236,True,"['LOW_BLUR', 'LOW_CONTRAST']"
+outputs\research_results\synthetic_images\synthetic_blurred_1.png,1.950185410770369,126.60340842013888,True,"['LOW_BLUR', 'LOW_CONTRAST']"
+outputs\research_results\synthetic_images\synthetic_blurred_2.png,2.053701035770369,127.68815538194445,True,"['LOW_BLUR', 'LOW_CONTRAST']"
+outputs\research_results\synthetic_images\synthetic_blurred_3.png,1.9010393590102959,127.12340277777778,True,"['LOW_BLUR', 'LOW_CONTRAST']"
+outputs\research_results\synthetic_images\synthetic_blurred_4.png,2.1202199959460604,126.93196885850693,True,"['LOW_BLUR', 'LOW_CONTRAST']"
+outputs\research_results\synthetic_images\synthetic_blurred_5.png,1.9756774431393467,127.54937879774307,True,"['LOW_BLUR', 'LOW_CONTRAST']"
+outputs\research_results\synthetic_images\synthetic_blurred_6.png,2.082766956753201,126.8119301215278,True,"['LOW_BLUR', 'LOW_CONTRAST']"
+outputs\research_results\synthetic_images\synthetic_blurred_7.png,1.9643006383636852,126.81416395399305,True,"['LOW_BLUR', 'LOW_CONTRAST']"
