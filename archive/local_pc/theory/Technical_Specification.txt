@@ -1,0 +1,63 @@
+# Technical Specification: Morphological Evolutionary Manifold (MEM)
+**Version:** 1.1
+**Objective:** A unified computational framework for leukemia origin prediction, clonal diversity mapping, and MRD detection.
+
+## 1. System Architecture Overview
+The MEM system is designed as a **Hierarchical Feature-Extraction Pipeline**. It transforms raw microscopic images into a biologically grounded latent space, which is then analyzed via topological and probabilistic methods.
+
+### 1.1 High-Level Data Flow
+`Raw Image` -> `Preprocessing` -> `Cell Localization` -> `Feature Extraction (ViT)` -> `Tri-Branch Analysis` -> `Clinical Insight`
+
+---
+
+## 2. Module Specifications
+
+### Module A: The Pure-Signal Pipeline (Preprocessing)
+**Purpose:** To eliminate domain shift and ensure stain-invariance.
+*   **A.1 Stain Normalization**: Implementation of the **Macenko Method**.
+*   **A.2 Localization**: **YOLOv11-Custom**.
+    *   *Modification*: Extract 256 x 256 patches to feed into the ViT.
+
+### Module B: The MEM Backbone (Feature Extraction)
+**Purpose:** To convert pixels into a high-dimensional "Biological Vector."
+*   **B.1 Base Architecture**: **ViT-Base-Patch16-224**.
+*   **B.2 Attention Enhancement**: Implementation of **Global-Local Attention (GLA)**.
+*   **B.3 Training Objective**: **Supervised Contrastive Loss (SupCon)**.
+
+### Module C: The Tri-Branch Analysis (Inference)
+
+#### Branch 1: The Bridge (Probabilistic Stratification)
+*   **Mechanism**: **Bayesian Neural Network (BNN) Head**.
+*   **Integration**: Maps visual output to a **Biological Knowledge Graph** derived from TCGA and GEO genomic data.
+
+#### Branch 2: The Tracker (Topological Manifold)
+*   **Mechanism**: **Persistent Homology (TDA)**.
+*   **Output**: A "Clonal Entropy Score" quantifying the diversity of the malignancy.
+
+#### Branch 3: The Needle (Anomaly-Based MRD)
+*   **Mechanism**: **Deep Support Vector Data Description (Deep SVDD)**.
+*   **Strategy**: Uses adversarial outlier synthesis to train the model on extreme edge-cases.
+
+---
+
+## 3. Data Strategy (Expanded)
+To avoid overfitting and ensure clinical utility, we use a **Multi-Stage Data Approach**:
+*   **Stage 1 (Training)**: Primary benchmarks using `TXL-PBC` and `WBCAtt`.
+*   **Stage 2 (Generalization)**: Validation using other open-source leukemia datasets (e.g., ALL-IDB) to prove domain invariance.
+*   **Stage 3 (Knowledge Grounding)**: Integration of genomic profiles from **TCGA (The Cancer Genome Atlas)** and **GEO (Gene Expression Omnibus)** to link morphology to genetic mutations.
+*   **Stage 4 (Sensitivity Testing)**: Generation of **Synthetic Edge-Case Cells** via Diffusion Models to stress-test MRD detection.
+
+---
+
+## 4. Computational Requirements & Constraints
+*   **Framework**: PyTorch >= 2.0.
+*   **Hardware**: NVIDIA GPU (CUDA) >= 12 GB VRAM.
+*   **Optimization**: AdamW Optimizer with Cosine Annealing Learning Rate.
+
+---
+
+## 5. Validation Metrics
+1.  **Topological Fidelity**: Correlation between predicted Betti numbers and clonal diversity.
+2.  **AUPRC**: Primary metric for MRD detection.
+3.  **Calibration Error (ECE)**: Measuring the reliability of mutation probabilities.
+4.  **Domain Robustness**: Performance across multiple independent datasets.

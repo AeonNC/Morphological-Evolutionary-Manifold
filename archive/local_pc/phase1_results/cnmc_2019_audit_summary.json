@@ -1,0 +1,17 @@
+{
+  "generated_at": "2026-11-11T15:16:28.717874+00:00",
+  "record_count": 10661,
+  "manifest_errors": [],
+  "split_overlaps": {},
+  "duplicate_summary": {
+    "exact_duplicate_clusters": 104,
+    "exact_duplicate_images": 208,
+    "pixel_duplicate_clusters": 104,
+    "pixel_duplicate_images": 208,
+    "near_duplicate_clusters": 0,
+    "near_duplicate_images": 0
+  },
+  "label_promotion_flags": [],
+  "reduced_assurance_flags": [],
+  "real_data_status": "REAL_DATA_PRESENT_UNVALIDATED"
+}

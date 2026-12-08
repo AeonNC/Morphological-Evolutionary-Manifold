@@ -1,0 +1,7 @@
+presentation - review notes
+
+1. make plan-b for the validation data
+2. get ready for the complete pitching and deep down of the project
+3. start building the project
+4. explore dataset and create a batch to start with
+5. eda of dataset.

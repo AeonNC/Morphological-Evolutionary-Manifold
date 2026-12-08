@@ -1,0 +1,13 @@
+{
+ "archive": "TXL-PBC_Dataset.zip",
+ "archive_sha256": "6e820215d9dceb194bdc61d696a9d9319ca8e86a6767945283f54fdf1a4c5c5d",
+ "prefix": "TXL-PBC_Dataset/TXL-PBC/images/",
+ "n_images": 1260,
+ "n_errors": 0,
+ "script_sha256": "77a5005ddaac061cf1cd61403dc7d0522e76ccdc107ac4b81194ecc134bc13ce",
+ "numpy": "2.2.6",
+ "pillow": "12.3.0",
+ "python": "3.10.12",
+ "seconds": 4.1,
+ "out_sha256": "f498eb7278abe368afd88d1935bcd0cbed61cd19d6ad6766eff518ee5d3ae2a2"
+}

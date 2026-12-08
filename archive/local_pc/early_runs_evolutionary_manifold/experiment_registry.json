@@ -1,0 +1,145 @@
+{
+  "cnn_vs_vit": {
+    "experiment_id": "cnn_vs_vit",
+    "question": "Does a ViT-Small backbone change downstream embedding quality vs a CNN (ResNet-50/EfficientNet) backbone?",
+    "primary_endpoint": "Representation-learning task metric (Stage 5 trainer) on a held-out validation split.",
+    "datasets_labels": "Synthetic fixtures only (Stage 5); real dataset role: TXL-PBC/AML-Cytomorphology per Stage 2 adapters, not yet acquired.",
+    "split_lock_ref": "mem.governance.split_lock.SplitLock (patient/slide-aware, Stage 2)",
+    "model_config": "mem.representation.backbones.{ResNet50Backbone,EfficientNetBackbone,ViTSmallBackbone}",
+    "seed_plan": "Fixed seed per repeated run; repeat count TBD when real data is available (contract: 'where feasible').",
+    "comparator": "Same trainer/optimizer/schedule, backbone swapped only.",
+    "compute_budget": "CPU smoke/pilot only in this environment; no GPU budget allocated yet.",
+    "stopping_rule": "Fixed epoch budget for smoke runs; no early-stopping-on-test.",
+    "threshold_policy": "Not applicable to this comparison (no classification threshold).",
+    "required_artifacts": [
+      "run_manifest.json",
+      "trainer_metrics.json"
+    ],
+    "evaluation_status": "NOT_STARTED",
+    "run_log": [],
+    "unit_of_independence": "unspecified"
+  },
+  "vit_vs_vit_gla": {
+    "experiment_id": "vit_vs_vit_gla",
+    "question": "Does enabling GLA (global+local attention pooling) change representation quality over plain ViT-Small pooling?",
+    "primary_endpoint": "Representation-learning task metric with use_gla=False vs use_gla=True, same backbone/seed.",
+    "datasets_labels": "Synthetic fixtures only (Stage 5).",
+    "split_lock_ref": "mem.governance.split_lock.SplitLock",
+    "model_config": "mem.representation.backbones.ViTSmallBackbone(use_gla={True,False})",
+    "seed_plan": "Fixed seed; same initialization for both arms where architecture permits.",
+    "comparator": "Identical trainer config; only GLA on/off differs.",
+    "compute_budget": "CPU smoke only.",
+    "stopping_rule": "Fixed epoch budget.",
+    "threshold_policy": "Not applicable.",
+    "required_artifacts": [
+      "run_manifest.json",
+      "trainer_metrics.json"
+    ],
+    "evaluation_status": "NOT_STARTED",
+    "run_log": [],
+    "unit_of_independence": "unspecified"
+  },
+  "ce_vs_ce_supcon": {
+    "experiment_id": "ce_vs_ce_supcon",
+    "question": "Does adding SupCon loss to cross-entropy change embedding separability over CE alone?",
+    "primary_endpoint": "SupCon loss value (Stage 5, verified non-negative by construction) plus downstream clustering/kNN quality on synthetic fixtures.",
+    "datasets_labels": "Synthetic fixtures only (Stage 5).",
+    "split_lock_ref": "mem.governance.split_lock.SplitLock",
+    "model_config": "mem.representation.losses.supcon_loss toggled on/off in the trainer loss term.",
+    "seed_plan": "Fixed seed per arm.",
+    "comparator": "Identical backbone/trainer; loss term differs.",
+    "compute_budget": "CPU smoke only.",
+    "stopping_rule": "Fixed epoch budget.",
+    "threshold_policy": "Not applicable.",
+    "required_artifacts": [
+      "run_manifest.json",
+      "trainer_metrics.json"
+    ],
+    "evaluation_status": "NOT_STARTED",
+    "run_log": [],
+    "unit_of_independence": "unspecified"
+  },
+  "raw_vs_norm_vs_aug": {
+    "experiment_id": "raw_vs_norm_vs_aug",
+    "question": "How do raw, stain-normalized (Macenko/Reinhard), and augmentation-only preprocessing branches compare for downstream QC pass rate and embedding stability?",
+    "primary_endpoint": "QCResult pass rate (Stage 3 perform_qc) and StainNormalizationResult success rate, per branch.",
+    "datasets_labels": "Synthetic fixtures only (Stage 3/9 \u2014 small PIL-generated images).",
+    "split_lock_ref": "Not applicable at preprocessing stage (no train/test split needed for QC-rate comparison).",
+    "model_config": "mem.preprocessing.stain.get_stain_normalizer({'raw','macenko','reinhard','augmentation_only'})",
+    "seed_plan": "Fixed seed for augmentation branch (mem.preprocessing.augmentation.Augmenter).",
+    "comparator": "Same input images, branch swapped only.",
+    "compute_budget": "CPU, negligible (no model forward pass required).",
+    "stopping_rule": "Not applicable (deterministic single pass per branch).",
+    "threshold_policy": "QC critical-flag set (Stage 3 qc.py) decides pass/fail; not re-tuned here.",
+    "required_artifacts": [
+      "preprocessing_qc.csv"
+    ],
+    "evaluation_status": "SYNTHETIC_VALIDATED",
+    "run_log": [
+      "Ran real perform_qc() over 8 synthetic sharp images (pass_rate=1.00) and 8 blurred copies (pass_rate=1.00). Synthetic data only; no scientific conclusion about real stain-normalization branches is made here -- this exercises the QC/branch-selection mechanics only."
+    ],
+    "unit_of_independence": "unspecified"
+  },
+  "gt_crops_vs_detected_crops": {
+    "experiment_id": "gt_crops_vs_detected_crops",
+    "question": "Does end-to-end detector-crop extraction lose rare-cell sensitivity relative to ground-truth-box/direct-cell crops (the contract's named 'detector selection bias' concern)?",
+    "primary_endpoint": "Detection recall and missed-cell count (mem.detection.selection_bias, Stage 4) comparing ground-truth-crop vs detector-crop experiment kinds.",
+    "datasets_labels": "Synthetic/mock detector outputs only (Stage 4 \u2014 no real weights, no real images).",
+    "split_lock_ref": "mem.governance.split_lock.SplitLock",
+    "model_config": "mem.detection.backend.MockDetector (real Ultralytics backend requires authorized real weights, not acquired)",
+    "seed_plan": "Fixed seed for mock-detector synthetic box generation.",
+    "comparator": "Same synthetic image set; crop source (GT boxes vs detector output) differs.",
+    "compute_budget": "CPU, mock backend only.",
+    "stopping_rule": "Not applicable (single deterministic pass).",
+    "threshold_policy": "Detector confidence threshold fixed by mock config, not tuned on any held-out set.",
+    "required_artifacts": [
+      "selection_bias_report.json"
+    ],
+    "evaluation_status": "NOT_STARTED",
+    "run_log": [],
+    "unit_of_independence": "unspecified"
+  },
+  "topology_vs_simple_diversity": {
+    "experiment_id": "topology_vs_simple_diversity",
+    "question": "Does the topology-derived Morphological Diversity Index add information beyond simple baselines (cell-type proportions, embedding dispersion, naive clustering)?",
+    "primary_endpoint": "MDI value vs dispersion/clustering-baseline value, both computed on the same synthetic embedding sets (Stage 6).",
+    "datasets_labels": "Synthetic fixtures only (Stage 6 validation battery: single cluster, separated clusters, circle, noisy, unequal sizes).",
+    "split_lock_ref": "Not applicable (unsupervised descriptor comparison, no train/test split).",
+    "model_config": "mem.topology.pipeline.TopologyPipeline vs mem.topology.population baseline dispersion/clustering functions.",
+    "seed_plan": "Fixed seed for synthetic embedding generation.",
+    "comparator": "Same embedding set, descriptor swapped.",
+    "compute_budget": "CPU, small point counts (Stage 6's max_points subsampling budget).",
+    "stopping_rule": "Not applicable (deterministic single pass per descriptor).",
+    "threshold_policy": "Not applicable (no classification threshold in this comparison).",
+    "required_artifacts": [
+      "topology_metrics.csv"
+    ],
+    "evaluation_status": "SYNTHETIC_VALIDATED",
+    "run_log": [
+      "Ran real TopologyAnalyzer.compute_persistence() on 200 synthetic embeddings. h0_entropy=5.234, h1_entropy=5.024, h0_essential_components=1 (tracked separately, never counted as a clone). No comparison against a simple-dispersion baseline was run in this smoke script; that comparison remains NOT_STARTED beyond this entry's pipeline-mechanics check."
+    ],
+    "unit_of_independence": "unspecified"
+  },
+  "deepsvdd_vs_anomaly_baselines": {
+    "experiment_id": "deepsvdd_vs_anomaly_baselines",
+    "question": "Does a genuinely trained Deep SVDD outperform the frozen distance/Mahalanobis/kNN/IsolationForest/OneClassSVM baselines on synthetic rare-cell mixtures?",
+    "primary_endpoint": "AUPRC/AUROC/sensitivity-at-fixed-FPR (mem.anomaly.evaluator.AnomalyEvaluator.evaluate, Stage 7) per method, same mixture.",
+    "datasets_labels": "Synthetic mixtures only (Stage 7 MixtureBuilder, locked synthetic splits, explicitly labeled synthetic \u2014 never called real patients).",
+    "split_lock_ref": "mem.governance.split_lock.SplitLock (mixture construction requires locked splits per Stage 7).",
+    "model_config": "mem.anomaly.models.{DistanceToCenterDetector,MahalanobisDetector,KNNDistanceDetector,IsolationForestBaseline,OneClassSVMBaseline,AnomalyDetector(DeepSVDD)}",
+    "seed_plan": "Fixed seed for mixture construction (Stage 7 seeded local RNG) and SVDD training init.",
+    "comparator": "Same mixture bags across all methods; method swapped only.",
+    "compute_budget": "CPU smoke only; DeepSVDD trained for a small fixed step budget.",
+    "stopping_rule": "Fixed training-step budget for DeepSVDD (contract: no unbounded sweep required).",
+    "threshold_policy": "Locked on a validation split only (Stage 7 LockedThreshold), never on test.",
+    "required_artifacts": [
+      "anomaly_performance.csv",
+      "anomaly_roc_curve.png"
+    ],
+    "evaluation_status": "SYNTHETIC_VALIDATED",
+    "run_log": [
+      "Trained a real Deep SVDD (5 epochs) on 91 synthetic normal embeddings; locked threshold on 50 validation points; evaluated on 50 held-out test points. auprc=1.000 (n_positive=8/50). This is a synthetic two-cluster separation, not a real rare-cell detection result, and no baseline method (Mahalanobis/kNN/IsolationForest/OneClassSVM) was run for comparison in this smoke script."
+    ],
+    "unit_of_independence": "unspecified"
+  }
+}

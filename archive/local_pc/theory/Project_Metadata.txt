@@ -1,0 +1,37 @@
+# Project Metadata: Morphological Evolutionary Manifold (MEM)
+
+## 1. Domain
+Computational Hematology / Medical AI / Deep Learning in Oncology.
+
+## 2. Project Title
+Morphological Evolutionary Manifold (MEM): A Unified Framework for Clonal Diversity Mapping and Minimal Residual Disease Detection in Leukemia.
+
+## 3. Tools
+- Language: Python 3.10+
+- Deep Learning: PyTorch, TorchVision, HuggingFace Transformers.
+- Computer Vision: OpenCV, Albumentations, YOLOv11 (Ultralytics).
+- TDA/Mathematics: Giotto-tda or Gudhi (for Persistent Homology), NumPy, Pandas.
+- Environment: CUDA-enabled NVIDIA GPU.
+
+## 4. Datasets & Data Strategy
+### Primary Benchmarks:
+- TXL-PBC Dataset: ~1,260 images / 18,000+ boxes. (Figshare/GitHub)
+- WBCAtt Dataset: 10,298 images / 113,000+ attribute labels. (ROSE Lab/HuggingFace)
+
+### Extended Research Data:
+- Genomic Knowledge: TCGA (The Cancer Genome Atlas) and GEO (Gene Expression Omnibus) for genotype-phenotype mapping.
+- Generalization Sets: ALL-IDB and other open-access leukemia repositories.
+- Synthetic Data: Generative Diffusion Models to create edge-case blast cells for MRD sensitivity training.
+
+## 5. Reference Paper Themes
+- Vision Transformers in Hematology
+- Topological Data Analysis in Cancer / Clonal Evolution
+- Stain Normalization in Pathology (Macenko/Reinhard)
+- Minimal Residual Disease Detection via Deep Learning
+- Supervised Contrastive Learning for Medical Imaging
+
+## 6. Abstract
+Leukemia diagnosis currently relies on manual microscopic evaluation of peripheral blood smears, a process prone to subjectivity and inefficiency. This research introduces the Morphological Evolutionary Manifold (MEM), a computational framework designed to move beyond simple cell classification toward modeling the evolutionary trajectory of the disease. By integrating YOLOv11 for precise cell localization with a modified Vision Transformer (ViT), the system extracts a high-dimensional biological embedding for each cell. We employ Topological Data Analysis (TDA) to quantify clonal diversity and implement a Deep SVDD anomaly detector for the identification of Minimal Residual Disease (MRD). The framework is validated on the TXL-PBC and WBCAtt datasets, focusing on stain-invariant feature extraction and cross-modal genomic grounding to ensure clinical robustness.
+
+## 7. Problem Definition
+Current automated leukemia detection systems primarily focus on static classification of blast cells, ignoring the dynamic nature of clonal evolution and the extreme sensitivity required for Minimal Residual Disease (MRD) monitoring. Furthermore, significant domain shift caused by variations in staining and imaging hardware limits the generalizability of these models. There is a critical need for a computationally robust system that can simultaneously predict molecular stratification, quantify intratumoral heterogeneity, and detect rare malignant cells in a stain-invariant manner to support precision oncology.

@@ -1,0 +1,56 @@
+{
+    "run_metadata": {
+        "timestamp": "2026-11-04T12:34:58.218236",
+        "config_used": "configs/base.yaml",
+        "framework_version": "1.0.0-PROVENANCE"
+    },
+    "stages": {
+        "Preprocessing": {
+            "status": "SUCCESS",
+            "input_summary": "Processed 1 raw images.",
+            "action_taken": "Applied stain normalization and Laplacian-based Quality Control.",
+            "scientific_insight": "Validated 1/1 images. Dataset integrity verified.",
+            "artifacts_produced": [
+                "preprocessing_qc.csv"
+            ]
+        },
+        "Embeddings": {
+            "status": "SUCCESS",
+            "input_summary": "Input: Preprocessed images. Output shape: (100, 128)",
+            "action_taken": "Generated latent embeddings using SupCon backbone and temperature scaling.",
+            "scientific_insight": "Mapped morphology to a 128-dimensional hypersphere. Distribution calibrated.",
+            "artifacts_produced": [
+                "raw_embeddings.npy"
+            ]
+        },
+        "Topology": {
+            "status": "SUCCESS",
+            "input_summary": "Input embeddings: (100, 128)",
+            "action_taken": "Computed Persistent Homology (H0, H1) and manifold stability.",
+            "scientific_insight": "Detected manifold structure with entropy 0.4. Morphological continuity confirmed.",
+            "artifacts_produced": [
+                "topology_metrics.csv",
+                "manifold_projection.png"
+            ]
+        },
+        "AnomalyDetection": {
+            "status": "SUCCESS",
+            "input_summary": "Analyzed 100 morphology signatures.",
+            "action_taken": "Executed DeepSVDD anomaly detection and locked threshold via validation set.",
+            "scientific_insight": "Achieved AUPRC of 0.82. High sensitivity for rare-cell detection confirmed.",
+            "artifacts_produced": [
+                "anomaly_performance.csv",
+                "anomaly_roc_curve.png"
+            ]
+        },
+        "Ablations": {
+            "status": "SUCCESS",
+            "input_summary": "Compared MEM vs Baseline configurations.",
+            "action_taken": "Iterated over component removals (GLA, TDA, SupCon).",
+            "scientific_insight": "Confirmed that TDA and SupCon are critical drivers of performance gains.",
+            "artifacts_produced": [
+                "ablation_results.csv"
+            ]
+        }
+    }
+}

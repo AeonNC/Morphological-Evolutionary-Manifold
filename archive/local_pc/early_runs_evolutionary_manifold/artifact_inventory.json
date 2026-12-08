@@ -1,0 +1,107 @@
+{
+  "run_dir": "outputs\\research_results",
+  "run_id": "SYNTHETIC_SMOKE_001",
+  "config_hash": "",
+  "artifact_count": 9,
+  "artifacts": [
+    {
+      "relative_path": "report.md",
+      "artifact_type": "report",
+      "sha256": "c5cf0916741c801d8d92564f18298d6b5d94378c50ffffb8a5939a003cc469ae",
+      "byte_size": 2544,
+      "timestamp": "2026-11-11T05:28:40.198585",
+      "producing_module": "FinalizationPipeline",
+      "required": true,
+      "run_id": "SYNTHETIC_SMOKE_001",
+      "config_hash": ""
+    },
+    {
+      "relative_path": "experiment_registry.json",
+      "artifact_type": "data",
+      "sha256": "0c7fcc8c52bcf0ec7346a83be347ea2963257d27bf531c14b28f1294d107c660",
+      "byte_size": 10033,
+      "timestamp": "2026-11-11T05:28:40.218993",
+      "producing_module": "FinalizationPipeline",
+      "required": true,
+      "run_id": "SYNTHETIC_SMOKE_001",
+      "config_hash": ""
+    },
+    {
+      "relative_path": "metrics/preprocessing_qc.csv",
+      "artifact_type": "data",
+      "sha256": "3809a6d4d2d870e521e527da09388702437e8999ee9395f3063e5b4b64cb46ad",
+      "byte_size": 1992,
+      "timestamp": "2026-11-11T05:28:40.221340",
+      "producing_module": "FinalizationPipeline",
+      "required": true,
+      "run_id": "SYNTHETIC_SMOKE_001",
+      "config_hash": ""
+    },
+    {
+      "relative_path": "metrics/topology_metrics.csv",
+      "artifact_type": "data",
+      "sha256": "ce9bd0179448c0718dafc1bd5ef0bca1450bd99d3dba30ef3a81acca00e3e3b8",
+      "byte_size": 177,
+      "timestamp": "2026-11-11T05:28:40.222778",
+      "producing_module": "FinalizationPipeline",
+      "required": true,
+      "run_id": "SYNTHETIC_SMOKE_001",
+      "config_hash": ""
+    },
+    {
+      "relative_path": "metrics/anomaly_performance.csv",
+      "artifact_type": "data",
+      "sha256": "3ddb756d539651cf15c8db81548be528a2f28a4c949c99b61a13218ea03b06a0",
+      "byte_size": 205,
+      "timestamp": "2026-11-11T05:28:40.235598",
+      "producing_module": "FinalizationPipeline",
+      "required": true,
+      "run_id": "SYNTHETIC_SMOKE_001",
+      "config_hash": ""
+    },
+    {
+      "relative_path": "metrics/ablation_results.csv",
+      "artifact_type": "data",
+      "sha256": "8f24e4cbaa7c448a3ee696540c33918240d6fb0d0262513960e840bb3f3ca920",
+      "byte_size": 128,
+      "timestamp": "2026-11-11T05:28:40.238634",
+      "producing_module": "FinalizationPipeline",
+      "required": true,
+      "run_id": "SYNTHETIC_SMOKE_001",
+      "config_hash": ""
+    },
+    {
+      "relative_path": "metrics/synthetic_embeddings.npy",
+      "artifact_type": "data",
+      "sha256": "af56d55149fe3aba60418f47313115ebe1a11933a6418b35bca61808715570d8",
+      "byte_size": 51328,
+      "timestamp": "2026-11-11T05:28:40.250149",
+      "producing_module": "FinalizationPipeline",
+      "required": true,
+      "run_id": "SYNTHETIC_SMOKE_001",
+      "config_hash": ""
+    },
+    {
+      "relative_path": "figures/manifold_projection.png",
+      "artifact_type": "data",
+      "sha256": "9565e89e6c580996a4e0152fafc72ef02ca2b1688f8be76cea3a9f916cfbc3c7",
+      "byte_size": 45903,
+      "timestamp": "2026-11-11T05:28:40.263916",
+      "producing_module": "FinalizationPipeline",
+      "required": true,
+      "run_id": "SYNTHETIC_SMOKE_001",
+      "config_hash": ""
+    },
+    {
+      "relative_path": "figures/anomaly_roc_curve.png",
+      "artifact_type": "data",
+      "sha256": "1198d191b10652d9c31cface449616da33ae810d4f53a90bcffbacf0d1210fef",
+      "byte_size": 27240,
+      "timestamp": "2026-11-11T05:28:40.277717",
+      "producing_module": "FinalizationPipeline",
+      "required": true,
+      "run_id": "SYNTHETIC_SMOKE_001",
+      "config_hash": ""
+    }
+  ]
+}

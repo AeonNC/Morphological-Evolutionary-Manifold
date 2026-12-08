@@ -1,0 +1,15 @@
+{
+  "dataset_name": "cnmc_2019",
+  "n_total": 10661,
+  "n_passed": 0,
+  "n_failed": 10661,
+  "n_load_failed": 0,
+  "n_qc_failed_not_load_error": 10661,
+  "pass_rate": 0.0,
+  "flag_counts": {
+    "LOW_BLUR": 10597,
+    "VERY_DARK": 10661,
+    "LOW_CONTRAST": 7754
+  },
+  "wall_clock_seconds": 703.0255930423737
+}
